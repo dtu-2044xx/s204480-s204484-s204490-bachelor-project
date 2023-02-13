@@ -14,9 +14,9 @@ use rand::Rng;
 fn one_max(num: u8) -> (u8, u8) {
     let mut x = BitVec::from_bytes(&[num]);
     let n = x.len() as f64;
-    let p = 1.0/n;
+    let p = 1.0 / n;
     for i in 0..x.len() {
-        let r:f64 = rand::thread_rng().gen_range(0.0..1.0);
+        let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
         if r <= p && !x.get(i).unwrap() {
             x.set(i, !x[i]);
         }
