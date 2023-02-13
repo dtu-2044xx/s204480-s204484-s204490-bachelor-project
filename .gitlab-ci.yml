@@ -1,15 +1,9 @@
 stages:
-  - format
   - test
 
-formatting:
-    stage: format
-    image: rust
-    script:
-        - cargo fmt -- --check
-
-testing:
+test:cargo:
     stage: test
     image: rust
     script:
-        - cargo test --verbose
+      - cd ./src-tauri/
+      - cargo test
