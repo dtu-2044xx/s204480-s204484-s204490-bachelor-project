@@ -4,7 +4,7 @@ stages:
 
 test:cargo:
     stage: test
-    image: $CI_REGISTRY_IMAGE
+    image: $CI_REGISTRY/cawi/bachelor-project/tauriimage:latest
     script:
       - cd ./src-tauri/
       - cargo test
@@ -16,5 +16,5 @@ build:image:
     - docker:23.0.1-dind
   script:
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
-    - docker build -t lab.compute.dtu.dk:5005/cawi/bachelor-project .
-    - docker push lab.compute.dtu.dk:5005/cawi/bachelor-project
+    - docker build -t $CI_REGISTRY/cawi/bachelor-project/tauriimage:latest .
+    - docker push $CI_REGISTRY/cawi/bachelor-project/tauriimage:latest
