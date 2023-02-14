@@ -15,5 +15,5 @@ build:image:
   services: docker:23.0.1-dind
   script:
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
-    - docker build -t $CI_REGISTRY_IMAGE .
-    - docker push $CI_REGISTRY_IMAGE
+    - docker build -t lab.compute.dtu.dk:5005/cawi/bachelor-project .
+    - docker push lab.compute.dtu.dk:5005/cawi/bachelor-project
