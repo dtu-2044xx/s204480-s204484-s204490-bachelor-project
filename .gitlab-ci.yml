@@ -1,11 +1,19 @@
 stages:
+  - build
   - test
 
 test:cargo:
     stage: test
-    image: rust
+    image: $CI_REGISTRY_IMAGE
     script:
-      - apt-get update
-      - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
       - cd ./src-tauri/
       - cargo test
+
+build:image:
+  stage: build
+  image: docker:23.0.1
+  services: docker:23.0.1-dind
+  script:
+    - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
+    - docker build -t $CI_REGISTRY_IMAGE .
+    - docker push $CI_REGISTRY_IMAGE
