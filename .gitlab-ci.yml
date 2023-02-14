@@ -12,7 +12,8 @@ test:cargo:
 build:image:
   stage: build
   image: docker:23.0.1
-  services: docker:23.0.1-dind
+  services:
+    - docker:23.0.1-dind
   script:
     - echo $CI_REGISTRY_PASSWORD | docker login -u $CI_REGISTRY_USER $CI_REGISTRY --password-stdin
     - docker build -t lab.compute.dtu.dk:5005/cawi/bachelor-project .
