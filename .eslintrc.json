@@ -1,34 +1,53 @@
 {
-    "env": {
-        "node": true,
-        "es2021": true
-    },
-    "settings": {
-        "react": {
-            "version": "detect"
-        }
-    },
-    "extends": [
-        "plugin:react/recommended",
-        "plugin:import/typescript",
-        "standard-with-typescript"
-    ],
-    "overrides": [
-    ],
-    "ignorePatterns": ["dist/*", "src-tauri/*", "public/*", "vite-env.d.ts", "vite.config.ts"],
-    "parser": "@typescript-eslint/parser",
-    "parserOptions": {
-        "project": ["tsconfig.json"],
-        "ecmaVersion": "latest",
-        "sourceType": "module",
-        "ecmaFeatures": {
-            "jsx": true
-        }
-    },
-    "plugins": [
-        "react",
-        "@typescript-eslint"
-    ],
-    "rules": {
-    }
+	"env": {
+		"node": true,
+		"es2021": true
+	},
+	"settings": {
+		"react": {
+			"version": "detect"
+		}
+	},
+	"extends": [
+		"plugin:react/recommended",
+		"plugin:import/typescript",
+		"standard-with-typescript",
+		"plugin:prettier/recommended"
+	],
+	"overrides": [],
+	"ignorePatterns": [
+		"dist/*",
+		"src-tauri/*",
+		"public/*",
+		"vite-env.d.ts",
+		"vite.config.ts"
+	],
+	"parser": "@typescript-eslint/parser",
+	"parserOptions": {
+		"project": ["tsconfig.json"],
+		"ecmaVersion": "latest",
+		"sourceType": "module",
+		"ecmaFeatures": {
+			"jsx": true
+		}
+	},
+	"plugins": ["react", "@typescript-eslint", "prettier"],
+	"rules": {
+		"@typescript-eslint/quotes": ["error", "double"],
+		"eol-last": ["error", "always"],
+		"prettier/prettier": [
+			"error",
+			{
+				"endOfLine": "auto"
+			}
+		],
+		"@typescript-eslint/no-misused-promises": [
+			"error",
+			{
+				"checksVoidReturn": false
+			}
+		],
+		"react/jsx-uses-react": "off",
+		"react/react-in-jsx-scope": "off"
+	}
 }
