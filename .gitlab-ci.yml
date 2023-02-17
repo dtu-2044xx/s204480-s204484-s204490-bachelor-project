@@ -3,6 +3,8 @@ stages:
 
 npm:
   stage: cargo&npm
+  only:
+    - main
   image: node:lts-alpine3.17
   script:
     - npm install
@@ -10,6 +12,8 @@ npm:
 
 cargo:
   stage: cargo&npm
+  only:
+    - main
   image: rust:latest
   script:
     - apt-get update
