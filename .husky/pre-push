@@ -3,4 +3,6 @@
 
 npm run lint
 cd src-tauri/
+cargo fmt --check
+cargo check
 cargo test
