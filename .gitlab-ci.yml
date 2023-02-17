@@ -3,6 +3,8 @@ stages:
 
 test:cargo:
     stage: test
+    only:
+      - main
     image: rust
     script:
       - apt-get update
