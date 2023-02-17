@@ -1,13 +1,25 @@
 stages:
-  - test
+  - cargo&npm
 
-test:cargo:
-    stage: test
-    only:
-      - main
-    image: rust
-    script:
-      - apt-get update
-      - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
-      - cd ./src-tauri/
-      - cargo test
+npm:
+  stage: cargo&npm
+  only:
+    - main
+  image: node:lts-alpine3.17
+  script:
+    - npm install
+    - npm run lint
+
+cargo:
+  stage: cargo&npm
+  only:
+    - main
+  image: rust:latest
+  script:
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
+    - rustup component add rustfmt
+    - cd ./src-tauri/
+    - cargo fmt --check
+    - cargo check
+    - cargo test
