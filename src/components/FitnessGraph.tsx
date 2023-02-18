@@ -1,6 +1,5 @@
 import {useState, useEffect} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import "./App.css";
 import {LineChart, Line, Tooltip, XAxis, YAxis} from "recharts";
 
 interface data_point {
@@ -8,11 +7,15 @@ interface data_point {
 	fitness: number;
 }
 
-function App(): JSX.Element {
+interface props {
+	updateStats: ([fitness, generation]: [number, number]) => void;
+}
+
+function FitnessGraph({updateStats}: props): JSX.Element {
 	const [data, setData] = useState<data_point[]>([]);
 	const [num, setNum] = useState(1);
 	const [gen, setGen] = useState(1);
-
+	const [best, setBest] = useState(0);
 	useEffect(() => {
 		const interval = setInterval(async () => {
 			if (num !== 255) {
@@ -20,6 +23,11 @@ function App(): JSX.Element {
 				setNum(res[0]);
 				setData([...data, {genS: gen.toString(), fitness: res[1]}]);
 				setGen((prev) => prev + 1);
+				updateStats([best, gen]);
+				if (res[1] > best) {
+					setBest(res[1]);
+					updateStats([res[1], gen]);
+				}
 			} else clearInterval(interval);
 		}, 100);
 		return () => {
@@ -36,7 +44,7 @@ function App(): JSX.Element {
 		</LineChart>
 	);
 
-	return <div className="container">{renderLineChart}</div>;
+	return renderLineChart;
 }
 
-export default App;
+export default FitnessGraph;
