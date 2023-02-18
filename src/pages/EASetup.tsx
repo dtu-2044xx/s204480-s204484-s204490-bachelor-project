@@ -10,15 +10,25 @@ import {
 } from "@mantine/core";
 import {useEffect, useState} from "react";
 
+/* Interface for the data the backend needs to start an EA computation */
 interface EASetupObj {
+	/* The amount of generations to create */
 	genCount: number | undefined;
+	/* The size of the starting population */
 	mu: number | undefined;
+	/* The amount of offspring to make */
 	lambda: number | undefined;
+	/* The mutation method that should be used, can be none */
 	mutateMethod: string | null | undefined;
+	/* The cross-over method thaat should be used, can be none */
 	crossMethod: string | null | undefined;
+	/* The type of EA that should be used */
 	eaType: string;
+	/* A CPU time limit that, when reached, stops the computation. Can be disabled */
 	timeLimit: number;
+	/* A a fitness value that, when reached, stops the computation. Can be disabled */
 	fitnessLimit: number;
+	/* If a certain amount of generations does not change the best solution, then stop the computation. Can be disabled */
 	changeLimit: number;
 }
 
@@ -32,9 +42,12 @@ export default function EASetup(): JSX.Element {
 	const [timeLimit, setTimeLimit] = useState<number>(0);
 	const [fitnessLimit, setFitnessLimit] = useState<number>(0);
 	const [changeLimit, setChangeLimit] = useState<number>(0);
+	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(false);
+	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
 
+	/* Object for containing all of the user's parameters */
 	const setupObj: EASetupObj = {
 		genCount,
 		mu,
@@ -47,7 +60,8 @@ export default function EASetup(): JSX.Element {
 		changeLimit
 	};
 
-	function checkSetup(): void {
+	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
+	function checkInput(): void {
 		if (setupObj.genCount === undefined) {
 			setValidInput(false);
 			setValidityLabel("A generation count must be given.");
@@ -77,10 +91,12 @@ export default function EASetup(): JSX.Element {
 		}
 	}
 
+	/* Checks the input everytime the user changes it */
 	useEffect(() => {
-		checkSetup();
+		checkInput();
 	}, [setupObj]);
 
+	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack>
@@ -172,7 +188,7 @@ export default function EASetup(): JSX.Element {
 				<Button
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
-					onClick={checkSetup}
+					onClick={checkInput}
 					disabled={!validInput}
 				>
 					Start computation
