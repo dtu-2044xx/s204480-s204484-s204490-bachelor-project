@@ -1,6 +1,6 @@
 import {MantineProvider, Grid, Text} from "@mantine/core";
 import {useState} from "react";
-import FitnessGraph from "../components/FitnessGraph";
+import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
 
 export default function TSPCompute(): JSX.Element {
@@ -22,7 +22,7 @@ export default function TSPCompute(): JSX.Element {
 					<Text>Current generation: {generation}</Text>
 				</Grid.Col>
 				<Grid.Col span={8}>
-					<FitnessGraph updateStats={updateStats} />
+					<FitnessPlot updateStats={updateStats} />
 				</Grid.Col>
 			</Grid>
 		</MantineProvider>
