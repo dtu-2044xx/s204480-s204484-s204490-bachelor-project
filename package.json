@@ -1,41 +1,51 @@
 {
-  "name": "demo2",
-  "private": true,
-  "version": "0.0.0",
-  "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "tauri": "tauri",
-    "lint": "eslint .",
-    "lint:fix": "eslint --fix .",
-    "prepare": "husky install"
-  },
-  "dependencies": {
-    "@tauri-apps/api": "^1.2.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "recharts": "^2.3.2"
-  },
-  "devDependencies": {
-    "@tauri-apps/cli": "^1.2.2",
-    "@types/node": "^18.7.10",
-    "@types/react": "^18.0.15",
-    "@types/react-dom": "^18.0.6",
-    "@typescript-eslint/eslint-plugin": "^5.52.0",
-    "@vitejs/plugin-react": "^3.0.0",
-    "eslint": "^8.34.0",
-    "eslint-config-prettier": "^8.6.0",
-    "eslint-config-standard-with-typescript": "^34.0.0",
-    "eslint-plugin-import": "^2.27.5",
-    "eslint-plugin-n": "^15.6.1",
-    "eslint-plugin-prettier": "^4.2.1",
-    "eslint-plugin-promise": "^6.1.1",
-    "eslint-plugin-react": "^7.32.2",
-    "prettier": "^2.8.4",
-    "typescript": "^4.9.5",
-    "vite": "^4.0.0",
-    "husky": "^8.0.0"
-  }
+	"name": "venom",
+	"private": true,
+	"version": "0.0.0",
+	"description": "This desktop app is used to visualize and evaluate nature-inspired optimization metaheuristic running on some NP-hard problems, such as TSP.",
+	"repository": {
+		"type": "git",
+		"url": "https://lab.compute.dtu.dk/cawi/bachelor-project"
+	},
+	"contributors": [
+		"Gustav F. H. Siegfried <s204490@student.dtu.dk>",
+		"Mathias L. Jensen <s204480@student.dtu.dk>",
+		"Peter P. K. Frederiksen <s204484@student.dtu.dk>"
+	],
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "tsc && vite build",
+		"preview": "vite preview",
+		"tauri": "tauri",
+		"lint": "eslint .",
+		"lint:fix": "eslint --fix .",
+		"prepare": "husky install"
+	},
+	"dependencies": {
+		"@tauri-apps/api": "^1.2.0",
+		"react": "^18.2.0",
+		"react-dom": "^18.2.0",
+		"recharts": "^2.3.2"
+	},
+	"devDependencies": {
+		"@tauri-apps/cli": "^1.2.2",
+		"@types/node": "^18.7.10",
+		"@types/react": "^18.0.15",
+		"@types/react-dom": "^18.0.6",
+		"@typescript-eslint/eslint-plugin": "^5.52.0",
+		"@vitejs/plugin-react": "^3.0.0",
+		"eslint": "^8.34.0",
+		"eslint-config-prettier": "^8.6.0",
+		"eslint-config-standard-with-typescript": "^34.0.0",
+		"eslint-plugin-import": "^2.27.5",
+		"eslint-plugin-n": "^15.6.1",
+		"eslint-plugin-prettier": "^4.2.1",
+		"eslint-plugin-promise": "^6.1.1",
+		"eslint-plugin-react": "^7.32.2",
+		"prettier": "^2.8.4",
+		"typescript": "^4.9.5",
+		"vite": "^4.0.0",
+		"husky": "^8.0.0"
+	}
 }
