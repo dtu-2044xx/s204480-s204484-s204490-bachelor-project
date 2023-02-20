@@ -94,42 +94,14 @@ mod tests {
             fitness: 0,
         };
         solution.fitness = 42;
-        let original_solution = solution.clone();
         population.population = vec![solution.clone()];
         assert_eq!(population.select(1).get(0).unwrap().fitness, 42);
         for i in 0..3 {
             assert_eq!(
-                original_solution.solution.get(i).unwrap(),
-                solution.solution.get(i).unwrap()
+                solution.solution.get(i).unwrap(),
+                (*population.select(1).get(0).unwrap()).solution.get(i).unwrap()
             );
         }
     }
-}
-// #[test]
-// fn test_select() {
-//     let ea_computation: EAComputation = EAComputation::init_ea_computation(1, 1);
-//     let mut sol: TSPSolution = TSPSolution {
-//         solution: vec![
-//             City { x: 3.0, y: 6.0 },
-//             City { x: 2.0, y: 2.0 },
-//             City { x: 4.0, y: 8.0 },
-//         ],
-//         fitness: 0,
-//     };
-//     sol.calc_fitness();
-//     assert_eq!(sol.fitness, 62);
-//     let original_solution = sol.clone();
-//     ea_computation.mutate_exchange(&mut sol);
-//     let mut amount_of_elements_in_the_same_position = 0;
-//     let mut amount_of_elements_in_a_different_position = 0;
-//     for i in 0..3 {
-//         if original_solution.solution.get(i).unwrap().x == sol.solution.get(i).unwrap().x && original_solution.solution.get(i).unwrap().y == sol.solution.get(i).unwrap().y {
-//             amount_of_elements_in_the_same_position += 1;
-//         } else {
-//             amount_of_elements_in_a_different_position += 1;
-//         }
-//     }
-//     assert_eq!(amount_of_elements_in_the_same_position, original_solution.solution.len() - 2);
-//     assert_eq!(amount_of_elements_in_a_different_position, 2);
 
-// }
+}
