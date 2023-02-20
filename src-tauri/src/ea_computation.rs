@@ -1,6 +1,7 @@
 use crate::end_conditions::EndConditions;
 use crate::population::*;
 use crate::tsp_solution::*;
+use bit_vec::BitVec;
 use rand::Rng;
 
 #[derive(Debug)]
@@ -16,23 +17,24 @@ impl EAComputation {
     /// Takes to arguments: mu and lambda
     /// mu: Amount of individuals in each generation
     /// lambda: Amount of offspring produced in each generation
-    pub fn init_ea_computation(mu: usize, lambda: usize) -> Self {
-        let end_conditions: EndConditions = EndConditions::init_end_conditions(1000);
-        Self {
+    pub fn init_ea_computation(mu: usize, lambda: usize, end_conditions: EndConditions, min_or_max: bool) -> Self {
+       Self {
             mu,
             lambda,
             generation_count: 0,
-            min_or_max: true,
+            min_or_max,
             end_conditions,
         }
     }
+    /// Takes no arguments.
+    /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
+    /// Finishes when an end condition is reached.
     pub fn run_ea(&mut self) {
         let mut population = Population::create_population(self.mu, self.min_or_max); // should get the 'true' value from somewhere (should know that it's TSP and in this problem, lower fitness is better)
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().fitness];
-
-        while !self.end_condition_reached() {
+        while !self.end_condition_reached(*fitnesses.get(fitnesses.len() - 1).unwrap()) {
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolution> = vec![];
             for i in 0..self.lambda {
@@ -65,15 +67,10 @@ impl EAComputation {
             }
         }
     }
-    pub fn end_condition_reached(&self) -> bool {
-        // move this into end_conditions
-        if self.end_conditions.use_gen_limit()
-            && self.generation_count > self.end_conditions.generation_limit
-        {
-            // maybe should call an endcondition method for doing the check instead?
-            return true;
-        }
-        false
+    /// Takes one argument: The fitness of the best solution so far.
+    /// Return true if an end condition has been reached, and false otherwise
+    pub fn end_condition_reached(&self, best_current_fitness: usize) -> bool {
+        self.end_conditions.reached_generation_limit(self.generation_count) || self.end_conditions.reached_time_limit() || self.end_conditions.reached_no_changes() || self.end_conditions.reached_desired_fitness(best_current_fitness)
     }
     /// Takes one argument: A TSPSolution to mutate.
     /// Does the mutation on the provided TSPSolution and does not return anything.
@@ -115,8 +112,36 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_end_condition_reached() {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        bit_vec.set(3, true);
+        let min_or_max = true;
+        let end_conditions: EndConditions = EndConditions::init_end_conditions(bit_vec, 1000, 0, 5000, min_or_max);
+        
+        let mut ea_computation: EAComputation = EAComputation::init_ea_computation(1, 1, end_conditions, min_or_max);
+        ea_computation.generation_count = 1;
+        assert_eq!(ea_computation.end_condition_reached(10000), false);
+        ea_computation.generation_count = 999;
+        assert_eq!(ea_computation.end_condition_reached(5001), false);
+        assert_eq!(ea_computation.end_condition_reached(5000), true);
+        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        ea_computation.generation_count += 1;
+        assert_eq!(ea_computation.end_condition_reached(5001), true);
+        assert_eq!(ea_computation.end_condition_reached(5000), true);
+        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        ea_computation.generation_count += 1;
+        assert_eq!(ea_computation.end_condition_reached(5001), true);
+        assert_eq!(ea_computation.end_condition_reached(5000), true);
+        assert_eq!(ea_computation.end_condition_reached(4999), true);
+    }
+
+    #[test]
     fn test_mutate_exchange() {
-        let ea_computation: EAComputation = EAComputation::init_ea_computation(1, 1);
+        let bit_vec: BitVec = BitVec::from_elem(4, false);
+        let end_conditions: EndConditions = EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+        
+        let ea_computation: EAComputation = EAComputation::init_ea_computation(1, 1, end_conditions, true);
         let mut sol: TSPSolution = TSPSolution {
             solution: vec![1, 2, 3],
             fitness: 0,
