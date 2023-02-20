@@ -49,12 +49,12 @@ impl Population {
     /// Takes no arguments.
     /// Saves the index of the fittest solution.
     pub fn calculate_fitness(&mut self) {
-        let first_solution = self.population.get(0).unwrap();
+        let first_solution = self.population.get_mut(0).unwrap();
         first_solution.calc_fitness();
         let mut best_fitness_index: usize = 0;
         let mut best_fitness_value: usize = self.population.get(0).unwrap().fitness;
         for i in 1..self.population.len() {
-            let solution = self.population.get(i).unwrap();
+            let solution = self.population.get_mut(i).unwrap();
             solution.calc_fitness();
             if (self.min_or_max && self.population.get(i).unwrap().fitness < best_fitness_value) || (!self.min_or_max && self.population.get(i).unwrap().fitness > best_fitness_value) {
                 best_fitness_index = i;
@@ -78,6 +78,7 @@ mod tests {
         population.calculate_fitness();
         assert_eq!(population.population.len(), 5);
     }
+    #[test]
     fn test_select() {
         let mut population: Population = Population::create_population(10, true);
         assert_eq!(population.select(3).len(), 3);
@@ -90,12 +91,11 @@ mod tests {
         };
         solution.fitness = 42;
         let original_solution = solution.clone();
-        population.population = vec![solution];
+        population.population = vec![solution.clone()];
         assert_eq!(population.select(1).get(0).unwrap().fitness, 42);
         for i in 0..3 {
             assert_eq!(original_solution.solution.get(i).unwrap(), solution.solution.get(i).unwrap());
         }
-        
     }
 }
     // #[test]
