@@ -44,17 +44,14 @@ mod tests {
         assert_eq!(sol.solution.len(), 5);
     }
 
-    // #[test]
-    // fn test_calc_fitness() {
-    //     let mut sol: TSPSolution = TSPSolution {
-    //         solution: vec![
-    //             City { x: 3.0, y: 6.0 },
-    //             City { x: 2.0, y: 2.0 },
-    //             City { x: 4.0, y: 8.0 },
-    //         ],
-    //         fitness: 0,
-    //     };
-    //     sol.calc_fitness();
-    //     assert_eq!(sol.fitness, 62);
-    // }
+    #[test]
+    fn test_calc_fitness() {
+        let mut sol: TSPSolution = TSPSolution {
+            solution: vec![0, 1, 2, 3
+            ],
+            fitness: 0,
+        };
+        sol.calc_fitness();
+        assert_eq!(sol.fitness, 17);
+    }
 }
