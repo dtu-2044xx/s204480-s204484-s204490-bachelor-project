@@ -3,7 +3,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
-import type {data_point} from "../interfaces";
+import type {data_point, gene} from "../interfaces";
 
 export default function TSPCompute(): JSX.Element {
 	/* The best-so-far fitness value */
@@ -14,6 +14,27 @@ export default function TSPCompute(): JSX.Element {
 	const [data, setData] = useState<data_point[]>([]);
 	/* The number that the oneMax function is using (a solution) */
 	const [num, setNum] = useState<number>(1);
+	/* The currently best solution */
+	const [solution, setSolution] = useState<number[]>([3, 2, 1, 4]);
+
+	/* Shuffles an array using the Fisher-Yates algorithm */
+	const FisherYates = (array: number[]): void => {
+		for (let i = array.length - 1; i > 0; i--) {
+			const j = Math.floor(Math.random() * (i + 1));
+			const temp = array[i];
+			array[i] = array[j];
+			array[j] = temp;
+		}
+		setSolution(array);
+	};
+
+	/* Mockup TSP genes (cities) */
+	const genes: gene[] = [
+		{id: 1, x: 110.2, y: 320.3},
+		{id: 2, x: 420.2, y: 100.2},
+		{id: 3, x: 200.3, y: 100.1},
+		{id: 4, x: 200.4, y: 190.3}
+	];
 
 	/* Run Call function immediately after rendering the component */
 	useEffect(() => {
@@ -35,6 +56,7 @@ export default function TSPCompute(): JSX.Element {
 				if (res[1] > bestFitness) {
 					setBestFitness(res[1]);
 				}
+				FisherYates(solution);
 			} else {
 				clearInterval(interval);
 			}
@@ -49,7 +71,7 @@ export default function TSPCompute(): JSX.Element {
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Grid grow>
 				<Grid.Col span={1}>
-					<SolutionGraph />
+					<SolutionGraph genes={genes} solution={solution} />
 				</Grid.Col>
 				<Grid.Col span={1}>
 					<Text>Best-so-far fitness: {bestFitness}</Text>
