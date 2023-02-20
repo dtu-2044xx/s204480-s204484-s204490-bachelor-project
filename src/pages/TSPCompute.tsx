@@ -1,15 +1,49 @@
 import {MantineProvider, Grid, Text} from "@mantine/core";
-import {useState} from "react";
+import {invoke} from "@tauri-apps/api/tauri";
+import {useEffect, useState} from "react";
 import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
+import type {data_point} from "../interfaces";
 
 export default function TSPCompute(): JSX.Element {
+	/* The best-so-far fitness value */
 	const [bestFitness, setBestFitness] = useState<number>(0);
-	const [generation, setGeneration] = useState<number>(0);
-	const updateStats = ([fitness, generation]: [number, number]): void => {
-		setBestFitness(fitness);
-		setGeneration(generation);
-	};
+	/* The current generation number */
+	const [generation, setGeneration] = useState<number>(1);
+	/* A list of all (x,y) points in the plot */
+	const [data, setData] = useState<data_point[]>([]);
+	/* The number that the oneMax function is using (a solution) */
+	const [num, setNum] = useState<number>(1);
+
+	/* Run Call function immediately after rendering the component */
+	useEffect(() => {
+		/* Call this function every 100 ms */
+		const interval = setInterval(async () => {
+			/* While the largest 1 byte number has not been reached. 11111111 is the optimal solution in oneMax */
+			if (num !== 255) {
+				/* Call the oneMax function in the backend */
+				const res: [number, number] = await invoke("one_max", {num});
+				/* Store the next number that oneMax gets next generation */
+				setNum(res[0]);
+				/* Add the generation and fitness value to the (x,y) list */
+				setData([
+					...data,
+					{genS: generation.toString(), fitness: res[1]}
+				]);
+				setGeneration((prev) => prev + 1);
+				/* Update the statistics, which is used in the parent component */
+				if (res[1] > bestFitness) {
+					setBestFitness(res[1]);
+				}
+			} else {
+				clearInterval(interval);
+			}
+		}, 100);
+		return () => {
+			clearInterval(interval);
+		};
+	});
+
 	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
@@ -19,10 +53,17 @@ export default function TSPCompute(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col span={1}>
 					<Text>Best-so-far fitness: {bestFitness}</Text>
-					<Text>Current generation: {generation}</Text>
+					<Text>
+						Current generation:{" "}
+						{
+							generation - 1
+							/* The rust invoker increments before checking if the optimal is found.
+							There it needs to be decremented in order to show the correct generation */
+						}
+					</Text>
 				</Grid.Col>
 				<Grid.Col span={8}>
-					<FitnessPlot updateStats={updateStats} />
+					<FitnessPlot data={data} />
 				</Grid.Col>
 			</Grid>
 		</MantineProvider>
