@@ -99,9 +99,11 @@ mod tests {
         for i in 0..3 {
             assert_eq!(
                 solution.solution.get(i).unwrap(),
-                (*population.select(1).get(0).unwrap()).solution.get(i).unwrap()
+                (*population.select(1).get(0).unwrap())
+                    .solution
+                    .get(i)
+                    .unwrap()
             );
         }
     }
-
 }

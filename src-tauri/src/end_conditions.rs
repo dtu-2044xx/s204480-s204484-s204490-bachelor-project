@@ -6,7 +6,7 @@ pub struct EndConditions {
     pub generation_limit: usize,
     pub time_limit: usize,
     pub desired_fitness: usize,
-    pub min_or_max: bool
+    pub min_or_max: bool,
 }
 
 impl EndConditions {
@@ -21,30 +21,31 @@ impl EndConditions {
         generation_limit: usize,
         time_limit: usize,
         desired_fitness: usize,
-        min_or_max: bool
+        min_or_max: bool,
     ) -> Self {
         Self {
             end_conditions,
             generation_limit,
             time_limit,
             desired_fitness,
-            min_or_max
+            min_or_max,
         }
     }
     pub fn reached_generation_limit(&self, generation_count: usize) -> bool {
         self.end_conditions[0] && generation_count >= self.generation_limit
     }
     pub fn reached_time_limit(&self) -> bool {
-        false//self.end_conditions[1] &&
+        false //self.end_conditions[1] &&
     }
     pub fn reached_no_changes(&self) -> bool {
-        false//self.end_conditions[2] &&
+        false //self.end_conditions[2] &&
     }
     pub fn reached_desired_fitness(&self, best_current_fitness: usize) -> bool {
-        self.end_conditions[3] && (self.desired_fitness == best_current_fitness || (self.min_or_max ^ (best_current_fitness > self.desired_fitness)))
+        self.end_conditions[3]
+            && (self.desired_fitness == best_current_fitness
+                || (self.min_or_max ^ (best_current_fitness > self.desired_fitness)))
     }
 }
-
 
 mod tests {
     use super::*;

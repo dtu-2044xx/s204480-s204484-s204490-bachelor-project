@@ -47,8 +47,7 @@ mod tests {
     #[test]
     fn test_calc_fitness() {
         let mut sol: TSPSolution = TSPSolution {
-            solution: vec![0, 1, 2, 3
-            ],
+            solution: vec![0, 1, 2, 3],
             fitness: 0,
         };
         sol.calc_fitness();
