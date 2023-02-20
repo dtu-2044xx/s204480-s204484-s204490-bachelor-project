@@ -3,6 +3,9 @@
     windows_subsystem = "windows"
 )]
 pub mod tsp_solution;
+pub mod ea_computation;
+pub mod population;
+pub mod end_conditions;
 
 use bit_vec::BitVec;
 use rand::Rng;
