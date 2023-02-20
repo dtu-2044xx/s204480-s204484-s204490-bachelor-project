@@ -1,7 +1,7 @@
-use rand::Rng;
 use crate::end_conditions::EndConditions;
-use crate::tsp_solution::*;
 use crate::population::*;
+use crate::tsp_solution::*;
+use rand::Rng;
 
 #[derive(Debug)]
 struct EAComputation {
@@ -9,7 +9,7 @@ struct EAComputation {
     lambda: usize,
     generation_count: usize,
     min_or_max: bool,
-    end_conditions: EndConditions
+    end_conditions: EndConditions,
 }
 impl EAComputation {
     /// Used to initialize an EA Computation.
@@ -23,7 +23,7 @@ impl EAComputation {
             lambda,
             generation_count: 0,
             min_or_max: true,
-            end_conditions
+            end_conditions,
         }
     }
     pub fn run_ea(&mut self) {
@@ -42,21 +42,35 @@ impl EAComputation {
             }
             population.population.append(&mut offspring);
             let mut new_population: Vec<TSPSolution> = vec![];
-            for i in 0..self.mu { // optimize
+            for i in 0..self.mu {
+                // optimize
                 population.calculate_fitness();
-                new_population.insert(i, population.population.remove(population.index_of_fittest_solution));
+                new_population.insert(
+                    i,
+                    population
+                        .population
+                        .remove(population.index_of_fittest_solution),
+                );
             }
             population.population = new_population;
             population.calculate_fitness();
-            if (self.min_or_max && population.get_fittest().fitness < *fitnesses.get(fitnesses.len() - 1).unwrap()) || (!self.min_or_max && population.get_fittest().fitness > *fitnesses.get(fitnesses.len() - 1).unwrap()) {
+            if (self.min_or_max
+                && population.get_fittest().fitness < *fitnesses.get(fitnesses.len() - 1).unwrap())
+                || (!self.min_or_max
+                    && population.get_fittest().fitness
+                        > *fitnesses.get(fitnesses.len() - 1).unwrap())
+            {
                 generations.insert(generations.len(), self.generation_count);
                 fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
             }
         }
-        
     }
-    pub fn end_condition_reached(&self) -> bool { // move this into end_conditions
-        if self.end_conditions.use_gen_limit() && self.generation_count > self.end_conditions.generation_limit { // maybe should call an endcondition method for doing the check instead?
+    pub fn end_condition_reached(&self) -> bool {
+        // move this into end_conditions
+        if self.end_conditions.use_gen_limit()
+            && self.generation_count > self.end_conditions.generation_limit
+        {
+            // maybe should call an endcondition method for doing the check instead?
             return true;
         }
         false
@@ -72,16 +86,22 @@ impl EAComputation {
         loop {
             index_2 = rand::thread_rng().gen_range(0..tsp_solution.solution.len());
             if index_1 != index_2 {
-                break
+                break;
             }
         }
-        println!("[mutate_exchange] index_1: {}, index_2: {}", index_1, index_2);
+        println!(
+            "[mutate_exchange] index_1: {}, index_2: {}",
+            index_1, index_2
+        );
         if index_1 > index_2 {
             let tmp = index_1;
             index_1 = index_2;
             index_2 = tmp;
         }
-        println!("[mutate_exchange] Making the smallest index be index_1.\nindex_1: {}, index_2: {}", index_1, index_2);
+        println!(
+            "[mutate_exchange] Making the smallest index be index_1.\nindex_1: {}, index_2: {}",
+            index_1, index_2
+        );
         let city_2 = tsp_solution.solution.remove(index_2);
         tsp_solution.solution.insert(index_1, city_2);
         let city_1 = tsp_solution.solution.remove(index_1 + 1);
@@ -114,8 +134,10 @@ mod tests {
                 amount_of_elements_in_a_different_position += 1;
             }
         }
-        assert_eq!(amount_of_elements_in_the_same_position, original_solution.solution.len() - 2);
+        assert_eq!(
+            amount_of_elements_in_the_same_position,
+            original_solution.solution.len() - 2
+        );
         assert_eq!(amount_of_elements_in_a_different_position, 2);
-
     }
 }

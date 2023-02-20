@@ -27,9 +27,9 @@ impl TSPSolution {
 
     /// Calculates the caller's fitness value, based on its current solution variable.
     pub fn calc_fitness(&mut self) {
-        self.fitness = 5;//TSPInstance.get_distance(self.solution.len() - 1, 0);
+        self.fitness = 5; //TSPInstance.get_distance(self.solution.len() - 1, 0);
         for index in 0..self.solution.len() - 1 {
-            self.fitness += 4;//TSPInstance.get_distance(index, index + 1);
+            self.fitness += 4; //TSPInstance.get_distance(index, index + 1);
         }
     }
 }

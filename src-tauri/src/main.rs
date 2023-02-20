@@ -2,10 +2,10 @@
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
-pub mod tsp_solution;
 pub mod ea_computation;
-pub mod population;
 pub mod end_conditions;
+pub mod population;
+pub mod tsp_solution;
 
 use bit_vec::BitVec;
 use rand::Rng;
