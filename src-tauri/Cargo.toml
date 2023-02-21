@@ -1,10 +1,9 @@
 [package]
-name = "demo2"
+name = "venom"
 version = "0.0.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+description = "This desktop app is used to visualize and evaluate nature-inspired optimization metaheuristic running on some NP-hard problems, such as TSP."
+authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
+repository = "https://lab.compute.dtu.dk/cawi/bachelor-project"
 edition = "2021"
 rust-version = "1.57"
 
