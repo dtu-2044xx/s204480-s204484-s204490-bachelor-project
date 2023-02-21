@@ -9,6 +9,7 @@ import {
 	Stack
 } from "@mantine/core";
 import {useEffect, useState} from "react";
+import {useNavigate} from "react-router-dom";
 
 /* Interface for the data the backend needs to start an EA computation */
 interface EASetupObj {
@@ -46,6 +47,8 @@ export default function EASetup(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(false);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Used to change the page to render */
+	const navigate = useNavigate();
 
 	/* Object for containing all of the user's parameters */
 	const setupObj: EASetupObj = {
@@ -188,7 +191,9 @@ export default function EASetup(): JSX.Element {
 				<Button
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
-					onClick={checkInput}
+					onClick={() => {
+						navigate("/TSPComputation");
+					}}
 					disabled={!validInput}
 				>
 					Start computation

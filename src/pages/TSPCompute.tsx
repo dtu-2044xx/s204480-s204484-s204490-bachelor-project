@@ -1,8 +1,9 @@
-import {MantineProvider, Grid, Text} from "@mantine/core";
+import {MantineProvider, Grid, Text, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
+import {useNavigate} from "react-router";
 import type {data_point, gene} from "../interfaces";
 
 export default function TSPCompute(): JSX.Element {
@@ -16,6 +17,8 @@ export default function TSPCompute(): JSX.Element {
 	const [num, setNum] = useState<number>(1);
 	/* The currently best solution */
 	const [solution, setSolution] = useState<number[]>([3, 2, 1, 4]);
+	/* Used to change the page to render */
+	const navigate = useNavigate();
 
 	/* Shuffles an array using the Fisher-Yates algorithm */
 	const FisherYates = (array: number[]): void => {
@@ -83,6 +86,15 @@ export default function TSPCompute(): JSX.Element {
 							There it needs to be decremented in order to show the correct generation */
 						}
 					</Text>
+					<Button
+						variant="gradient"
+						gradient={{from: "indigo", to: "purple"}}
+						onClick={() => {
+							navigate("/");
+						}}
+					>
+						Back to setup
+					</Button>
 				</Grid.Col>
 				<Grid.Col span={8}>
 					<FitnessPlot data={data} />
