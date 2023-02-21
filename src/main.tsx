@@ -1,10 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import TSPCompute from "./pages/TSPCompute";
+import EASetup from "./pages/EASetup";
 import "./style.css";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 	<React.StrictMode>
-		<TSPCompute />
+		<EASetup />
 	</React.StrictMode>
 );
