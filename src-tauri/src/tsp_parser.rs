@@ -3,34 +3,36 @@ use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
 
+#[derive(Clone, Debug)]
 pub struct Node {
-    index: u32,
+    index: usize,
     x: f32,
     y: f32,
 }
 
+#[derive(Clone, Debug)]
 pub struct TSPInstance {
     nodes: Vec<Node>,
-    distance_matrix: Vec<u32>,
-    matrix_dim: u32,
+    distance_matrix: Vec<usize>,
+    pub matrix_dim: usize,
 }
 
 impl TSPInstance {
     pub fn calculate_distance_matrix(&mut self) {
-        self.matrix_dim = self.nodes.len() as u32;
+        self.matrix_dim = self.nodes.len();
         for p1 in &self.nodes {
             for p2 in &self.nodes {
                 self.distance_matrix.push(
                     ((p2.x - p1.x).powi(2) + (p2.y - p1.y).abs().powi(2))
                         .sqrt()
-                        .floor() as u32,
+                        .floor() as usize,
                 );
             }
         }
     }
 
-    pub fn get_distance(&self, row: u32, col: u32) -> u32 {
-        let index = (self.matrix_dim * row + col) as usize;
+    pub fn get_distance(&self, row: usize, col: usize) -> usize {
+        let index: usize = self.matrix_dim * row + col;
         self.distance_matrix[index]
     }
 
@@ -67,7 +69,7 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
                 match re.captures(&ip) {
                     Some(caps) => {
                         tsp.nodes.push(Node {
-                            index: caps[1].parse::<u32>().unwrap(),
+                            index: caps[1].parse::<usize>().unwrap(),
                             x: caps[2].parse::<f32>().unwrap(),
                             y: caps[3].parse::<f32>().unwrap(),
                         });

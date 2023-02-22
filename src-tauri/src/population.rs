@@ -1,4 +1,4 @@
-use crate::tsp_solution::*;
+use crate::{tsp_parser::TSPInstance, tsp_solution::*};
 use rand::Rng;
 
 #[derive(Debug)]
@@ -11,19 +11,20 @@ impl Population {
     /// Creates a population consisting of individuals created at random.
     /// Takes two arguments: An integer being the amount individuals to create and a boolean.
     /// True means it is better to have a low fitness and false means that a higher fitness is better.
-    /// IMPORTANT: Call calculate_fitness after creating a population
-    pub fn create_population(mu: usize, min_or_max: bool) -> Self {
+    /// Automatically calls its calculate_fitness() method.
+    pub fn create_population(mu: usize, min_or_max: bool, path: String) -> Self {
         let mut population: Vec<TSPSolution> = vec![];
         for i in 0..mu {
-            let individual = TSPSolution::new_permutation(5); //TSPInstance.distance_matrix.len());
+            let individual = TSPSolution::new_permutation(&path);
             population.insert(i, individual);
         }
-        // Population::calculate_fitness();
-        Self {
+        let mut population_object: Population = Self {
             population,
             index_of_fittest_solution: 0,
             min_or_max,
-        }
+        };
+        population_object.calculate_fitness();
+        population_object
     }
     /// Used for getting an amount of randomly selected individuals.
     /// Takes one argument: an integer for the amount of random solutions to return.
@@ -46,9 +47,10 @@ impl Population {
         }
         individuals_to_return
     }
-    /// Calculates fitness for all individuals in the population.
+    /// Calculates the fitness for all individuals in the population.
     /// Takes no arguments.
     /// Saves the index of the fittest solution.
+    /// Is automatically called by the create_population() method.
     pub fn calculate_fitness(&mut self) {
         let first_solution = self.population.get_mut(0).unwrap();
         first_solution.calculate_fitness();
@@ -57,10 +59,7 @@ impl Population {
         for i in 1..self.population.len() {
             let solution = self.population.get_mut(i).unwrap();
             solution.calculate_fitness();
-            if (self.min_or_max && self.population.get(i).unwrap().fitness < best_fitness_value)
-                || (!self.min_or_max
-                    && self.population.get(i).unwrap().fitness > best_fitness_value)
-            {
+            if self.min_or_max ^ (self.population.get(i).unwrap().fitness >= best_fitness_value) {
                 best_fitness_index = i;
                 best_fitness_value = self.population.get(i).unwrap().fitness;
             }
@@ -74,18 +73,22 @@ impl Population {
 }
 
 mod tests {
+    use crate::tsp_parser::tsp_parser;
+
     use super::*;
 
     #[test]
     fn test_create_population() {
-        let mut population: Population = Population::create_population(5, true);
-        population.calculate_fitness();
+        let mut population: Population =
+            Population::create_population(5, true, "tsp_test.txt".to_string());
         assert_eq!(population.population.len(), 5);
         assert_eq!(population.min_or_max, true);
     }
     #[test]
     fn test_select() {
-        let mut population: Population = Population::create_population(10, true);
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let mut population: Population =
+            Population::create_population(10, true, "tsp_test.txt".to_string());
         assert_eq!(population.select(3).len(), 3);
         assert_eq!(population.select(10).len(), 10);
         assert_eq!(population.select(20).len(), 10);
@@ -93,6 +96,7 @@ mod tests {
         let mut solution: TSPSolution = TSPSolution {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
+            tsp_instance,
         };
         solution.fitness = 42;
         population.population = vec![solution.clone()];
@@ -110,13 +114,17 @@ mod tests {
 
     #[test]
     fn test_calculate_fitness_and_get_fittest() {
+        let tsp_instance_1: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
         let solution_1: TSPSolution = TSPSolution {
-            solution: vec![1, 2, 3, 4],
+            solution: vec![0, 1, 2, 3],
             fitness: 0,
+            tsp_instance: tsp_instance_1,
         };
         let solution_2: TSPSolution = TSPSolution {
-            solution: vec![1, 3, 2, 4],
+            solution: vec![0, 2, 1, 3],
             fitness: 0,
+            tsp_instance: tsp_instance_2,
         };
         let mut population: Population = Population {
             population: vec![solution_1, solution_2],
@@ -124,16 +132,16 @@ mod tests {
             min_or_max: true,
         };
         population.calculate_fitness();
-        assert_eq!((*population.population.get(0).unwrap()).fitness, 17);
-        assert_eq!((*population.population.get(1).unwrap()).fitness, 17);
-        assert_eq!(population.index_of_fittest_solution, 0);
+        assert_eq!((*population.population.get(0).unwrap()).fitness, 12);
+        assert_eq!((*population.population.get(1).unwrap()).fitness, 11);
+        assert_eq!(population.index_of_fittest_solution, 1);
 
         assert_eq!(
-            (*population.population.get(0).unwrap()).solution,
+            (*population.population.get(1).unwrap()).solution,
             (*population.get_fittest()).solution
         );
         assert_eq!(
-            (*population.population.get(0).unwrap()).fitness,
+            (*population.population.get(1).unwrap()).fitness,
             (*population.get_fittest()).fitness
         );
     }

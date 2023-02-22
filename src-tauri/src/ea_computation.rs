@@ -1,5 +1,7 @@
 use crate::end_conditions::EndConditions;
 use crate::population::*;
+use crate::tsp_parser::tsp_parser;
+use crate::tsp_parser::TSPInstance;
 use crate::tsp_solution::*;
 use bit_vec::BitVec;
 use rand::Rng;
@@ -11,17 +13,22 @@ struct EAComputation {
     generation_count: usize,
     min_or_max: bool,
     end_conditions: EndConditions,
+    path: String,
 }
 impl EAComputation {
     /// Used to initialize an EA Computation.
-    /// Takes to arguments: mu and lambda
+    /// Takes five arguments: mu lambda, end_conditions, min_or_max and path
     /// mu: Amount of individuals in each generation
     /// lambda: Amount of offspring produced in each generation
+    /// end_conditions: An EndCondition object specifying when computation should terminate
+    /// min_or_max: True means lower fitness is better and false means higher fitness is better
+    /// path: A string with a path to a TSPLib file
     pub fn init_ea_computation(
         mu: usize,
         lambda: usize,
         end_conditions: EndConditions,
         min_or_max: bool,
+        path: String,
     ) -> Self {
         Self {
             mu,
@@ -29,13 +36,15 @@ impl EAComputation {
             generation_count: 0,
             min_or_max,
             end_conditions,
+            path,
         }
     }
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
     pub fn run_ea(&mut self) {
-        let mut population = Population::create_population(self.mu, self.min_or_max); // should get the 'true' value from somewhere (should know that it's TSP and in this problem, lower fitness is better)
+        let path: String = String::from(&self.path);
+        let mut population = Population::create_population(self.mu, self.min_or_max, path); // should get the 'true' value from somewhere (should know that it's TSP and in this problem, lower fitness is better)
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().fitness];
@@ -61,11 +70,10 @@ impl EAComputation {
             }
             population.population = new_population;
             population.calculate_fitness();
-            if (self.min_or_max
-                && population.get_fittest().fitness < *fitnesses.get(fitnesses.len() - 1).unwrap())
-                || (!self.min_or_max
-                    && population.get_fittest().fitness
-                        > *fitnesses.get(fitnesses.len() - 1).unwrap())
+
+            if population.get_fittest().fitness != fitnesses[fitnesses.len() - 1]
+                && (self.min_or_max
+                    ^ (population.get_fittest().fitness > fitnesses[fitnesses.len() - 1]))
             {
                 generations.insert(generations.len(), self.generation_count);
                 fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
@@ -131,8 +139,13 @@ mod tests {
         let end_conditions: EndConditions =
             EndConditions::init_end_conditions(bit_vec, 1000, 0, 5000, min_or_max);
 
-        let mut ea_computation: EAComputation =
-            EAComputation::init_ea_computation(1, 1, end_conditions, min_or_max);
+        let mut ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            end_conditions,
+            min_or_max,
+            "tsp_test.txt".to_string(),
+        );
         ea_computation.generation_count = 1;
         assert_eq!(ea_computation.end_condition_reached(10000), false);
         ea_computation.generation_count = 999;
@@ -155,20 +168,25 @@ mod tests {
         let end_conditions: EndConditions =
             EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
 
-        let ea_computation: EAComputation =
-            EAComputation::init_ea_computation(1, 1, end_conditions, true);
-        let mut sol: TSPSolution = TSPSolution {
-            solution: vec![1, 2, 3],
+        let ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            end_conditions,
+            true,
+            "tsp_test.txt".to_string(),
+        );
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let mut solution: TSPSolution = TSPSolution {
+            solution: vec![0, 1, 2],
             fitness: 0,
+            tsp_instance,
         };
-        // sol.calc_fitness();
-        // assert_eq!(sol.fitness, 62);
-        let original_solution = sol.clone();
-        ea_computation.mutate_exchange(&mut sol);
+        let original_solution = solution.clone();
+        ea_computation.mutate_exchange(&mut solution);
         let mut amount_of_elements_in_the_same_position = 0;
         let mut amount_of_elements_in_a_different_position = 0;
         for i in 0..3 {
-            if original_solution.solution.get(i).unwrap() == sol.solution.get(i).unwrap() {
+            if original_solution.solution.get(i).unwrap() == solution.solution.get(i).unwrap() {
                 amount_of_elements_in_the_same_position += 1;
             } else {
                 amount_of_elements_in_a_different_position += 1;
