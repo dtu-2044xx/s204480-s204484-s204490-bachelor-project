@@ -48,6 +48,7 @@ impl EAComputation {
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().fitness];
+        let mut best_solution: TSPSolution = population.get_fittest().clone();
         while !self.end_condition_reached(*fitnesses.get(fitnesses.len() - 1).unwrap()) {
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolution> = vec![];
@@ -77,8 +78,17 @@ impl EAComputation {
             {
                 generations.insert(generations.len(), self.generation_count);
                 fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
+                best_solution = population.get_fittest().clone();
             }
         }
+        println!(
+            "Generations: {:#?}\nBest Fitnesses: {:#?}",
+            generations, fitnesses
+        );
+        println!(
+            "Best solution: {:#?}, fitess: {}",
+            best_solution.solution, best_solution.fitness
+        );
     }
     /// Takes one argument: The fitness of the best solution so far.
     /// Return true if an end condition has been reached, and false otherwise
@@ -96,7 +106,6 @@ impl EAComputation {
     /// Mutation consists of switching the position of two randomly selected elements.
     /// A change is guaranteed.
     pub fn mutate_exchange(&self, tsp_solution: &mut TSPSolution) {
-        println!("[mutate_exchange] Beginning mutation. {:#?}", tsp_solution);
         let mut index_1 = rand::thread_rng().gen_range(0..tsp_solution.solution.len());
         let mut index_2;
         loop {
@@ -105,30 +114,33 @@ impl EAComputation {
                 break;
             }
         }
-        println!(
-            "[mutate_exchange] index_1: {}, index_2: {}",
-            index_1, index_2
-        );
         if index_1 > index_2 {
             let tmp = index_1;
             index_1 = index_2;
             index_2 = tmp;
         }
-        println!(
-            "[mutate_exchange] Making the smallest index be index_1.\nindex_1: {}, index_2: {}",
-            index_1, index_2
-        );
         let city_2 = tsp_solution.solution.remove(index_2);
         tsp_solution.solution.insert(index_1, city_2);
         let city_1 = tsp_solution.solution.remove(index_1 + 1);
         tsp_solution.solution.insert(index_2, city_1);
-
-        print!("[mutate_exchange] Done with mutation. {:#?}", tsp_solution);
     }
 }
 
 mod tests {
     use super::*;
+
+    #[ignore]
+    #[test]
+    fn test_run_ea() {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, true);
+
+        let mut ea_computation: EAComputation =
+            EAComputation::init_ea_computation(1, 1, end_conditions, true, "eil51.tsp".to_string());
+        ea_computation.run_ea();
+    }
 
     #[test]
     fn test_end_condition_reached() {
