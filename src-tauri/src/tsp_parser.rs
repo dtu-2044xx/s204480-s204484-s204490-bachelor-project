@@ -3,6 +3,7 @@ use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
 
+#[derive(Debug)]
 pub struct Node {
     index: u32,
     x: f32,
@@ -12,16 +13,16 @@ pub struct Node {
 pub struct TSPInstance {
     nodes: Vec<Node>,
     distance_matrix: Vec<u32>,
-    matrix_dim: u32,
+    matrix_dim: usize,
 }
 
 impl TSPInstance {
     pub fn calculate_distance_matrix(&mut self) {
-        self.matrix_dim = self.nodes.len() as u32;
+        self.matrix_dim = self.nodes.len();
         for p1 in &self.nodes {
             for p2 in &self.nodes {
                 self.distance_matrix.push(
-                    ((p2.x - p1.x).powi(2) + (p2.y - p1.y).abs().powi(2))
+                    ((p2.x - p1.x).powi(2) + (p2.y - p1.y).powi(2))
                         .sqrt()
                         .floor() as u32,
                 );
@@ -29,9 +30,15 @@ impl TSPInstance {
         }
     }
 
-    pub fn get_distance(&self, row: u32, col: u32) -> u32 {
-        let index = (self.matrix_dim * row + col) as usize;
-        self.distance_matrix[index]
+    pub fn get_distance(&self, row: usize, col: usize) -> u32 {
+
+        if row >= self.matrix_dim {panic!("Row out of bounce")};
+        if col >= self.matrix_dim {panic!("Column out of bounce")};
+
+        match self.distance_matrix.get(self.matrix_dim * row + col) {
+            Some(&distance) => distance,
+            None => panic!("You somehow managed to get out of bounce. Impressive!"),
+        }
     }
 
     pub fn _print_distance_matrix(&self) {
@@ -92,6 +99,8 @@ where
 }
 
 mod tests {
+    use tauri::api::dialog;
+
     use crate::tsp_parser::tsp_parser;
 
     #[test]
@@ -123,4 +132,6 @@ mod tests {
         assert_eq!(tsp.get_distance(2,2), 0);
 
     }
+    
+   
 }
