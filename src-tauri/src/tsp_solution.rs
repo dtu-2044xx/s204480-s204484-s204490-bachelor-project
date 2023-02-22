@@ -26,7 +26,7 @@ impl TSPSolution {
     }
 
     /// Calculates the caller's fitness value, based on its current solution variable.
-    pub fn calc_fitness(&mut self) {
+    pub fn calculate_fitness(&mut self) {
         self.fitness = 5; //TSPInstance.get_distance(self.solution.len() - 1, 0);
         for index in 0..self.solution.len() - 1 {
             self.fitness += 4; //TSPInstance.get_distance(index, index + 1);
@@ -45,12 +45,12 @@ mod tests {
     }
 
     #[test]
-    fn test_calc_fitness() {
+    fn test_calculate_fitness() {
         let mut sol: TSPSolution = TSPSolution {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
         };
-        sol.calc_fitness();
+        sol.calculate_fitness();
         assert_eq!(sol.fitness, 17);
     }
 }

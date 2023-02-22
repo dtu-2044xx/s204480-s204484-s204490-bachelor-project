@@ -51,12 +51,12 @@ impl Population {
     /// Saves the index of the fittest solution.
     pub fn calculate_fitness(&mut self) {
         let first_solution = self.population.get_mut(0).unwrap();
-        first_solution.calc_fitness();
+        first_solution.calculate_fitness();
         let mut best_fitness_index: usize = 0;
         let mut best_fitness_value: usize = self.population.get(0).unwrap().fitness;
         for i in 1..self.population.len() {
             let solution = self.population.get_mut(i).unwrap();
-            solution.calc_fitness();
+            solution.calculate_fitness();
             if (self.min_or_max && self.population.get(i).unwrap().fitness < best_fitness_value)
                 || (!self.min_or_max
                     && self.population.get(i).unwrap().fitness > best_fitness_value)
@@ -81,6 +81,7 @@ mod tests {
         let mut population: Population = Population::create_population(5, true);
         population.calculate_fitness();
         assert_eq!(population.population.len(), 5);
+        assert_eq!(population.min_or_max, true);
     }
     #[test]
     fn test_select() {
@@ -105,5 +106,35 @@ mod tests {
                     .unwrap()
             );
         }
+    }
+
+    #[test]
+    fn test_calculate_fitness_and_get_fittest() {
+        let solution_1: TSPSolution = TSPSolution {
+            solution: vec![1, 2, 3, 4],
+            fitness: 0,
+        };
+        let solution_2: TSPSolution = TSPSolution {
+            solution: vec![1, 3, 2, 4],
+            fitness: 0,
+        };
+        let mut population: Population = Population {
+            population: vec![solution_1, solution_2],
+            index_of_fittest_solution: 0,
+            min_or_max: true,
+        };
+        population.calculate_fitness();
+        assert_eq!((*population.population.get(0).unwrap()).fitness, 17);
+        assert_eq!((*population.population.get(1).unwrap()).fitness, 17);
+        assert_eq!(population.index_of_fittest_solution, 0);
+
+        assert_eq!(
+            (*population.population.get(0).unwrap()).solution,
+            (*population.get_fittest()).solution
+        );
+        assert_eq!(
+            (*population.population.get(0).unwrap()).fitness,
+            (*population.get_fittest()).fitness
+        );
     }
 }
