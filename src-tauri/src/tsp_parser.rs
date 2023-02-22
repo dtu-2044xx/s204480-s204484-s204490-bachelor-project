@@ -59,7 +59,7 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
 
     // File hosts must exist in current path before this produces output
     if let Ok(lines) = read_lines(filename) {
-        let re = Regex::new(r"^\s*(\d+)\s+(\d+\.?\d*)\s+(\d+\.?\d*)\s*$").unwrap();
+        let re = Regex::new(r"^\s*(\d+)\s+([\+-]?\d+\.?\d*)\s+([\+-]?\d+\.?\d*)\s*$").unwrap();
 
         // Consumes the iterator, returns an (Optional) String
         for line in lines {
@@ -91,13 +91,36 @@ where
     Ok(io::BufReader::new(file).lines())
 }
 
-/*
-fn main() {
+mod tests {
+    use crate::tsp_parser::tsp_parser;
 
-    let tsp = tsp_parser("berlin52.tsp");
+    #[test]
+    fn test_tsp_parser_initializes_tspinstance_correct() {
+        let tsp = tsp_parser("test.tsp");
+        
+        assert_eq!(tsp.nodes[0].index,1);
+        assert_eq!(tsp.nodes[0].x,0.0);
+        assert_eq!(tsp.nodes[0].y,0.0);
 
-    tsp._print_distance_matrix();
-    tsp._print_nodes();
+        assert_eq!(tsp.nodes[1].index,2);
+        assert_eq!(tsp.nodes[1].x,2.0);
+        assert_eq!(tsp.nodes[1].y,1.0);
 
+        assert_eq!(tsp.nodes[2].index,3);
+        assert_eq!(tsp.nodes[2].x,5.0);
+        assert_eq!(tsp.nodes[2].y,-2.0);
+
+        assert_eq!(tsp.get_distance(0,0), 0);
+        assert_eq!(tsp.get_distance(0,1), 2);
+        assert_eq!(tsp.get_distance(0,2), 5);
+
+        assert_eq!(tsp.get_distance(1,0), 2);
+        assert_eq!(tsp.get_distance(1,1), 0);
+        assert_eq!(tsp.get_distance(1,2), 4);
+
+        assert_eq!(tsp.get_distance(2,0), 5);
+        assert_eq!(tsp.get_distance(2,1), 4);
+        assert_eq!(tsp.get_distance(2,2), 0);
+
+    }
 }
- */
