@@ -6,6 +6,7 @@ pub mod ea_computation;
 pub mod end_conditions;
 pub mod population;
 pub mod tsp_solution;
+pub mod tsp_parser;
 
 use bit_vec::BitVec;
 use rand::Rng;
@@ -47,4 +48,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![one_max, greet])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+
+
+
 }
