@@ -23,8 +23,7 @@ impl TSPInstance {
         for p1 in &self.nodes {
             for p2 in &self.nodes {
                 self.distance_matrix.push(
-                    ((p2.x - p1.x).powi(2) + (p2.y - p1.y).abs().powi(2))
-                        .sqrt()
+                    (((p2.x - p1.x).powi(2) + (p2.y - p1.y).powi(2)).sqrt() + 0.5) // adding 0.5 and then rounding down to round to nearest int
                         .floor() as usize,
                 );
             }

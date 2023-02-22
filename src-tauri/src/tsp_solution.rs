@@ -32,7 +32,7 @@ impl TSPSolution {
     pub fn calculate_fitness(&mut self) {
         self.fitness = self
             .tsp_instance
-            .get_distance(self.solution[self.solution.len() - 1], 0);
+            .get_distance(self.solution[self.solution.len() - 1], self.solution[0]);
         for index in 0..self.solution.len() - 1 {
             self.fitness += self
                 .tsp_instance
@@ -62,7 +62,7 @@ mod tests {
             tsp_instance,
         };
         solution.calculate_fitness();
-        assert_eq!(solution.fitness, 12);
+        assert_eq!(solution.fitness, 14);
 
         let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
         let mut solution_2: TSPSolution = TSPSolution {
@@ -71,6 +71,6 @@ mod tests {
             tsp_instance: tsp_instance_2,
         };
         solution_2.calculate_fitness();
-        assert_eq!(solution_2.fitness, 11);
+        assert_eq!(solution_2.fitness, 14);
     }
 }

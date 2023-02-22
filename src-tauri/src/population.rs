@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn test_create_population() {
-        let mut population: Population =
+        let population: Population =
             Population::create_population(5, true, "tsp_test.txt".to_string());
         assert_eq!(population.population.len(), 5);
         assert_eq!(population.min_or_max, true);
@@ -132,16 +132,16 @@ mod tests {
             min_or_max: true,
         };
         population.calculate_fitness();
-        assert_eq!((*population.population.get(0).unwrap()).fitness, 12);
-        assert_eq!((*population.population.get(1).unwrap()).fitness, 11);
-        assert_eq!(population.index_of_fittest_solution, 1);
+        assert_eq!((*population.population.get(0).unwrap()).fitness, 14);
+        assert_eq!((*population.population.get(1).unwrap()).fitness, 14);
+        assert_eq!(population.index_of_fittest_solution, 0);
 
         assert_eq!(
-            (*population.population.get(1).unwrap()).solution,
+            (*population.population.get(0).unwrap()).solution,
             (*population.get_fittest()).solution
         );
         assert_eq!(
-            (*population.population.get(1).unwrap()).fitness,
+            (*population.population.get(0).unwrap()).fitness,
             (*population.get_fittest()).fitness
         );
     }
