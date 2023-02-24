@@ -1,13 +1,25 @@
 use crate::end_conditions::EndConditions;
 use crate::population::*;
+use crate::tsp_parser::Node;
 use crate::tsp_parser::tsp_parser;
 use crate::tsp_parser::TSPInstance;
 use crate::tsp_solution::*;
 use bit_vec::BitVec;
 use rand::Rng;
+use tauri::Window;
+use std::{thread, time};
+
+#[derive(Clone, serde::Serialize)]
+struct Payload {
+    bestFitness: usize,
+    generation: usize,
+    done: bool,
+    genes: Vec<Node>,
+    solution: Vec<usize>,
+}
 
 #[derive(Debug)]
-struct EAComputation {
+pub struct EAComputation {
     mu: usize,
     lambda: usize,
     generation_count: usize,
@@ -42,13 +54,14 @@ impl EAComputation {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    pub fn run_ea(&mut self) {
+    pub fn run_ea(&mut self, window: Window) {
         let path: String = String::from(&self.path);
         let mut population = Population::create_population(self.mu, self.min_or_max, path); // should get the 'true' value from somewhere (should know that it's TSP and in this problem, lower fitness is better)
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().fitness];
         let mut best_solution: TSPSolution = population.get_fittest().clone();
+        let mut s = vec![];
         while !self.end_condition_reached(*fitnesses.get(fitnesses.len() - 1).unwrap()) {
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolution> = vec![];
@@ -65,30 +78,42 @@ impl EAComputation {
                 new_population.insert(
                     i,
                     population
-                        .population
-                        .remove(population.index_of_fittest_solution),
+                    .population
+                    .remove(population.index_of_fittest_solution),
                 );
             }
             population.population = new_population;
             population.calculate_fitness();
-
+            
             if population.get_fittest().fitness != fitnesses[fitnesses.len() - 1]
-                && (self.min_or_max
-                    ^ (population.get_fittest().fitness > fitnesses[fitnesses.len() - 1]))
-            {
-                generations.insert(generations.len(), self.generation_count);
-                fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
-                best_solution = population.get_fittest().clone();
+            && (self.min_or_max
+                ^ (population.get_fittest().fitness > fitnesses[fitnesses.len() - 1]))
+                {
+                    generations.insert(generations.len(), self.generation_count);
+                    fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
+                    best_solution = population.get_fittest().clone();
+                }
+                s = best_solution.solution.clone();
+                for gene in s.iter_mut() {
+                    *gene += 1
+                }
+                match window.emit("eaData", Payload{bestFitness: best_solution.fitness, generation: self.generation_count, done: false, genes: best_solution.tsp_instance.nodes.clone(), solution: s.clone()}) {
+                    Ok(_) => (),
+                    Err(_) => (),
+                }
             }
-        }
-        println!(
+            match window.emit("eaData", Payload{bestFitness: best_solution.fitness, generation: self.generation_count, done: true, genes: best_solution.tsp_instance.nodes, solution: s}) {
+                Ok(_) => (),
+                Err(_) => (),
+            }
+            /* println!(
             "Generations: {:#?}\nBest Fitnesses: {:#?}",
             generations, fitnesses
         );
         println!(
             "Best solution: {:#?}, fitess: {}",
             best_solution.solution, best_solution.fitness
-        );
+        ); */
     }
     /// Takes one argument: The fitness of the best solution so far.
     /// Return true if an end condition has been reached, and false otherwise
@@ -139,7 +164,7 @@ mod tests {
 
         let mut ea_computation: EAComputation =
             EAComputation::init_ea_computation(1, 1, end_conditions, true, "eil51.tsp".to_string());
-        ea_computation.run_ea();
+        // ea_computation.run_ea();
     }
 
     #[test]

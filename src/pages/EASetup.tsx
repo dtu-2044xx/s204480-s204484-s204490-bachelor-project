@@ -10,6 +10,7 @@ import {
 } from "@mantine/core";
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
+import {invoke} from "@tauri-apps/api/tauri";
 
 /* Interface for the data the backend needs to start an EA computation */
 interface EASetupObj {
@@ -62,6 +63,16 @@ export default function EASetup(): JSX.Element {
 		fitnessLimit,
 		changeLimit
 	};
+
+	function startEA(): void {
+		invoke("setupEA", {setup: setupObj})
+			.then(() => {
+				console.log("sent");
+			})
+			.catch(() => {
+				console.log("failed");
+			});
+	}
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
@@ -192,6 +203,7 @@ export default function EASetup(): JSX.Element {
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
+						startEA();
 						navigate("/TSPComputation");
 					}}
 					disabled={!validInput}

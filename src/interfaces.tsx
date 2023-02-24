@@ -6,7 +6,7 @@ export interface data_point {
 
 /* Interface for a gene (e.g. a TSP city) for the solution graph */
 export interface gene {
-	id: number;
+	index: number;
 	x: number;
 	y: number;
 }

@@ -3,7 +3,7 @@ use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, Copy)]
 pub struct Node {
     index: usize,
     x: f32,
@@ -12,7 +12,7 @@ pub struct Node {
 
 #[derive(Clone, Debug)]
 pub struct TSPInstance {
-    nodes: Vec<Node>,
+    pub nodes: Vec<Node>,
     distance_matrix: Vec<usize>,
     pub matrix_dim: usize,
 }

@@ -10,6 +10,7 @@ pub mod tsp_solution;
 
 use bit_vec::BitVec;
 use rand::Rng;
+use tauri::Window;
 
 /// 1. p = 1/n
 /// 2. Create random bit string x
@@ -43,9 +44,33 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct SetupObj {
+    changeLimit: usize,
+    crossMethod: String,
+    eaType: String,
+    fitnessLimit: usize,
+    genCount: usize,
+    lambda: usize,
+    mu: usize,
+    mutateMethod: String,
+    timeLimit: usize,
+}
+
+#[tauri::command]
+fn setupEA(window: Window, setup: SetupObj) {
+    std::thread::spawn(move || {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        let end_conditions = end_conditions::EndConditions::init_end_conditions(bit_vec, setup.genCount, setup.timeLimit, setup.fitnessLimit, true);
+        let mut eaC = ea_computation::EAComputation::init_ea_computation(setup.mu, setup.lambda, end_conditions, true, "eil51.tsp".into());
+        eaC.run_ea(window);
+    });
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![one_max, greet])
+        .invoke_handler(tauri::generate_handler![one_max, greet, setupEA])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
