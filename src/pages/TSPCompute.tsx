@@ -4,7 +4,7 @@ import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
 import {useNavigate} from "react-router";
 import type {data_point, gene} from "../interfaces";
-import {listen} from "@tauri-apps/api/event";
+import {once} from "@tauri-apps/api/event";
 import type {UnlistenFn} from "@tauri-apps/api/event";
 
 interface Payload {
@@ -28,6 +28,38 @@ export default function TSPCompute(): JSX.Element {
 	const navigate = useNavigate();
 	const [done, setDone] = useState<boolean>(false);
 	const [genes, setGenes] = useState<gene[]>([]);
+	const [drawGenes, setDrawGenes] = useState<gene[]>([]);
+	const [genesScaled, setGenesScaled] = useState<boolean>(false);
+
+	function scaleGenes(): void {
+		let lowestGeneX = Number.POSITIVE_INFINITY;
+		let highestGeneX = Number.NEGATIVE_INFINITY;
+		let lowestGeneY = Number.POSITIVE_INFINITY;
+		let highestGeneY = Number.NEGATIVE_INFINITY;
+		let tmp;
+		for (let i = genes.length - 1; i >= 0; i--) {
+			tmp = genes[i].x;
+			if (tmp < lowestGeneX) lowestGeneX = tmp;
+			if (tmp > highestGeneX) highestGeneX = tmp;
+			tmp = genes[i].y;
+			if (tmp < lowestGeneY) lowestGeneY = tmp;
+			if (tmp > highestGeneY) highestGeneY = tmp;
+		}
+		const scaleX = 480 / (highestGeneX - lowestGeneX);
+		const scaleY = 480 / (highestGeneY - lowestGeneY);
+
+		let scaledGenes: gene[] = [];
+		genes.forEach((gene) => {
+			const scaledGene: gene = {
+				index: gene.index,
+				x: (gene.x - lowestGeneX) * scaleX + 10,
+				y: (gene.y - lowestGeneY) * scaleY + 10
+			};
+			scaledGenes = [...scaledGenes, scaledGene];
+		});
+		if (scaledGenes.length !== 0) setGenesScaled(true);
+		setDrawGenes(scaledGenes);
+	}
 
 	/* Run Call function immediately after rendering the component */
 	useEffect(() => {
@@ -36,11 +68,10 @@ export default function TSPCompute(): JSX.Element {
 		const interval = setInterval(async () => {
 			/* While the largest 1 byte number has not been reached. 11111111 is the optimal solution in oneMax */
 			if (!done) {
-				unlisten = await listen<Payload>("eaData", (event) => {
+				unlisten = await once<Payload>("eaData", (event) => {
 					setBestFitness(event.payload.bestFitness);
 					setGeneration(event.payload.generation);
 					setDone(event.payload.done);
-					console.log(done);
 					setData((prev) => [
 						...prev,
 						{
@@ -49,6 +80,7 @@ export default function TSPCompute(): JSX.Element {
 						}
 					]);
 					setGenes(event.payload.genes);
+					if (!genesScaled) scaleGenes();
 					setSolution(event.payload.solution);
 				});
 			} else {
@@ -67,7 +99,7 @@ export default function TSPCompute(): JSX.Element {
 			<Grid grow columns={3}>
 				<Grid.Col span={2}>
 					<SolutionGraph
-						genes={genes}
+						genes={drawGenes}
 						solution={solution}
 						done={done}
 					/>
