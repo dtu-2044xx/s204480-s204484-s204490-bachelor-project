@@ -1,4 +1,4 @@
-use crate::{tsp_parser::TSPInstance, tsp_solution::*};
+use crate::tsp_solution::*;
 use rand::Rng;
 
 #[derive(Debug)]
@@ -72,9 +72,9 @@ impl Population {
     }
 }
 
+#[cfg(test)]
 mod tests {
-    use crate::tsp_parser::tsp_parser;
-
+    use crate::tsp_parser::{TSPInstance, tsp_parser};
     use super::*;
 
     #[test]

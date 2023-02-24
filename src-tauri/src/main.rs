@@ -58,7 +58,7 @@ struct SetupObj {
 }
 
 #[tauri::command]
-fn setupEA(window: Window, setup: SetupObj) {
+fn setup_ea(window: Window, setup: SetupObj) {
     std::thread::spawn(move || {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         bit_vec.set(0, true);
@@ -69,20 +69,20 @@ fn setupEA(window: Window, setup: SetupObj) {
             setup.fitnessLimit,
             true,
         );
-        let mut eaC = ea_computation::EAComputation::init_ea_computation(
+        let mut ea_c = ea_computation::EAComputation::init_ea_computation(
             setup.mu,
             setup.lambda,
             end_conditions,
             true,
             "eil51.tsp".into(),
         );
-        eaC.run_ea(window);
+        ea_c.run_ea(window);
     });
 }
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![one_max, greet, setupEA])
+        .invoke_handler(tauri::generate_handler![one_max, greet, setup_ea])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

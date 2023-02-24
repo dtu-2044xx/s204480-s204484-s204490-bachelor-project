@@ -65,7 +65,7 @@ export default function EASetup(): JSX.Element {
 	};
 
 	function startEA(): void {
-		invoke("setupEA", {setup: setupObj})
+		invoke("setup_ea", {setup: setupObj})
 			.then(() => {
 				console.log("sent");
 			})

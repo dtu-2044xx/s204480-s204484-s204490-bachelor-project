@@ -1,12 +1,8 @@
 use crate::end_conditions::EndConditions;
 use crate::population::*;
-use crate::tsp_parser::tsp_parser;
 use crate::tsp_parser::Node;
-use crate::tsp_parser::TSPInstance;
 use crate::tsp_solution::*;
-use bit_vec::BitVec;
 use rand::Rng;
-use std::{thread, time};
 use tauri::Window;
 
 #[derive(Clone, serde::Serialize)]
@@ -169,8 +165,11 @@ impl EAComputation {
     }
 }
 
+#[cfg(test)]
 mod tests {
+    use crate::tsp_parser::{TSPInstance, tsp_parser};
     use super::*;
+    use bit_vec::BitVec;
 
     #[ignore]
     #[test]
@@ -180,7 +179,7 @@ mod tests {
         let end_conditions: EndConditions =
             EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, true);
 
-        let mut ea_computation: EAComputation =
+        let mut _ea_computation: EAComputation =
             EAComputation::init_ea_computation(1, 1, end_conditions, true, "eil51.tsp".to_string());
         // ea_computation.run_ea();
     }

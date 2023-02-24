@@ -47,6 +47,7 @@ impl EndConditions {
     }
 }
 
+#[cfg(test)]
 mod tests {
     use super::*;
 
