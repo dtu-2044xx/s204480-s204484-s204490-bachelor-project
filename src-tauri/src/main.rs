@@ -62,8 +62,20 @@ fn setupEA(window: Window, setup: SetupObj) {
     std::thread::spawn(move || {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         bit_vec.set(0, true);
-        let end_conditions = end_conditions::EndConditions::init_end_conditions(bit_vec, setup.genCount, setup.timeLimit, setup.fitnessLimit, true);
-        let mut eaC = ea_computation::EAComputation::init_ea_computation(setup.mu, setup.lambda, end_conditions, true, "eil51.tsp".into());
+        let end_conditions = end_conditions::EndConditions::init_end_conditions(
+            bit_vec,
+            setup.genCount,
+            setup.timeLimit,
+            setup.fitnessLimit,
+            true,
+        );
+        let mut eaC = ea_computation::EAComputation::init_ea_computation(
+            setup.mu,
+            setup.lambda,
+            end_conditions,
+            true,
+            "eil51.tsp".into(),
+        );
         eaC.run_ea(window);
     });
 }

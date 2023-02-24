@@ -1,13 +1,13 @@
 use crate::end_conditions::EndConditions;
 use crate::population::*;
-use crate::tsp_parser::Node;
 use crate::tsp_parser::tsp_parser;
+use crate::tsp_parser::Node;
 use crate::tsp_parser::TSPInstance;
 use crate::tsp_solution::*;
 use bit_vec::BitVec;
 use rand::Rng;
-use tauri::Window;
 use std::{thread, time};
+use tauri::Window;
 
 #[derive(Clone, serde::Serialize)]
 struct Payload {
@@ -78,35 +78,53 @@ impl EAComputation {
                 new_population.insert(
                     i,
                     population
-                    .population
-                    .remove(population.index_of_fittest_solution),
+                        .population
+                        .remove(population.index_of_fittest_solution),
                 );
             }
             population.population = new_population;
             population.calculate_fitness();
-            
+
             if population.get_fittest().fitness != fitnesses[fitnesses.len() - 1]
-            && (self.min_or_max
-                ^ (population.get_fittest().fitness > fitnesses[fitnesses.len() - 1]))
-                {
-                    generations.insert(generations.len(), self.generation_count);
-                    fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
-                    best_solution = population.get_fittest().clone();
-                }
-                s = best_solution.solution.clone();
-                for gene in s.iter_mut() {
-                    *gene += 1
-                }
-                match window.emit("eaData", Payload{bestFitness: best_solution.fitness, generation: self.generation_count, done: false, genes: best_solution.tsp_instance.nodes.clone(), solution: s.clone()}) {
-                    Ok(_) => (),
-                    Err(_) => (),
-                }
+                && (self.min_or_max
+                    ^ (population.get_fittest().fitness > fitnesses[fitnesses.len() - 1]))
+            {
+                generations.insert(generations.len(), self.generation_count);
+                fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
+                best_solution = population.get_fittest().clone();
             }
-            match window.emit("eaData", Payload{bestFitness: best_solution.fitness, generation: self.generation_count, done: true, genes: best_solution.tsp_instance.nodes, solution: s}) {
+            s = best_solution.solution.clone();
+            for gene in s.iter_mut() {
+                *gene += 1
+            }
+            match window.emit(
+                "eaData",
+                Payload {
+                    bestFitness: best_solution.fitness,
+                    generation: self.generation_count,
+                    done: false,
+                    genes: best_solution.tsp_instance.nodes.clone(),
+                    solution: s.clone(),
+                },
+            ) {
                 Ok(_) => (),
                 Err(_) => (),
             }
-            /* println!(
+        }
+        match window.emit(
+            "eaData",
+            Payload {
+                bestFitness: best_solution.fitness,
+                generation: self.generation_count,
+                done: true,
+                genes: best_solution.tsp_instance.nodes,
+                solution: s,
+            },
+        ) {
+            Ok(_) => (),
+            Err(_) => (),
+        }
+        /* println!(
             "Generations: {:#?}\nBest Fitnesses: {:#?}",
             generations, fitnesses
         );
