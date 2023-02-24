@@ -167,8 +167,8 @@ impl EAComputation {
 
 #[cfg(test)]
 mod tests {
-    use crate::tsp_parser::{TSPInstance, tsp_parser};
     use super::*;
+    use crate::tsp_parser::{tsp_parser, TSPInstance};
     use bit_vec::BitVec;
 
     #[ignore]

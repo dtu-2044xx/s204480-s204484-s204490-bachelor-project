@@ -74,8 +74,8 @@ impl Population {
 
 #[cfg(test)]
 mod tests {
-    use crate::tsp_parser::{TSPInstance, tsp_parser};
     use super::*;
+    use crate::tsp_parser::{tsp_parser, TSPInstance};
 
     #[test]
     fn test_create_population() {
