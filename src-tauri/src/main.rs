@@ -46,15 +46,15 @@ fn greet(name: &str) -> String {
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 struct SetupObj {
-    changeLimit: usize,
-    crossMethod: String,
-    eaType: String,
-    fitnessLimit: usize,
-    genCount: usize,
+    change_limit: usize,
+    cross_method: String,
+    ea_type: String,
+    fitness_limit: usize,
+    gen_count: usize,
     lambda: usize,
     mu: usize,
-    mutateMethod: String,
-    timeLimit: usize,
+    mutate_method: String,
+    time_limit: usize,
 }
 
 #[tauri::command]
@@ -64,9 +64,9 @@ fn setup_ea(window: Window, setup: SetupObj) {
         bit_vec.set(0, true);
         let end_conditions = end_conditions::EndConditions::init_end_conditions(
             bit_vec,
-            setup.genCount,
-            setup.timeLimit,
-            setup.fitnessLimit,
+            setup.gen_count,
+            setup.time_limit,
+            setup.fitness_limit,
             true,
         );
         let mut ea_c = ea_computation::EAComputation::init_ea_computation(

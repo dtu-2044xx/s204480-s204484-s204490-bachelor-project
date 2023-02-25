@@ -11,28 +11,7 @@ import {
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
-
-/* Interface for the data the backend needs to start an EA computation */
-interface EASetupObj {
-	/* The amount of generations to create */
-	genCount: number | undefined;
-	/* The size of the starting population */
-	mu: number | undefined;
-	/* The amount of offspring to make */
-	lambda: number | undefined;
-	/* The mutation method that should be used, can be none */
-	mutateMethod: string | null | undefined;
-	/* The cross-over method thaat should be used, can be none */
-	crossMethod: string | null | undefined;
-	/* The type of EA that should be used */
-	eaType: string;
-	/* A CPU time limit that, when reached, stops the computation. Can be disabled */
-	timeLimit: number;
-	/* A a fitness value that, when reached, stops the computation. Can be disabled */
-	fitnessLimit: number;
-	/* If a certain amount of generations does not change the best solution, then stop the computation. Can be disabled */
-	changeLimit: number;
-}
+import type {EASetupObj} from "../interfaces";
 
 export default function EASetup(): JSX.Element {
 	const [genCount, setGenCount] = useState<number>();
@@ -53,30 +32,30 @@ export default function EASetup(): JSX.Element {
 
 	/* Object for containing all of the user's parameters */
 	const setupObj: EASetupObj = {
-		genCount,
+		gen_count: genCount,
 		mu,
 		lambda,
-		mutateMethod,
-		crossMethod,
-		eaType,
-		timeLimit,
-		fitnessLimit,
-		changeLimit
+		mutate_method: mutateMethod,
+		cross_method: crossMethod,
+		ea_type: eaType,
+		time_limit: timeLimit,
+		fitness_limit: fitnessLimit,
+		change_limit: changeLimit
 	};
 
 	function startEA(): void {
 		invoke("setup_ea", {setup: setupObj})
 			.then(() => {
-				console.log("sent");
+				console.log("Successfully sent EA request to backend.");
 			})
 			.catch(() => {
-				console.log("failed");
+				console.log("Failed to send EA request to backend.");
 			});
 	}
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.genCount === undefined) {
+		if (setupObj.gen_count === undefined) {
 			setValidInput(false);
 			setValidityLabel("A generation count must be given.");
 		} else if (setupObj.mu === undefined) {
@@ -85,15 +64,15 @@ export default function EASetup(): JSX.Element {
 		} else if (setupObj.lambda === undefined) {
 			setValidInput(false);
 			setValidityLabel("A λ (lambda) value must be given.");
-		} else if (setupObj.mutateMethod === undefined) {
+		} else if (setupObj.mutate_method === undefined) {
 			setValidInput(false);
 			setValidityLabel("A mutation method must be selected.");
-		} else if (setupObj.crossMethod === undefined) {
+		} else if (setupObj.cross_method === undefined) {
 			setValidInput(false);
 			setValidityLabel("A cross-over method must be selected.");
 		} else if (
-			setupObj.mutateMethod === "none" &&
-			setupObj.crossMethod === "none"
+			setupObj.mutate_method === "none" &&
+			setupObj.cross_method === "none"
 		) {
 			setValidInput(false);
 			setValidityLabel(

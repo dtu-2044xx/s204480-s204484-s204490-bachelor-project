@@ -7,7 +7,7 @@ use tauri::Window;
 
 #[derive(Clone, serde::Serialize)]
 struct Payload {
-    bestFitness: usize,
+    best_fitness: usize,
     generation: usize,
     done: bool,
     genes: Vec<Node>,
@@ -96,7 +96,7 @@ impl EAComputation {
             match window.emit(
                 "eaData",
                 Payload {
-                    bestFitness: best_solution.fitness,
+                    best_fitness: best_solution.fitness,
                     generation: self.generation_count,
                     done: false,
                     genes: best_solution.tsp_instance.nodes.clone(),
@@ -110,7 +110,7 @@ impl EAComputation {
         match window.emit(
             "eaData",
             Payload {
-                bestFitness: best_solution.fitness,
+                best_fitness: best_solution.fitness,
                 generation: self.generation_count,
                 done: true,
                 genes: best_solution.tsp_instance.nodes,

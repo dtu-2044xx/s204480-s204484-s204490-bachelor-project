@@ -10,3 +10,25 @@ export interface gene {
 	x: number;
 	y: number;
 }
+
+/* Interface for the data the backend needs to start an EA computation */
+export interface EASetupObj {
+	/* The amount of generations to create */
+	gen_count: number | undefined;
+	/* The size of the starting population */
+	mu: number | undefined;
+	/* The amount of offspring to make */
+	lambda: number | undefined;
+	/* The mutation method that should be used, can be none */
+	mutate_method: string | null | undefined;
+	/* The cross-over method thaat should be used, can be none */
+	cross_method: string | null | undefined;
+	/* The type of EA that should be used */
+	ea_type: string;
+	/* A CPU time limit that, when reached, stops the computation. Can be disabled */
+	time_limit: number;
+	/* A a fitness value that, when reached, stops the computation. Can be disabled */
+	fitness_limit: number;
+	/* If a certain amount of generations does not change the best solution, then stop the computation. Can be disabled */
+	change_limit: number;
+}

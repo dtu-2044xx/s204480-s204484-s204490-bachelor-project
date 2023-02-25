@@ -8,7 +8,7 @@ import {once} from "@tauri-apps/api/event";
 import type {UnlistenFn} from "@tauri-apps/api/event";
 
 interface Payload {
-	bestFitness: number;
+	best_fitness: number;
 	generation: number;
 	done: boolean;
 	genes: gene[];
@@ -63,20 +63,18 @@ export default function TSPCompute(): JSX.Element {
 
 	/* Run Call function immediately after rendering the component */
 	useEffect(() => {
-		/* Call this function every 100 ms */
 		let unlisten: UnlistenFn;
 		const interval = setInterval(async () => {
-			/* While the largest 1 byte number has not been reached. 11111111 is the optimal solution in oneMax */
 			if (!done) {
 				unlisten = await once<Payload>("eaData", (event) => {
-					setBestFitness(event.payload.bestFitness);
+					setBestFitness(event.payload.best_fitness);
 					setGeneration(event.payload.generation);
 					setDone(event.payload.done);
 					setData((prev) => [
 						...prev,
 						{
 							genS: event.payload.generation.toString(),
-							fitness: event.payload.bestFitness
+							fitness: event.payload.best_fitness
 						}
 					]);
 					setGenes(event.payload.genes);
