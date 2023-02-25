@@ -56,9 +56,12 @@ export default function TSPCompute(): JSX.Element {
 	/* Run Call function immediately after rendering the component */
 	useEffect(() => {
 		let unlisten: UnlistenFn;
+		/* Call the following function every 100 ms */
 		const interval = setInterval(async () => {
 			if (!done) {
+				/* Listen after data being sent from the backend */
 				unlisten = await once<EAData>("eaData", (event) => {
+					/* Process data and update state variables */
 					setBestFitness(event.payload.best_fitness);
 					setGeneration(event.payload.generation);
 					setDone(event.payload.done);

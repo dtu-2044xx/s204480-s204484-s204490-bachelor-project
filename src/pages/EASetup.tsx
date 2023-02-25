@@ -43,6 +43,7 @@ export default function EASetup(): JSX.Element {
 		change_limit: changeLimit
 	};
 
+	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
 		invoke("setup_ea", {setup: setupObj})
 			.then(() => {
