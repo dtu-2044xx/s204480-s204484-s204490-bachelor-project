@@ -3,17 +3,9 @@ import {useEffect, useState} from "react";
 import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
 import {useNavigate} from "react-router";
-import type {data_point, gene} from "../interfaces";
+import type {data_point, gene, EAData} from "../interfaces";
 import {once} from "@tauri-apps/api/event";
 import type {UnlistenFn} from "@tauri-apps/api/event";
-
-interface Payload {
-	best_fitness: number;
-	generation: number;
-	done: boolean;
-	genes: gene[];
-	solution: number[];
-}
 
 export default function TSPCompute(): JSX.Element {
 	/* The best-so-far fitness value */
@@ -66,7 +58,7 @@ export default function TSPCompute(): JSX.Element {
 		let unlisten: UnlistenFn;
 		const interval = setInterval(async () => {
 			if (!done) {
-				unlisten = await once<Payload>("eaData", (event) => {
+				unlisten = await once<EAData>("eaData", (event) => {
 					setBestFitness(event.payload.best_fitness);
 					setGeneration(event.payload.generation);
 					setDone(event.payload.done);

@@ -32,3 +32,12 @@ export interface EASetupObj {
 	/* If a certain amount of generations does not change the best solution, then stop the computation. Can be disabled */
 	change_limit: number;
 }
+
+/* Data structure of the EA data sent from the backend to frontend. */
+export interface EAData {
+	best_fitness: number;
+	generation: number;
+	done: boolean;
+	genes: gene[];
+	solution: number[];
+}
