@@ -2,10 +2,15 @@
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
+pub mod ea_computation;
+pub mod end_conditions;
+pub mod population;
+pub mod tsp_parser;
 pub mod tsp_solution;
 
 use bit_vec::BitVec;
 use rand::Rng;
+use tauri::Window;
 
 /// 1. p = 1/n
 /// 2. Create random bit string x
@@ -39,9 +44,45 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+struct SetupObj {
+    change_limit: usize,
+    cross_method: String,
+    ea_type: String,
+    fitness_limit: usize,
+    gen_count: usize,
+    lambda: usize,
+    mu: usize,
+    mutate_method: String,
+    time_limit: usize,
+}
+
+#[tauri::command]
+fn setup_ea(window: Window, setup: SetupObj) {
+    std::thread::spawn(move || {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        let end_conditions = end_conditions::EndConditions::init_end_conditions(
+            bit_vec,
+            setup.gen_count,
+            setup.time_limit,
+            setup.fitness_limit,
+            true,
+        );
+        let mut ea_c = ea_computation::EAComputation::init_ea_computation(
+            setup.mu,
+            setup.lambda,
+            end_conditions,
+            true,
+            "eil51.tsp".into(),
+        );
+        ea_c.run_ea(window);
+    });
+}
+
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![one_max, greet])
+        .invoke_handler(tauri::generate_handler![one_max, greet, setup_ea])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

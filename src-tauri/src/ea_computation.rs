@@ -1,0 +1,255 @@
+use crate::end_conditions::EndConditions;
+use crate::population::*;
+use crate::tsp_parser::Node;
+use crate::tsp_solution::*;
+use rand::Rng;
+use tauri::Window;
+
+#[derive(Clone, serde::Serialize)]
+struct Payload {
+    best_fitness: usize,
+    generation: usize,
+    done: bool,
+    genes: Vec<Node>,
+    solution: Vec<usize>,
+}
+
+#[derive(Debug)]
+pub struct EAComputation {
+    mu: usize,
+    lambda: usize,
+    generation_count: usize,
+    min_or_max: bool,
+    end_conditions: EndConditions,
+    path: String,
+}
+impl EAComputation {
+    /// Used to initialize an EA Computation.
+    /// Takes five arguments: mu lambda, end_conditions, min_or_max and path
+    /// mu: Amount of individuals in each generation
+    /// lambda: Amount of offspring produced in each generation
+    /// end_conditions: An EndCondition object specifying when computation should terminate
+    /// min_or_max: True means lower fitness is better and false means higher fitness is better
+    /// path: A string with a path to a TSPLib file
+    pub fn init_ea_computation(
+        mu: usize,
+        lambda: usize,
+        end_conditions: EndConditions,
+        min_or_max: bool,
+        path: String,
+    ) -> Self {
+        Self {
+            mu,
+            lambda,
+            generation_count: 0,
+            min_or_max,
+            end_conditions,
+            path,
+        }
+    }
+    /// Takes no arguments.
+    /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
+    /// Finishes when an end condition is reached.
+    pub fn run_ea(&mut self, window: Window) {
+        let path: String = String::from(&self.path);
+        let mut population = Population::create_population(self.mu, self.min_or_max, path); // should get the 'true' value from somewhere (should know that it's TSP and in this problem, lower fitness is better)
+        population.calculate_fitness();
+        let mut generations: Vec<usize> = vec![self.generation_count];
+        let mut fitnesses: Vec<usize> = vec![population.get_fittest().fitness];
+        let mut best_solution: TSPSolution = population.get_fittest().clone();
+        let mut s = vec![];
+        while !self.end_condition_reached(*fitnesses.get(fitnesses.len() - 1).unwrap()) {
+            self.generation_count += 1;
+            let mut offspring: Vec<TSPSolution> = vec![];
+            for i in 0..self.lambda {
+                let mut clone: TSPSolution = (*population.select(1).get(0).unwrap()).clone();
+                self.mutate_exchange(&mut clone);
+                offspring.insert(i, clone);
+            }
+            population.population.append(&mut offspring);
+            let mut new_population: Vec<TSPSolution> = vec![];
+            for i in 0..self.mu {
+                // optimize
+                population.calculate_fitness();
+                new_population.insert(
+                    i,
+                    population
+                        .population
+                        .remove(population.index_of_fittest_solution),
+                );
+            }
+            population.population = new_population;
+            population.calculate_fitness();
+
+            if population.get_fittest().fitness != fitnesses[fitnesses.len() - 1]
+                && (self.min_or_max
+                    ^ (population.get_fittest().fitness > fitnesses[fitnesses.len() - 1]))
+            {
+                generations.insert(generations.len(), self.generation_count);
+                fitnesses.insert(fitnesses.len(), population.get_fittest().fitness);
+                best_solution = population.get_fittest().clone();
+            }
+            s = best_solution.solution.clone();
+            for gene in s.iter_mut() {
+                *gene += 1
+            }
+            match window.emit(
+                "eaData",
+                Payload {
+                    best_fitness: best_solution.fitness,
+                    generation: self.generation_count,
+                    done: false,
+                    genes: best_solution.tsp_instance.nodes.clone(),
+                    solution: s.clone(),
+                },
+            ) {
+                Ok(_) => (),
+                Err(_) => (),
+            }
+        }
+        match window.emit(
+            "eaData",
+            Payload {
+                best_fitness: best_solution.fitness,
+                generation: self.generation_count,
+                done: true,
+                genes: best_solution.tsp_instance.nodes,
+                solution: s,
+            },
+        ) {
+            Ok(_) => (),
+            Err(_) => (),
+        }
+        /* println!(
+            "Generations: {:#?}\nBest Fitnesses: {:#?}",
+            generations, fitnesses
+        );
+        println!(
+            "Best solution: {:#?}, fitess: {}",
+            best_solution.solution, best_solution.fitness
+        ); */
+    }
+    /// Takes one argument: The fitness of the best solution so far.
+    /// Return true if an end condition has been reached, and false otherwise
+    pub fn end_condition_reached(&self, best_current_fitness: usize) -> bool {
+        self.end_conditions
+            .reached_generation_limit(self.generation_count)
+            || self.end_conditions.reached_time_limit()
+            || self.end_conditions.reached_no_changes()
+            || self
+                .end_conditions
+                .reached_desired_fitness(best_current_fitness)
+    }
+    /// Takes one argument: A TSPSolution to mutate.
+    /// Does the mutation on the provided TSPSolution and does not return anything.
+    /// Mutation consists of switching the position of two randomly selected elements.
+    /// A change is guaranteed.
+    pub fn mutate_exchange(&self, tsp_solution: &mut TSPSolution) {
+        let mut index_1 = rand::thread_rng().gen_range(0..tsp_solution.solution.len());
+        let mut index_2;
+        loop {
+            index_2 = rand::thread_rng().gen_range(0..tsp_solution.solution.len());
+            if index_1 != index_2 {
+                break;
+            }
+        }
+        if index_1 > index_2 {
+            let tmp = index_1;
+            index_1 = index_2;
+            index_2 = tmp;
+        }
+        let city_2 = tsp_solution.solution.remove(index_2);
+        tsp_solution.solution.insert(index_1, city_2);
+        let city_1 = tsp_solution.solution.remove(index_1 + 1);
+        tsp_solution.solution.insert(index_2, city_1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tsp_parser::{tsp_parser, TSPInstance};
+    use bit_vec::BitVec;
+
+    #[ignore]
+    #[test]
+    fn test_run_ea() {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, true);
+
+        let mut _ea_computation: EAComputation =
+            EAComputation::init_ea_computation(1, 1, end_conditions, true, "eil51.tsp".to_string());
+        // ea_computation.run_ea();
+    }
+
+    #[test]
+    fn test_end_condition_reached() {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        bit_vec.set(3, true);
+        let min_or_max = true;
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 5000, min_or_max);
+
+        let mut ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            end_conditions,
+            min_or_max,
+            "tsp_test.txt".to_string(),
+        );
+        ea_computation.generation_count = 1;
+        assert_eq!(ea_computation.end_condition_reached(10000), false);
+        ea_computation.generation_count = 999;
+        assert_eq!(ea_computation.end_condition_reached(5001), false);
+        assert_eq!(ea_computation.end_condition_reached(5000), true);
+        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        ea_computation.generation_count += 1;
+        assert_eq!(ea_computation.end_condition_reached(5001), true);
+        assert_eq!(ea_computation.end_condition_reached(5000), true);
+        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        ea_computation.generation_count += 1;
+        assert_eq!(ea_computation.end_condition_reached(5001), true);
+        assert_eq!(ea_computation.end_condition_reached(5000), true);
+        assert_eq!(ea_computation.end_condition_reached(4999), true);
+    }
+
+    #[test]
+    fn test_mutate_exchange() {
+        let bit_vec: BitVec = BitVec::from_elem(4, false);
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+
+        let ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            end_conditions,
+            true,
+            "tsp_test.txt".to_string(),
+        );
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let mut solution: TSPSolution = TSPSolution {
+            solution: vec![0, 1, 2],
+            fitness: 0,
+            tsp_instance,
+        };
+        let original_solution = solution.clone();
+        ea_computation.mutate_exchange(&mut solution);
+        let mut amount_of_elements_in_the_same_position = 0;
+        let mut amount_of_elements_in_a_different_position = 0;
+        for i in 0..3 {
+            if original_solution.solution.get(i).unwrap() == solution.solution.get(i).unwrap() {
+                amount_of_elements_in_the_same_position += 1;
+            } else {
+                amount_of_elements_in_a_different_position += 1;
+            }
+        }
+        assert_eq!(
+            amount_of_elements_in_the_same_position,
+            original_solution.solution.len() - 2
+        );
+        assert_eq!(amount_of_elements_in_a_different_position, 2);
+    }
+}
