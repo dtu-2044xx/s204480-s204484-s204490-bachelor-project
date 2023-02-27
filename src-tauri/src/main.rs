@@ -2,6 +2,7 @@
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
+pub mod ea_bit;
 pub mod ea_computation;
 pub mod end_conditions;
 pub mod population;
@@ -81,6 +82,17 @@ fn setup_ea(window: Window, setup: SetupObj) {
 }
 
 fn main() {
+    let mut ea_b = ea_bit::ea_computation::EAComputation::new(
+        1,
+        1,
+        "EqualDistFlip".to_string(),
+        0.05,
+        "Plus".to_string(),
+        24,
+        "OneMax".to_string(),
+    );
+    ea_b.run();
+
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![one_max, greet, setup_ea])
         .run(tauri::generate_context!())
