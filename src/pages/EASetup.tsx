@@ -151,6 +151,7 @@ export default function EASetup(): JSX.Element {
 					placeholder="Pick which mutation method should be used, if any"
 					data={[
 						{value: "none", label: "None"},
+						{value: "2-opt", label: "2-opt"},
 						{value: "exchange", label: "Exchange"},
 						{value: "jump", label: "Jump"}
 					]}

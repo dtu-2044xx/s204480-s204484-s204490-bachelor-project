@@ -77,6 +77,7 @@ impl EAComputation {
                 match self.mutate_method.as_str() {
                     "exchange" => self.mutate_exchange(&mut clone),
                     "jump" => self.mutate_jump(&mut clone),
+                    "2-opt" => self.two_opt(&mut clone),
                     _ => {}
                 }
 
@@ -136,14 +137,6 @@ impl EAComputation {
             Ok(_) => (),
             Err(_) => (),
         }
-        /* println!(
-            "Generations: {:#?}\nBest Fitnesses: {:#?}",
-            generations, fitnesses
-        );
-        println!(
-            "Best solution: {:#?}, fitess: {}",
-            best_solution.solution, best_solution.fitness
-        ); */
     }
     /// Takes one argument: The fitness of the best solution so far.
     /// Return true if an end condition has been reached, and false otherwise
@@ -181,6 +174,51 @@ impl EAComputation {
 
         let city: usize = tsp_solution.solution.remove(index_1);
         tsp_solution.solution.insert(index_2, city);
+    }
+    /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
+    /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
+    /// index_1 has to be smaller than index_2
+    pub fn two_opt_swap(&self, tsp_solution: &mut TSPSolution, index_1: usize, index_2: usize) {
+        let solution_part_1: Vec<usize> = tsp_solution.solution[0..=index_1].to_vec();
+        let mut solution_part_2: Vec<usize> =
+            tsp_solution.solution[(index_1 + 1)..=index_2].to_vec();
+        solution_part_2.reverse();
+
+        let mut solution_part_3: Vec<usize> =
+            tsp_solution.solution[(index_2 + 1)..tsp_solution.solution.len()].to_vec();
+        tsp_solution.solution = solution_part_1;
+        tsp_solution.solution.append(&mut solution_part_2);
+        tsp_solution.solution.append(&mut solution_part_3);
+    }
+    /// Goes through every combination of vertices and changes the solution if one is better.
+    /// Function is deterministic.
+    /// Takes one argument: A TSPSolution.
+    /// Changes the TSPSolution and does not return anything.
+    pub fn two_opt(&self, tsp_solution: &mut TSPSolution) {
+        for index_1 in 0..tsp_solution.solution.len() {
+            for index_2 in (index_1 + 1)..tsp_solution.solution.len() {
+                let old_distance: usize = tsp_solution.tsp_instance.get_distance(
+                    tsp_solution.solution[index_1],
+                    tsp_solution.solution[(index_1 + 1) % tsp_solution.solution.len()],
+                ) + tsp_solution.tsp_instance.get_distance(
+                    tsp_solution.solution[index_2],
+                    tsp_solution.solution[(index_2 + 1) % tsp_solution.solution.len()],
+                );
+                let new_distance: usize = tsp_solution.tsp_instance.get_distance(
+                    tsp_solution.solution[index_1],
+                    tsp_solution.solution[index_2],
+                ) + tsp_solution.tsp_instance.get_distance(
+                    tsp_solution.solution[(index_1 + 1) % tsp_solution.solution.len()],
+                    tsp_solution.solution[(index_2 + 1) % tsp_solution.solution.len()],
+                );
+                if new_distance < old_distance {
+                    self.two_opt_swap(tsp_solution, index_1, index_2);
+                    let difference = old_distance - new_distance;
+                    tsp_solution.fitness -= difference;
+                    return;
+                }
+            }
+        }
     }
     /// Used for generating an amount of different numbers from zero to max (max not included)
     /// Takes two integers as arguments: an amount and the max
@@ -275,7 +313,7 @@ mod tests {
         );
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
         let mut solution: TSPSolution = TSPSolution {
-            solution: vec![0, 1, 2],
+            solution: vec![0, 1, 2, 3],
             fitness: 0,
             tsp_instance,
         };
@@ -283,7 +321,7 @@ mod tests {
         ea_computation.mutate_exchange(&mut solution);
         let mut amount_of_elements_in_the_same_position = 0;
         let mut amount_of_elements_in_a_different_position = 0;
-        for i in 0..3 {
+        for i in 0..solution.solution.len() {
             if original_solution.solution.get(i).unwrap() == solution.solution.get(i).unwrap() {
                 amount_of_elements_in_the_same_position += 1;
             } else {
@@ -295,5 +333,63 @@ mod tests {
             original_solution.solution.len() - 2
         );
         assert_eq!(amount_of_elements_in_a_different_position, 2);
+    }
+
+    #[test]
+    fn test_two_opt_swap() {
+        let bit_vec: BitVec = BitVec::from_elem(4, false);
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+
+        let ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            "2-opt".to_string(),
+            "".to_string(),
+            true,
+            end_conditions,
+            "tsp_test.txt".to_string(),
+        );
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let mut solution: TSPSolution = TSPSolution {
+            solution: vec![0, 1, 2, 3],
+            fitness: 0,
+            tsp_instance,
+        };
+        ea_computation.two_opt_swap(&mut solution, 1, 3);
+        let expected_solution: Vec<usize> = vec![0, 1, 3, 2];
+        assert_eq!(solution.solution, expected_solution);
+    }
+
+    #[test]
+    fn test_two_opt() {
+        let bit_vec: BitVec = BitVec::from_elem(4, false);
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+
+        let ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            "2-opt".to_string(),
+            "".to_string(),
+            true,
+            end_conditions,
+            "test_two_opt.txt".to_string(),
+        );
+        let tsp_instance: TSPInstance = tsp_parser("test_two_opt.txt");
+        let mut solution: TSPSolution = TSPSolution {
+            solution: vec![0, 1, 2, 4, 3],
+            fitness: 0,
+            tsp_instance,
+        };
+        solution.calculate_fitness();
+        let original_fitness: usize = solution.fitness;
+        let expected_solution: Vec<usize> = vec![0, 1, 4, 2, 3];
+        ea_computation.two_opt(&mut solution);
+        let fitness: usize = solution.fitness;
+        solution.calculate_fitness();
+        assert_eq!(fitness, solution.fitness);
+        assert!(solution.fitness < original_fitness);
+        assert_eq!(solution.solution, expected_solution);
     }
 }
