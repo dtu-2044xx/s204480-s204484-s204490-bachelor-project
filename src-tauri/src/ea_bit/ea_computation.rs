@@ -1,9 +1,22 @@
+use std::vec;
+
+use bit_vec::BitVec;
 use rand::Rng;
+use tauri::Window;
 
 use super::{
     population::Population,
     tsp_solution::{FitnessFunctions, TSPSolution},
 };
+
+#[derive(Clone, serde::Serialize)]
+struct Payload {
+    population: Vec<Vec<u8>>,
+    optimal_solution: Vec<u8>,
+    optimal_fitness: usize,
+    done: bool,
+    bitstr_size: usize,
+}
 
 #[derive(Debug, PartialEq, Clone)]
 pub enum MutateFunctions {
@@ -26,6 +39,7 @@ pub struct EAComputation {
     population: Population,
     fitness_func: FitnessFunctions,
     optimal_fitness: usize,
+    optimal_solution: BitVec,
 }
 
 impl EAComputation {
@@ -42,6 +56,8 @@ impl EAComputation {
         let mutation: MutateFunctions;
         let ea_type: EATypes;
         let fitness_func: FitnessFunctions;
+        let optimal_fitness: usize;
+        let optimal_solution: BitVec;
 
         match mutation_str.as_str() {
             "EqualDistFlip" => {
@@ -62,12 +78,18 @@ impl EAComputation {
         match fitness_func_str.as_str() {
             "OneMax" => {
                 fitness_func = FitnessFunctions::OneMax;
+                optimal_fitness = bitstr_size;
+                optimal_solution = BitVec::from_elem(bitstr_size, true);
             }
             "LeadingOnes" => {
                 fitness_func = FitnessFunctions::LeadingOnes;
+                optimal_fitness = bitstr_size;
+                optimal_solution = BitVec::from_elem(bitstr_size, true);
             }
             _ => {
                 fitness_func = FitnessFunctions::OneMax;
+                optimal_fitness = bitstr_size;
+                optimal_solution = BitVec::from_elem(bitstr_size, true);
             }
         }
 
@@ -80,7 +102,8 @@ impl EAComputation {
             ea_type,
             population: Population::new(mu, bitstr_size),
             fitness_func,
-            optimal_fitness: bitstr_size,
+            optimal_fitness,
+            optimal_solution,
         }
     }
 
@@ -100,16 +123,14 @@ impl EAComputation {
         }
     }
 
-    pub fn run(&mut self) {
+    pub fn run(&mut self, window: Window) {
         let fitness_func = self.fitness_func.clone();
         self.population.calculate_fitness(fitness_func.clone());
         let mut best_fitness = self.population.get_fittest().unwrap().get_fitness();
-        let mut best_solution = self.population.get_fittest().unwrap().clone();
         while best_fitness != self.optimal_fitness {
             let mut offsprings = self.population.select(self.lambda);
             for offspring in &mut offsprings {
                 self.mutate(offspring);
-                println!();
             }
             self.population.get_mut_population().append(&mut offsprings);
             let mut next_generation: Vec<TSPSolution> = vec![];
@@ -121,13 +142,42 @@ impl EAComputation {
             self.population.calculate_fitness(fitness_func.clone());
             self.current_generation += 1;
             best_fitness = self.population.get_fittest().unwrap().get_fitness();
-            best_solution = self.population.get_fittest().unwrap().clone();
-
-            println!(
-                "Gen: {}, best fitness: {}, best solution {:#?}",
-                self.current_generation, best_fitness, best_solution
-            );
+            let mut solutions: Vec<Vec<u8>> = vec![];
+            for sol in self.population.get_population().into_iter() {
+                solutions.insert(solutions.len(), sol.get_solution().to_bytes());
+            }
+            match window.emit(
+                "eaBitData",
+                Payload {
+                    population: solutions,
+                    optimal_solution: self.optimal_solution.to_bytes(),
+                    optimal_fitness: self.optimal_fitness,
+                    done: false,
+                    bitstr_size: self.optimal_solution.len(),
+                },
+            ) {
+                Ok(_) => (),
+                Err(_) => (),
+            }
         }
+        let mut solutions: Vec<Vec<u8>> = vec![];
+        for sol in self.population.get_population().into_iter() {
+            solutions.insert(solutions.len(), sol.get_solution().to_bytes());
+        }
+        match window.emit(
+            "eaBitData",
+            Payload {
+                population: solutions,
+                optimal_solution: self.optimal_solution.to_bytes(),
+                optimal_fitness: self.optimal_fitness,
+                done: true,
+                bitstr_size: self.optimal_solution.len(),
+            },
+        ) {
+            Ok(_) => (),
+            Err(_) => (),
+        }
+        println!("Done");
     }
 }
 

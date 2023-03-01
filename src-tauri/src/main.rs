@@ -81,20 +81,30 @@ fn setup_ea(window: Window, setup: SetupObj) {
     });
 }
 
-fn main() {
-    let mut ea_b = ea_bit::ea_computation::EAComputation::new(
-        1,
-        1,
-        "EqualDistFlip".to_string(),
-        0.05,
-        "Plus".to_string(),
-        24,
-        "OneMax".to_string(),
-    );
-    ea_b.run();
+#[tauri::command]
+fn setup_bit_ea(window: Window) {
+    std::thread::spawn(move || {
+        let mut ea_b = ea_bit::ea_computation::EAComputation::new(
+            1,
+            1,
+            "EqualDistFlip".to_string(),
+            0.05,
+            "Plus".to_string(),
+            24,
+            "OneMax".to_string(),
+        );
+        ea_b.run(window);
+    });
+}
 
+fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![one_max, greet, setup_ea])
+        .invoke_handler(tauri::generate_handler![
+            one_max,
+            greet,
+            setup_ea,
+            setup_bit_ea
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
