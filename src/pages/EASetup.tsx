@@ -62,10 +62,8 @@ export default function EASetup(): JSX.Element {
 
 	}
 
-
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
-		console.log(setupObj);
 		invoke("setup_ea", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully sent EA request to backend.");
