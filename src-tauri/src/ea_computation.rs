@@ -175,6 +175,20 @@ impl EAComputation {
         let city: usize = tsp_solution.solution.remove(index_1);
         tsp_solution.solution.insert(index_2, city);
     }
+    /// Used for generating an amount of different numbers from zero to max (max not included).
+    /// Takes two integers as arguments: an amount and the max.
+    /// Returns a Vec with the numbers in sorted order.
+    pub fn generate_numbers(amount: usize, max: usize) -> Vec<usize> {
+        let mut numbers: Vec<usize> = vec![rand::thread_rng().gen_range(0..max)];
+        while numbers.len() < amount {
+            let new_number: usize = rand::thread_rng().gen_range(0..max);
+            if !numbers.contains(&new_number) {
+                numbers.insert(numbers.len(), new_number);
+            }
+        }
+        numbers.sort();
+        numbers
+    }
     /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
     /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
     /// index_1 has to be smaller than index_2
@@ -219,20 +233,6 @@ impl EAComputation {
                 }
             }
         }
-    }
-    /// Used for generating an amount of different numbers from zero to max (max not included)
-    /// Takes two integers as arguments: an amount and the max
-    /// Returns a Vec with the numbers in sorted order
-    pub fn generate_numbers(amount: usize, max: usize) -> Vec<usize> {
-        let mut numbers: Vec<usize> = vec![rand::thread_rng().gen_range(0..max)];
-        while numbers.len() < amount {
-            let new_number: usize = rand::thread_rng().gen_range(0..max);
-            if !numbers.contains(&new_number) {
-                numbers.insert(numbers.len(), new_number);
-            }
-        }
-        numbers.sort();
-        numbers
     }
 }
 
@@ -333,6 +333,17 @@ mod tests {
             original_solution.solution.len() - 2
         );
         assert_eq!(amount_of_elements_in_a_different_position, 2);
+    }
+
+    #[test]
+    fn test_generate_numbers() {
+        let numbers_1: Vec<usize> = EAComputation::generate_numbers(3, 10);
+        assert!(numbers_1[0] < numbers_1[1] && numbers_1[1] < numbers_1[2]);
+
+        let numbers_2: Vec<usize> = EAComputation::generate_numbers(3, 3);
+        assert_eq!(numbers_2[0], 0);
+        assert_eq!(numbers_2[1], 1);
+        assert_eq!(numbers_2[2], 2);
     }
 
     #[test]
