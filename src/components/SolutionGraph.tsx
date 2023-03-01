@@ -20,6 +20,11 @@ export default function SolutionGraph({
 		/* Draw all the cities */
 		genes.forEach((gene) => {
 			p5.ellipse(gene.x, gene.y, 10);
+			p5.text(
+				gene.index,
+				gene.x - 5,
+				gene.y < 250 ? gene.y + 25 : gene.y - 10
+			);
 		});
 	};
 
