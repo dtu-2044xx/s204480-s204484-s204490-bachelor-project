@@ -12,12 +12,13 @@ import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EASetupObj} from "../interfaces";
+import { open } from '@tauri-apps/api/dialog';
 
 export default function EASetup(): JSX.Element {
 	const [genCount, setGenCount] = useState<number>();
 	const [mu, setMu] = useState<number>();
 	const [lambda, setLambda] = useState<number>();
-	const [mutateMethod, setMutateMethod] = useState<string | null>();
+	const [mutateMethod, setMutateMethod] = useState<string>("");
 	const [crossMethod, setCrossMethod] = useState<string | null>();
 	const [eaType, setEAType] = useState<string>("+");
 	const [timeLimit, setTimeLimit] = useState<number>(0);
@@ -30,8 +31,11 @@ export default function EASetup(): JSX.Element {
 	/* Used to change the page to render */
 	const navigate = useNavigate();
 
+	const [filePath, setFilePath] = useState<string>();
+
 	/* Object for containing all of the user's parameters */
 	const setupObj: EASetupObj = {
+		file_path: filePath,
 		gen_count: genCount,
 		mu,
 		lambda,
@@ -43,8 +47,25 @@ export default function EASetup(): JSX.Element {
 		change_limit: changeLimit
 	};
 
+	const getFilepath = async () => {
+		try {
+			const selectedPath = await open({
+				multiple: false,
+				title: "Open Text File",
+			});
+			console.log(selectedPath);
+			if (!selectedPath) return;
+			setFilePath(selectedPath as string);
+		} catch (err) {
+			console.log(err);
+		}
+
+	}
+
+
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
+		console.log(setupObj);
 		invoke("setup_ea", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully sent EA request to backend.");
@@ -56,7 +77,10 @@ export default function EASetup(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.gen_count === undefined) {
+		if (setupObj.file_path === undefined) {
+			setValidInput(false);
+			setValidityLabel("A TSP file must be given")
+		}else if (setupObj.gen_count === undefined) {
 			setValidInput(false);
 			setValidityLabel("A generation count must be given.");
 		} else if (setupObj.mu === undefined) {
@@ -95,6 +119,9 @@ export default function EASetup(): JSX.Element {
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack>
 				<Title order={1}>EA Setup</Title>
+
+				<button onClick={getFilepath}>Select TSP File</button>
+
 				<NumberInput
 					label="Generation count"
 					placeholder="How many generations should be created?"
