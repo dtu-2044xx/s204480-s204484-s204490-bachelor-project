@@ -72,8 +72,10 @@ fn setup_ea(window: Window, setup: SetupObj) {
         let mut ea_c = ea_computation::EAComputation::init_ea_computation(
             setup.mu,
             setup.lambda,
-            end_conditions,
+            setup.mutate_method,
+            setup.cross_method,
             true,
+            end_conditions,
             "eil51.tsp".into(),
         );
         ea_c.run_ea(window);

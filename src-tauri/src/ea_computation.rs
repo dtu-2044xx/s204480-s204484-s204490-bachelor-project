@@ -16,9 +16,11 @@ struct Payload {
 
 #[derive(Debug)]
 pub struct EAComputation {
+    generation_count: usize,
     mu: usize,
     lambda: usize,
-    generation_count: usize,
+    mutate_method: String,
+    crossover_method: String,
     min_or_max: bool,
     end_conditions: EndConditions,
     path: String,
@@ -34,14 +36,18 @@ impl EAComputation {
     pub fn init_ea_computation(
         mu: usize,
         lambda: usize,
-        end_conditions: EndConditions,
+        mutate_method: String,
+        crossover_method: String,
         min_or_max: bool,
+        end_conditions: EndConditions,
         path: String,
     ) -> Self {
         Self {
+            generation_count: 0,
             mu,
             lambda,
-            generation_count: 0,
+            mutate_method,
+            crossover_method,
             min_or_max,
             end_conditions,
             path,
@@ -63,7 +69,17 @@ impl EAComputation {
             let mut offspring: Vec<TSPSolution> = vec![];
             for i in 0..self.lambda {
                 let mut clone: TSPSolution = (*population.select(1).get(0).unwrap()).clone();
-                self.mutate_exchange(&mut clone);
+                match self.crossover_method.as_str() {
+                    "ordered" => {}
+                    "position" => {}
+                    _ => {}
+                }
+                match self.mutate_method.as_str() {
+                    "exchange" => self.mutate_exchange(&mut clone),
+                    "jump" => self.mutate_jump(&mut clone),
+                    _ => {}
+                }
+
                 offspring.insert(i, clone);
             }
             population.population.append(&mut offspring);
@@ -145,23 +161,40 @@ impl EAComputation {
     /// Mutation consists of switching the position of two randomly selected elements.
     /// A change is guaranteed.
     pub fn mutate_exchange(&self, tsp_solution: &mut TSPSolution) {
-        let mut index_1 = rand::thread_rng().gen_range(0..tsp_solution.solution.len());
-        let mut index_2;
-        loop {
-            index_2 = rand::thread_rng().gen_range(0..tsp_solution.solution.len());
-            if index_1 != index_2 {
-                break;
+        let numbers: Vec<usize> = EAComputation::generate_numbers(2, tsp_solution.solution.len());
+        let index_1: usize = numbers[0];
+        let index_2: usize = numbers[1];
+
+        let city_2: usize = tsp_solution.solution.remove(index_2);
+        tsp_solution.solution.insert(index_1, city_2);
+        let city_1: usize = tsp_solution.solution.remove(index_1 + 1);
+        tsp_solution.solution.insert(index_2, city_1);
+    }
+    /// Takes one argument: A TSPSolution to mutate.
+    /// Does the mutation on the provided TSPSolution and does not return anything.
+    /// Mutation consists of removing a random city and inserting it again in a new position.
+    /// A change is guaranteed.
+    pub fn mutate_jump(&self, tsp_solution: &mut TSPSolution) {
+        let numbers: Vec<usize> = EAComputation::generate_numbers(2, tsp_solution.solution.len());
+        let index_1: usize = numbers[0];
+        let index_2: usize = numbers[1];
+
+        let city: usize = tsp_solution.solution.remove(index_1);
+        tsp_solution.solution.insert(index_2, city);
+    }
+    /// Used for generating an amount of different numbers from zero to max (max not included)
+    /// Takes two integers as arguments: an amount and the max
+    /// Returns a Vec with the numbers in sorted order
+    pub fn generate_numbers(amount: usize, max: usize) -> Vec<usize> {
+        let mut numbers: Vec<usize> = vec![rand::thread_rng().gen_range(0..max)];
+        while numbers.len() < amount {
+            let new_number: usize = rand::thread_rng().gen_range(0..max);
+            if !numbers.contains(&new_number) {
+                numbers.insert(numbers.len(), new_number);
             }
         }
-        if index_1 > index_2 {
-            let tmp = index_1;
-            index_1 = index_2;
-            index_2 = tmp;
-        }
-        let city_2 = tsp_solution.solution.remove(index_2);
-        tsp_solution.solution.insert(index_1, city_2);
-        let city_1 = tsp_solution.solution.remove(index_1 + 1);
-        tsp_solution.solution.insert(index_2, city_1);
+        numbers.sort();
+        numbers
     }
 }
 
@@ -179,8 +212,15 @@ mod tests {
         let end_conditions: EndConditions =
             EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, true);
 
-        let mut _ea_computation: EAComputation =
-            EAComputation::init_ea_computation(1, 1, end_conditions, true, "eil51.tsp".to_string());
+        let mut _ea_computation: EAComputation = EAComputation::init_ea_computation(
+            1,
+            1,
+            "exchange".to_string(),
+            "".to_string(),
+            true,
+            end_conditions,
+            "eil51.tsp".to_string(),
+        );
         // ea_computation.run_ea();
     }
 
@@ -196,8 +236,10 @@ mod tests {
         let mut ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
             1,
-            end_conditions,
+            "exchange".to_string(),
+            "".to_string(),
             min_or_max,
+            end_conditions,
             "tsp_test.txt".to_string(),
         );
         ea_computation.generation_count = 1;
@@ -225,8 +267,10 @@ mod tests {
         let ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
             1,
-            end_conditions,
+            "exchange".to_string(),
+            "".to_string(),
             true,
+            end_conditions,
             "tsp_test.txt".to_string(),
         );
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");

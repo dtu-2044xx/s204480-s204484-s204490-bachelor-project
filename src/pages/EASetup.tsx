@@ -163,9 +163,9 @@ export default function EASetup(): JSX.Element {
 					label="Crossover method"
 					placeholder="Pick which crossover method should be used, if any"
 					data={[
-						{label: "None", value: "none"},
-						{label: "Ordered crossover", value: "Ordered"},
-						{label: "Position based crossover", value: "Position"}
+						{value: "none", label: "None"},
+						{value: "ordered", label: "Ordered crossover"},
+						{value: "position", label: "Position based crossover"}
 					]}
 					onChange={setCrossMethod}
 					searchable
