@@ -47,7 +47,7 @@ export default function EASetup(): JSX.Element {
 	const [genCount, setGenCount] = useState<number>();
 	const [mu, setMu] = useState<number>();
 	const [lambda, setLambda] = useState<number>();
-	const [mutateMethod, setMutateMethod] = useState<string>("");
+	const [mutateMethod, setMutateMethod] = useState<string | null>("");
 	const [crossMethod, setCrossMethod] = useState<string | null>();
 	const [eaType, setEAType] = useState<string>("+");
 	const [timeLimit, setTimeLimit] = useState<number>(0);
@@ -89,7 +89,10 @@ export default function EASetup(): JSX.Element {
 			});
 			console.log(selectedPath);
 			if (!selectedPath) return;
-			setFilePath(selectedPath as string);
+			const path = selectedPath as string;
+			setFilePath(path);
+			setTextFilePath(path.replace(/^.*[\\\/]/,''))
+			
 		} catch (err) {
 			console.log(err);
 		}
@@ -141,11 +144,7 @@ export default function EASetup(): JSX.Element {
 		}
 	}
 
-	function choosenFile():string {
-		if (!filePath) return "Select TSP File"
-		else return filePath.replace(/^.*[\\\/]/,'')
-	}
-
+	const [textFilePath, setTextFilePath] = useState<string>("Select TSP File");
 	const [placeholderGenCount, setPlaceholderGenCount] = useState<string>("How many generations should be created?");
 	const [placeholderMu, setPlaceholderMu] = useState<string>("Population size");
 	const [PlaceholderLambda, setPlaceholderLambda] =  useState<string>("Offspring size");
@@ -159,22 +158,33 @@ export default function EASetup(): JSX.Element {
 	const [PlaceholderFilePath, setPlaceholderFilePath] = useState<string>("");	
 	*/
 	
-	function setDef() {
-		setPlaceholderGenCount("100");
-		setPlaceholderMu("1");
-		setPlaceholderLambda("1");
-		setPlaceholderMutateMethod("Jump");
-		setPlaceholderCrossMethod("None")
+	function setDefaultValues():void {
 
-		/*
-		setGenCount(100);
-		setMu(1);
-		setLambda(1);
-		setMutateMethod("jump");
-		setCrossMethod("none")	
-		*/
+		if(filePath === undefined || filePath === "eli51.tsp") {
+			setTextFilePath("eil51.tsp");
+			setFilePath("eil51.tsp");
+		}
 
-		console.log(setupObj);
+		if (!genCount){
+			setPlaceholderGenCount("500");
+			setGenCount(500);
+		}
+		if (!mu){
+			setPlaceholderMu("50");
+			setMu(50);
+		}
+		if (!lambda){
+			setPlaceholderLambda("50");
+			setLambda(50);
+		}
+		if (!mutateMethod){
+			setPlaceholderMutateMethod("Jump");
+			setMutateMethod("jump");
+		}
+		if (!crossMethod){
+			setPlaceholderCrossMethod("None")
+			setCrossMethod("none")	
+		}
 	}
 
 	/* Checks the input everytime the user changes it */
@@ -193,12 +203,12 @@ export default function EASetup(): JSX.Element {
 
 				<Button
 					variant="white"
-					onClick={setDef}>Set Values
+					onClick={setDefaultValues}>Set Values
 				</Button>
 
 				<Button 
 					variant="white"
-					onClick={getFilepath}>{choosenFile()}
+					onClick={getFilepath}>{textFilePath}
 				</Button>
 				
 				<NumberInput
@@ -209,6 +219,7 @@ export default function EASetup(): JSX.Element {
 					min={0}
 					onChange={(val: number) => {
 						setGenCount(val);
+						setPlaceholderGenCount("How many generations should be created?");
 					}}
 					classNames={classes}
 				/>
@@ -250,6 +261,7 @@ export default function EASetup(): JSX.Element {
 					min={1}
 					onChange={(val: number) => {
 						setMu(val);
+						setPlaceholderMu("Population size");
 					}}
 					classNames={classes}
 				/>
@@ -261,6 +273,7 @@ export default function EASetup(): JSX.Element {
 					min={1}
 					onChange={(val: number) => {
 						setLambda(val);
+						setPlaceholderLambda("Offspring size")
 					}}
 					classNames={classes}
 				/>
