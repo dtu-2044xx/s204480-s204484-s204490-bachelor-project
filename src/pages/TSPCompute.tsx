@@ -88,9 +88,12 @@ export default function TSPCompute(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
+
+
+		
 		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Grid grow columns={3}>
-				<Grid.Col span={2}>
+			<Grid style={{paddingLeft: 30, paddingRight: 30}} columns={5} grow>
+				<Grid.Col span={4}>
 					<SolutionGraph
 						genes={drawGenes}
 						solution={solution}
@@ -110,10 +113,11 @@ export default function TSPCompute(): JSX.Element {
 						Back to setup
 					</Button>
 				</Grid.Col>
-				<Grid.Col span={3}>
-					<FitnessPlot data={data} />
-				</Grid.Col>
+				
+				<FitnessPlot data={data} />
+				
 			</Grid>
 		</MantineProvider>
+		 
 	);
 }
