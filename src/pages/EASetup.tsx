@@ -6,7 +6,9 @@ import {
 	Select,
 	Title,
 	Text,
-	Stack
+	Stack,
+	createStyles,
+	Box
 } from "@mantine/core";
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -14,7 +16,34 @@ import {invoke} from "@tauri-apps/api/tauri";
 import type {EASetupObj} from "../interfaces";
 import { open } from '@tauri-apps/api/dialog';
 
+
+const useStyles = createStyles((theme) => ({
+	root: {
+		position: 'relative'
+	},
+
+	input: {
+		//height: 'auto',
+		//paddingTop: 18,
+		boxShadow: 'none',
+		borderRadius: 0,
+		//fontSize: theme.fontSizes.sm
+	},
+
+
+	label: {
+		// position: 'absolute',
+		pointerEvents: 'none',
+		fontSize: theme.fontSizes.sm,
+		paddingLeft: 4,
+		paddingBottom: 4,
+		//paddingTop: theme.spacing.md,
+		zIndex: 1,
+	},
+}));
+
 export default function EASetup(): JSX.Element {
+	const [filePath, setFilePath] = useState<string>();
 	const [genCount, setGenCount] = useState<number>();
 	const [mu, setMu] = useState<number>();
 	const [lambda, setLambda] = useState<number>();
@@ -30,8 +59,9 @@ export default function EASetup(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Used to change the page to render */
 	const navigate = useNavigate();
+	
 
-	const [filePath, setFilePath] = useState<string>();
+	const { classes } = useStyles();
 
 	/* Object for containing all of the user's parameters */
 	const setupObj: EASetupObj = {
@@ -52,6 +82,10 @@ export default function EASetup(): JSX.Element {
 			const selectedPath = await open({
 				multiple: false,
 				title: "Open Text File",
+				filters: [{
+					name: 'Document',
+					extensions: ['tsp']
+				}]
 			});
 			console.log(selectedPath);
 			if (!selectedPath) return;
@@ -107,73 +141,132 @@ export default function EASetup(): JSX.Element {
 		}
 	}
 
+	function choosenFile():string {
+		if (!filePath) return "Select TSP File"
+		else return filePath.replace(/^.*[\\\/]/,'')
+	}
+
+	const [placeholderGenCount, setPlaceholderGenCount] = useState<string>("How many generations should be created?");
+	const [placeholderMu, setPlaceholderMu] = useState<string>("Population size");
+	const [PlaceholderLambda, setPlaceholderLambda] =  useState<string>("Offspring size");
+	const [PlaceholderMutateMethod, setPlaceholderMutateMethod] = useState<string>("Pick which mutation method should be used, if any");
+	const [PlaceholderCrossMethod, setPlaceholderCrossMethod] = useState<string>("Pick which crossover method should be used, if any");
+	/*
+	const [PlaceHOlderEaType, setPlaceholderEAType] = useState<string>("");
+	const [PlaceholderTimeLimit, setPlaceholderTimeLimit] = useState<string>("");
+	const [PlaceholderFitnessLimit, setPlaceholderFitnessLimit] = useState<string>("");
+	const [PlaceholderChangeLimit, setPlaceholderChangeLimit] = useState<string>("");
+	const [PlaceholderFilePath, setPlaceholderFilePath] = useState<string>("");	
+	*/
+	
+	function setDef() {
+		setPlaceholderGenCount("100");
+		setPlaceholderMu("1");
+		setPlaceholderLambda("1");
+		setPlaceholderMutateMethod("Jump");
+		setPlaceholderCrossMethod("None")
+
+		/*
+		setGenCount(100);
+		setMu(1);
+		setLambda(1);
+		setMutateMethod("jump");
+		setCrossMethod("none")	
+		*/
+
+		console.log(setupObj);
+	}
+
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
+		console.log(setupObj);
 		checkInput();
 	}, [setupObj]);
 
 	/* The HTML for the page */
 	return (
+		<div style={{ marginLeft: 30, marginRight: 30 }}>
+
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack>
 				<Title order={1}>EA Setup</Title>
 
-				<button onClick={getFilepath}>Select TSP File</button>
+				<Button
+					variant="white"
+					onClick={setDef}>Set Values
+				</Button>
 
+				<Button 
+					variant="white"
+					onClick={getFilepath}>{choosenFile()}
+				</Button>
+				
 				<NumberInput
+					hideControls
 					label="Generation count"
-					placeholder="How many generations should be created?"
+					placeholder={placeholderGenCount}
 					withAsterisk
 					min={0}
 					onChange={(val: number) => {
 						setGenCount(val);
 					}}
+					classNames={classes}
 				/>
 				<NumberInput
+					hideControls
 					label="CPU timit limit"
 					placeholder="A time limit for the computation. 0 or blank disables this limit"
 					min={1}
 					onChange={(val: number) => {
 						setTimeLimit(val);
 					}}
+					classNames={classes}
 				/>
 				<NumberInput
+					hideControls
 					label="Desired fitness value"
 					placeholder="Stop computation when a certain fitness value is reached. 0 or blank disables this limit"
 					min={1}
 					onChange={(val: number) => {
 						setFitnessLimit(val);
 					}}
+					classNames={classes}
 				/>
 				<NumberInput
+					hideControls
 					label="Stop if no change is happening"
 					placeholder="If the fitness value does not change after X generations, then stop the computation. 0 or blank disables this limit"
 					min={0}
 					onChange={(val: number) => {
 						setChangeLimit(val);
 					}}
+					classNames={classes}
 				/>
 				<NumberInput
+					hideControls
 					label="µ (mu)"
-					placeholder="Population size"
+					placeholder={placeholderMu}
 					withAsterisk
 					min={1}
 					onChange={(val: number) => {
 						setMu(val);
 					}}
+					classNames={classes}
 				/>
 				<NumberInput
+					hideControls
 					label="λ (lambda)"
-					placeholder="Offspring size"
+					placeholder={PlaceholderLambda}
 					withAsterisk
 					min={1}
 					onChange={(val: number) => {
 						setLambda(val);
 					}}
+					classNames={classes}
 				/>
 				<Select
 					label="Mutation method"
-					placeholder="Pick which mutation method should be used, if any"
+					placeholder={PlaceholderMutateMethod}
 					data={[
 						{value: "none", label: "None"},
 						{value: "exchange", label: "Exchange"},
@@ -183,10 +276,11 @@ export default function EASetup(): JSX.Element {
 					searchable
 					nothingFound="That method was not found"
 					withAsterisk
+					classNames={classes}
 				/>
 				<Select
 					label="Crossover method"
-					placeholder="Pick which crossover method should be used, if any"
+					placeholder={PlaceholderCrossMethod}
 					data={[
 						{label: "None", value: "none"},
 						{label: "Ordered crossover", value: "Ordered"},
@@ -196,6 +290,7 @@ export default function EASetup(): JSX.Element {
 					searchable
 					nothingFound="That method was not found"
 					withAsterisk
+					classNames={classes}
 				/>
 				<SegmentedControl
 					data={[
@@ -216,7 +311,9 @@ export default function EASetup(): JSX.Element {
 					Start computation
 				</Button>
 				<Text ta="center">{validityLabel}</Text>
+				
 			</Stack>
 		</MantineProvider>
+		</div>
 	);
 }
