@@ -5,12 +5,14 @@ interface props {
 	bitstrSize: number;
 	solutions: number[][];
 	optimalSol: number[];
+	done: boolean;
 }
 
 export default function BenchmarkGraph({
 	bitstrSize,
 	solutions,
-	optimalSol
+	optimalSol,
+	done
 }: props): JSX.Element {
 	/** Calculates the y coordinate of the given bitstring */
 	function calcY(b: number[]): number {
@@ -62,6 +64,8 @@ export default function BenchmarkGraph({
 	};
 
 	const draw = (p5: p5Types): void => {
+		if (done) p5.noLoop();
+		p5.clear();
 		p5.fill(0, 0, 0);
 		// Draw the all zeros bitstring.
 		const b: number[] = Array<number>(bitstrSize).fill(0);

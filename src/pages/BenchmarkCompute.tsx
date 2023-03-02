@@ -87,6 +87,7 @@ export default function BenchmarkCompute(): JSX.Element {
 				bitstrSize={bitstrSize}
 				optimalSol={optimalSol}
 				solutions={solutions}
+				done={done}
 			/>
 		</MantineProvider>
 	);
