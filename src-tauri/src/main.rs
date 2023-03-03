@@ -55,6 +55,7 @@ struct SetupObj {
     mu: usize,
     mutate_method: String,
     time_limit: usize,
+    file_path: String,
 }
 
 #[tauri::command]
@@ -74,7 +75,7 @@ fn setup_ea(window: Window, setup: SetupObj) {
             setup.lambda,
             end_conditions,
             true,
-            "eil51.tsp".into(),
+            setup.file_path,
         );
         ea_c.run_ea(window);
     });

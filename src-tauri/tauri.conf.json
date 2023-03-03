@@ -59,7 +59,7 @@
 				"resizable": true,
 				"title": "venom",
 				"width": 800,
-				"alwaysOnTop": true
+				"alwaysOnTop": false
 			}
 		]
 	}
