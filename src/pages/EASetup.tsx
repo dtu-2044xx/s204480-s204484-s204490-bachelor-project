@@ -14,17 +14,30 @@ import {invoke} from "@tauri-apps/api/tauri";
 import type {EASetupObj} from "../interfaces";
 
 export default function EASetup(): JSX.Element {
-	const [genCount, setGenCount] = useState<number>();
-	const [mu, setMu] = useState<number>();
-	const [lambda, setLambda] = useState<number>();
-	const [mutateMethod, setMutateMethod] = useState<string | null>();
-	const [crossMethod, setCrossMethod] = useState<string | null>();
-	const [eaType, setEAType] = useState<string>("+");
-	const [timeLimit, setTimeLimit] = useState<number>(0);
-	const [fitnessLimit, setFitnessLimit] = useState<number>(0);
-	const [changeLimit, setChangeLimit] = useState<number>(0);
+	const defaultGenCount = 2_000;
+	const defaultMu = 1;
+	const defaultLambda = 1;
+	const defaultMutateMethod = "2-opt";
+	const defaultCrossoverMethod = "none";
+	const defaultEAType = "+";
+	const defaultTimeLimit = 0;
+	const defaultFitnessLimit = 0;
+	const defaultChangeLimit = 0;
+	const [genCount, setGenCount] = useState<number>(defaultGenCount);
+	const [mu, setMu] = useState<number>(defaultMu);
+	const [lambda, setLambda] = useState<number>(defaultLambda);
+	const [mutateMethod, setMutateMethod] =
+		useState<string>(defaultMutateMethod);
+	const [crossMethod, setCrossMethod] = useState<string>(
+		defaultCrossoverMethod
+	);
+	const [eaType, setEAType] = useState<string>(defaultEAType);
+	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
+	const [fitnessLimit, setFitnessLimit] =
+		useState<number>(defaultFitnessLimit);
+	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
 	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(false);
+	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Used to change the page to render */
@@ -56,32 +69,34 @@ export default function EASetup(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.gen_count === undefined) {
+		if (
+			setupObj.gen_count === 0 &&
+			setupObj.time_limit === 0 &&
+			setupObj.change_limit === 0
+		) {
 			setValidInput(false);
-			setValidityLabel("A generation count must be given.");
-		} else if (setupObj.mu === undefined) {
-			setValidInput(false);
-			setValidityLabel("A µ (mu) value must be given.");
-		} else if (setupObj.lambda === undefined) {
-			setValidInput(false);
-			setValidityLabel("A λ (lambda) value must be given.");
-		} else if (setupObj.mutate_method === undefined) {
-			setValidInput(false);
-			setValidityLabel("A mutation method must be selected.");
-		} else if (setupObj.cross_method === undefined) {
-			setValidInput(false);
-			setValidityLabel("A cross-over method must be selected.");
+			if (setupObj.fitness_limit === 0)
+				setValidityLabel("An end condition has to be chosen.");
+			else
+				setValidityLabel(
+					"Desired fitness cannot be the only end condition as it might not be possible to reach."
+				);
 		} else if (
 			setupObj.mutate_method === "none" &&
 			setupObj.cross_method === "none"
 		) {
 			setValidInput(false);
 			setValidityLabel(
-				"Mutation and cross-over method can not both be none"
+				"Method for mutation and crossover cannot both be none."
+			);
+		} else if (setupObj.ea_type === ",") {
+			setValidInput(false);
+			setValidityLabel(
+				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
 			);
 		} else {
 			setValidInput(true);
-			setValidityLabel("The chosen parameters are valid.");
+			setValidityLabel("");
 		}
 	}
 
@@ -97,81 +112,88 @@ export default function EASetup(): JSX.Element {
 				<Title order={1}>EA Setup</Title>
 				<NumberInput
 					label="Generation count"
-					placeholder="How many generations should be created?"
-					withAsterisk
+					placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
 					min={0}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultGenCount;
 						setGenCount(val);
 					}}
 				/>
 				<NumberInput
 					label="CPU timit limit"
-					placeholder="A time limit for the computation. 0 or blank disables this limit"
+					placeholder="Time before stopping the computation. Leave blank to disable this option."
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultTimeLimit;
 						setTimeLimit(val);
 					}}
 				/>
 				<NumberInput
 					label="Desired fitness value"
-					placeholder="Stop computation when a certain fitness value is reached. 0 or blank disables this limit"
+					placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultFitnessLimit;
 						setFitnessLimit(val);
 					}}
 				/>
 				<NumberInput
-					label="Stop if no change is happening"
-					placeholder="If the fitness value does not change after X generations, then stop the computation. 0 or blank disables this limit"
-					min={0}
+					label="Limit without change"
+					placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
+					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultChangeLimit;
 						setChangeLimit(val);
 					}}
 				/>
 				<NumberInput
-					label="µ (mu)"
-					placeholder="Population size"
-					withAsterisk
+					label="Population size ('µ' or 'mu')"
+					placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultMu;
 						setMu(val);
 					}}
 				/>
 				<NumberInput
-					label="λ (lambda)"
-					placeholder="Offspring size"
-					withAsterisk
+					label="Offspring count ('λ' or 'lambda')"
+					placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultLambda;
 						setLambda(val);
 					}}
 				/>
 				<Select
 					label="Mutation method"
-					placeholder="Pick which mutation method should be used, if any"
+					placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
 					data={[
 						{value: "none", label: "None"},
 						{value: "2-opt", label: "2-opt"},
 						{value: "exchange", label: "Exchange"},
 						{value: "jump", label: "Jump"}
 					]}
-					onChange={setMutateMethod}
+					onChange={(val: string) => {
+						if (val === undefined) val = defaultMutateMethod;
+						setMutateMethod(val);
+					}}
 					searchable
 					nothingFound="That method was not found"
-					withAsterisk
 				/>
 				<Select
 					label="Crossover method"
-					placeholder="Pick which crossover method should be used, if any"
+					placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
 					data={[
-						{value: "none", label: "None"},
+						{value: "none", label: "None (clone one parent)"},
 						{value: "ordered", label: "Ordered crossover"},
 						{value: "position", label: "Position based crossover"}
 					]}
-					onChange={setCrossMethod}
+					onChange={(val: string) => {
+						if (val === undefined) val = defaultCrossoverMethod;
+						setCrossMethod(val);
+					}}
 					searchable
 					nothingFound="That method was not found"
-					withAsterisk
 				/>
 				<SegmentedControl
 					data={[

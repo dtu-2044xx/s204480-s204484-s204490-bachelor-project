@@ -61,12 +61,24 @@ struct SetupObj {
 fn setup_ea(window: Window, setup: SetupObj) {
     std::thread::spawn(move || {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-        bit_vec.set(0, true);
+        if setup.gen_count != 0 {
+            bit_vec.set(0, true);
+        }
+        if setup.time_limit != 0 {
+            bit_vec.set(1, true);
+        }
+        if setup.fitness_limit != 0 {
+            bit_vec.set(2, true);
+        }
+        if setup.change_limit != 0 {
+            bit_vec.set(3, true);
+        }
         let end_conditions = end_conditions::EndConditions::init_end_conditions(
             bit_vec,
             setup.gen_count,
             setup.time_limit,
             setup.fitness_limit,
+            setup.change_limit,
             true,
         );
         let mut ea_c = ea_computation::EAComputation::init_ea_computation(

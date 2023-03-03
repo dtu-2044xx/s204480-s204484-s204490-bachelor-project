@@ -64,7 +64,10 @@ impl EAComputation {
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().fitness];
         let mut best_solution: TSPSolution = population.get_fittest().clone();
         let mut s = vec![];
-        while !self.end_condition_reached(*fitnesses.get(fitnesses.len() - 1).unwrap()) {
+        while !self.end_condition_reached(
+            fitnesses[fitnesses.len() - 1],
+            generations[generations.len() - 1],
+        ) {
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolution> = vec![];
             for i in 0..self.lambda {
@@ -140,11 +143,17 @@ impl EAComputation {
     }
     /// Takes one argument: The fitness of the best solution so far.
     /// Return true if an end condition has been reached, and false otherwise
-    pub fn end_condition_reached(&self, best_current_fitness: usize) -> bool {
+    pub fn end_condition_reached(
+        &self,
+        best_current_fitness: usize,
+        last_generation_change: usize,
+    ) -> bool {
         self.end_conditions
             .reached_generation_limit(self.generation_count)
             || self.end_conditions.reached_time_limit()
-            || self.end_conditions.reached_no_changes()
+            || self
+                .end_conditions
+                .reached_no_changes(last_generation_change, self.generation_count)
             || self
                 .end_conditions
                 .reached_desired_fitness(best_current_fitness)
@@ -248,7 +257,7 @@ mod tests {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         bit_vec.set(0, true);
         let end_conditions: EndConditions =
-            EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, true);
+            EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, 0, true);
 
         let mut _ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
@@ -266,10 +275,11 @@ mod tests {
     fn test_end_condition_reached() {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         bit_vec.set(0, true);
+        bit_vec.set(2, true);
         bit_vec.set(3, true);
         let min_or_max = true;
         let end_conditions: EndConditions =
-            EndConditions::init_end_conditions(bit_vec, 1000, 0, 5000, min_or_max);
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 5000, 200, min_or_max);
 
         let mut ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
@@ -281,26 +291,59 @@ mod tests {
             "tsp_test.txt".to_string(),
         );
         ea_computation.generation_count = 1;
-        assert_eq!(ea_computation.end_condition_reached(10000), false);
+        assert_eq!(
+            ea_computation.end_condition_reached(10000, ea_computation.generation_count),
+            false
+        );
         ea_computation.generation_count = 999;
-        assert_eq!(ea_computation.end_condition_reached(5001), false);
-        assert_eq!(ea_computation.end_condition_reached(5000), true);
-        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        assert_eq!(
+            ea_computation.end_condition_reached(5001, ea_computation.generation_count),
+            false
+        );
+        assert_eq!(
+            ea_computation.end_condition_reached(5000, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(
+            ea_computation.end_condition_reached(4999, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(ea_computation.end_condition_reached(5001, 800), false);
         ea_computation.generation_count += 1;
-        assert_eq!(ea_computation.end_condition_reached(5001), true);
-        assert_eq!(ea_computation.end_condition_reached(5000), true);
-        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        assert_eq!(
+            ea_computation.end_condition_reached(5001, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(
+            ea_computation.end_condition_reached(5000, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(
+            ea_computation.end_condition_reached(4999, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(ea_computation.end_condition_reached(5001, 800), true);
         ea_computation.generation_count += 1;
-        assert_eq!(ea_computation.end_condition_reached(5001), true);
-        assert_eq!(ea_computation.end_condition_reached(5000), true);
-        assert_eq!(ea_computation.end_condition_reached(4999), true);
+        assert_eq!(
+            ea_computation.end_condition_reached(5001, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(
+            ea_computation.end_condition_reached(5000, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(
+            ea_computation.end_condition_reached(4999, ea_computation.generation_count),
+            true
+        );
+        assert_eq!(ea_computation.end_condition_reached(5001, 800), true);
     }
 
     #[test]
     fn test_mutate_exchange() {
         let bit_vec: BitVec = BitVec::from_elem(4, false);
         let end_conditions: EndConditions =
-            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, 0, true);
 
         let ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
@@ -350,7 +393,7 @@ mod tests {
     fn test_two_opt_swap() {
         let bit_vec: BitVec = BitVec::from_elem(4, false);
         let end_conditions: EndConditions =
-            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, 0, true);
 
         let ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
@@ -376,7 +419,7 @@ mod tests {
     fn test_two_opt() {
         let bit_vec: BitVec = BitVec::from_elem(4, false);
         let end_conditions: EndConditions =
-            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, true);
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 0, 0, true);
 
         let ea_computation: EAComputation = EAComputation::init_ea_computation(
             1,
