@@ -1,6 +1,6 @@
-import {MantineProvider, Button} from "@mantine/core";
+import {MantineProvider} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
-import {useState} from "react";
+import {useState, useEffect} from "react";
 import BenchmarkGraph from "../components/BenchmarkGraph";
 
 interface EABitData {
@@ -25,17 +25,6 @@ export default function BenchmarkCompute(): JSX.Element {
 			if (str.charAt(i - (size - str.length)) === "1") res[i] = 1;
 		}
 		return res;
-	}
-
-	/* When called it starts the EA computation with the user's parameters. */
-	function startEA(): void {
-		invoke("setup_bit_ea")
-			.then(() => {
-				console.log("Successfully sent EA request to backend.");
-			})
-			.catch(() => {
-				console.log("Failed to send EA request to backend.");
-			});
 	}
 
 	function getEA(): void {
@@ -64,23 +53,13 @@ export default function BenchmarkCompute(): JSX.Element {
 			});
 	}
 
+	useEffect(() => {
+		getEA();
+	}, []);
+
 	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Button
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startEA();
-				}}
-			></Button>
-			<Button
-				variant="gradient"
-				gradient={{from: "green", to: "red"}}
-				onClick={() => {
-					getEA();
-				}}
-			></Button>
 			<BenchmarkGraph
 				bitstrSize={bitstrSize}
 				optimalSol={optimalSol}

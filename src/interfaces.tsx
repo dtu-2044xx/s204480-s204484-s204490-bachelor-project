@@ -41,3 +41,12 @@ export interface EAData {
 	genes: gene[];
 	solution: number[];
 }
+
+/** Data structure for benchmarking parameters given by the user */
+export interface EABenchSetup {
+	mu: number;
+	lambda: number;
+	bitstrSize: number;
+	fitnessFunc: string;
+	mutationFunc: string;
+}
