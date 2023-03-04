@@ -10,8 +10,12 @@ pub mod tsp_parser;
 pub mod tsp_solution;
 
 use bit_vec::BitVec;
+use ea_bit::ea_computation::{EABitData, EAComputation};
 use rand::Rng;
-use tauri::Window;
+use std::sync::{Arc, Mutex};
+use tauri::{State, Window};
+
+struct EABitState(Arc<Mutex<EABitData>>);
 
 /// 1. p = 1/n
 /// 2. Create random bit string x
@@ -82,28 +86,47 @@ fn setup_ea(window: Window, setup: SetupObj) {
 }
 
 #[tauri::command]
-fn setup_bit_ea(window: Window) {
-    std::thread::spawn(move || {
-        let mut ea_b = ea_bit::ea_computation::EAComputation::new(
-            1,
-            1,
-            "EqualDistFlip".to_string(),
-            0.05,
-            "Plus".to_string(),
-            24,
-            "OneMax".to_string(),
-        );
-        ea_b.run(window);
-    });
+fn setup_bit_ea(arc: State<EABitState>) {
+    {
+        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        std::thread::spawn(move || {
+            let mut ea_b: EAComputation = ea_bit::ea_computation::EAComputation::new(
+                1,
+                1,
+                "EqualDistFlip".to_string(),
+                0.05,
+                "Plus".to_string(),
+                24,
+                "OneMax".to_string(),
+            );
+            ea_b.run(&arc);
+        });
+    }
+}
+
+#[tauri::command]
+fn get_bit_ea(arc: State<EABitState>) -> EABitData {
+    arc.0.lock().unwrap().clone()
 }
 
 fn main() {
+    let init_dat: EABitData = EABitData {
+        bitstr_size: 0,
+        solutions: vec![],
+        optimal_sol: vec![],
+        optimal_fit: 0,
+        fitnesses: vec![],
+        done: false,
+    };
+
     tauri::Builder::default()
+        .manage(EABitState(Arc::new(Mutex::new(init_dat))))
         .invoke_handler(tauri::generate_handler![
             one_max,
             greet,
             setup_ea,
-            setup_bit_ea
+            setup_bit_ea,
+            get_bit_ea
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

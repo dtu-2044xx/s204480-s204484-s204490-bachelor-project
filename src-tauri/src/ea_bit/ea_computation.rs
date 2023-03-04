@@ -1,21 +1,22 @@
-use std::vec;
+use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
 use rand::Rng;
-use tauri::Window;
 
 use super::{
     population::Population,
     tsp_solution::{FitnessFunctions, TSPSolution},
 };
 
-#[derive(Clone, serde::Serialize)]
-struct Payload {
-    population: Vec<Vec<u8>>,
-    optimal_solution: Vec<u8>,
-    optimal_fitness: usize,
-    done: bool,
-    bitstr_size: usize,
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct EABitData {
+    pub bitstr_size: usize,
+    pub solutions: Vec<Vec<u8>>,
+    pub optimal_sol: Vec<u8>,
+    pub optimal_fit: usize,
+    pub fitnesses: Vec<usize>,
+    pub done: bool,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -123,7 +124,7 @@ impl EAComputation {
         }
     }
 
-    pub fn run(&mut self, window: Window) {
+    pub fn run(&mut self, arc: &Arc<Mutex<EABitData>>) {
         let fitness_func = self.fitness_func.clone();
         self.population.calculate_fitness(fitness_func.clone());
         let mut best_fitness = self.population.get_fittest().unwrap().get_fitness();
@@ -142,42 +143,26 @@ impl EAComputation {
             self.population.calculate_fitness(fitness_func.clone());
             self.current_generation += 1;
             best_fitness = self.population.get_fittest().unwrap().get_fitness();
-            let mut solutions: Vec<Vec<u8>> = vec![];
-            for sol in self.population.get_population().into_iter() {
-                solutions.insert(solutions.len(), sol.get_solution().to_bytes());
+            {
+                let mut guard = arc.lock().unwrap();
+                guard.bitstr_size = self.optimal_solution.len();
+                if best_fitness != self.optimal_fitness {
+                    guard.done = false
+                } else {
+                    guard.done = true;
+                }
+                guard.optimal_fit = self.optimal_fitness;
+                let mut solutions: Vec<Vec<u8>> = vec![];
+                let mut fitnesses: Vec<usize> = vec![];
+                for sol in self.population.get_population().into_iter() {
+                    solutions.insert(solutions.len(), sol.get_solution().to_bytes());
+                    fitnesses.insert(fitnesses.len(), sol.get_fitness());
+                }
+                guard.solutions.append(&mut solutions);
+                guard.fitnesses.append(&mut fitnesses);
+                guard.optimal_sol = self.optimal_solution.to_bytes();
             }
-            match window.emit(
-                "eaBitData",
-                Payload {
-                    population: solutions,
-                    optimal_solution: self.optimal_solution.to_bytes(),
-                    optimal_fitness: self.optimal_fitness,
-                    done: false,
-                    bitstr_size: self.optimal_solution.len(),
-                },
-            ) {
-                Ok(_) => (),
-                Err(_) => (),
-            }
         }
-        let mut solutions: Vec<Vec<u8>> = vec![];
-        for sol in self.population.get_population().into_iter() {
-            solutions.insert(solutions.len(), sol.get_solution().to_bytes());
-        }
-        match window.emit(
-            "eaBitData",
-            Payload {
-                population: solutions,
-                optimal_solution: self.optimal_solution.to_bytes(),
-                optimal_fitness: self.optimal_fitness,
-                done: true,
-                bitstr_size: self.optimal_solution.len(),
-            },
-        ) {
-            Ok(_) => (),
-            Err(_) => (),
-        }
-        println!("Done");
     }
 }
 
