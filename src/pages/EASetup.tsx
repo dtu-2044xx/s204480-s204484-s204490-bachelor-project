@@ -6,7 +6,8 @@ import {
 	Select,
 	Title,
 	Text,
-	Stack
+	Stack,
+	TextInput
 } from "@mantine/core";
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -104,6 +105,24 @@ export default function EASetup(): JSX.Element {
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
+	/**
+	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
+	 * Example inputs: '5s', '1h1m5s'.
+	 * Could probably be done in a better way.
+	 * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
+	 * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
+	 * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
+	 */
+	function convertTimeLimit(val: string): number {
+		val = val.replaceAll(/\s/g, "");
+		let tmp: string[] | null = val.match(/\d*h/);
+		const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
+		tmp = val.match(/\d*m/);
+		const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
+		tmp = val.match(/\d*s/);
+		const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
+		return 3600 * hours + 60 * minutes + seconds;
+	}
 
 	/* The HTML for the page */
 	return (
@@ -119,13 +138,15 @@ export default function EASetup(): JSX.Element {
 						setGenCount(val);
 					}}
 				/>
-				<NumberInput
-					label="CPU timit limit"
-					placeholder="Time before stopping the computation. Leave blank to disable this option."
-					min={1}
-					onChange={(val: number) => {
-						if (val === undefined) val = defaultTimeLimit;
-						setTimeLimit(val);
+				<TextInput
+					label="Time limit"
+					placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
+					onChange={(event) => {
+						const val = event.currentTarget.value;
+						let timeLimit: number;
+						if (val === "") timeLimit = defaultTimeLimit;
+						else timeLimit = convertTimeLimit(val);
+						setTimeLimit(timeLimit);
 					}}
 				/>
 				<NumberInput

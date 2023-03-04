@@ -1,21 +1,25 @@
+use std::time::{Duration, Instant};
+
 use bit_vec::BitVec;
 
 #[derive(Debug)]
 pub struct EndConditions {
     pub end_conditions: BitVec,
     pub generation_limit: usize,
-    pub time_limit: usize,
+    pub time_limit: Duration,
     pub desired_fitness: usize,
     pub amount_without_changes: usize,
     pub min_or_max: bool,
+    pub time_of_initialization: Instant,
 }
 
 impl EndConditions {
     /// Used for initializing end conditions for algorithm.
-    /// Takes five arguments:
+    /// Takes six arguments:
     /// A BitVec, where each bit tells whether or not to use associated end condition.
     /// 0: Generation limit, 1: Time limit, 2: Desired fitness, 3: No changes.
-    /// Four remaining arguments are an integer, a time stamp and another integer, specifying the generation limit, time limit, desired fitness and whether a high or low fitness is best, respectively.
+    /// Five remaining arguments are four integers and a boolean, specifying the generation limit, time limit, desired fitness, allowed amount of generations without improvements and whether a high or low fitness is best, respectively.
+    /// The integer for the time limit is a duration in seconds.
     /// True means a low fitness is better, and false means a high fitness is better.
     pub fn init_end_conditions(
         end_conditions: BitVec,
@@ -28,10 +32,11 @@ impl EndConditions {
         Self {
             end_conditions,
             generation_limit,
-            time_limit,
+            time_limit: Duration::from_secs(time_limit as u64),
             desired_fitness,
             amount_without_changes,
             min_or_max,
+            time_of_initialization: Instant::now(),
         }
     }
     /// Returns whether or not the generation limit has been reached.
@@ -41,7 +46,7 @@ impl EndConditions {
         self.end_conditions[0] && generation_count >= self.generation_limit
     }
     pub fn reached_time_limit(&self) -> bool {
-        false //self.end_conditions[1] &&
+        self.end_conditions[1] && self.time_of_initialization.elapsed() >= self.time_limit
     }
     /// Returns whether or not the desired fitness has been reached.
     /// Always returns false if option not enabled.
