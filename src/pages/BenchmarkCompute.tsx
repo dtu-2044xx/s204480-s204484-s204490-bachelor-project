@@ -18,18 +18,26 @@ export default function BenchmarkCompute(): JSX.Element {
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
 	const [requester, setRequester] = useState<NodeJS.Timer>();
+	let doneRequesting = false;
 
 	/** Convert string containing a binary number into an array of integers, with a given size. */
 	function strToBits(str: string, size: number): number[] {
-		const res: number[] = Array<number>(size).fill(0);
-		for (let i = size - str.length; i < size; i++) {
-			if (str.charAt(i - (size - str.length)) === "1") res[i] = 1;
+		const res: number[] = Array<number>(str.length).fill(0);
+		for (let i = 0; i < str.length; i++) {
+			if (str.charAt(i) === "1") res[i] = 1;
 		}
-		return res;
+		if (str.length < size) {
+			const tmp: number[] = Array<number>(size - str.length).fill(0);
+			return tmp.concat(res);
+		} else if (str.length > size) {
+			return res.slice(0, size);
+		} else {
+			return res;
+		}
 	}
 
 	function getEA(): void {
-		if (done) {
+		if (doneRequesting) {
 			clearInterval(requester);
 		} else {
 			invoke<EABitData>("get_bit_ea")
@@ -37,6 +45,7 @@ export default function BenchmarkCompute(): JSX.Element {
 					const solutionHelper: number[][] = [];
 					setDone(data.done);
 					setBitstrSize(data.bitstrSize);
+					doneRequesting = data.done;
 					data.solutions.forEach((sol) => {
 						let b: string = "";
 						sol.forEach((byte) => {

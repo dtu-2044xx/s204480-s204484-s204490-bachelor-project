@@ -97,7 +97,6 @@ fn setup_ea(window: Window, setup: SetupObj) {
 
 #[tauri::command]
 fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
-    println!("{:#?}", setup);
     {
         let mut guard = arc.0.lock().unwrap();
         let init_dat: EABitData = EABitData {
