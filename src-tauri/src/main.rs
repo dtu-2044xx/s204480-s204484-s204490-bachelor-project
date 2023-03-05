@@ -65,11 +65,11 @@ struct SetupObj {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct EABenchSetup {
-	mu: usize,
-	lambda: usize,
-	bitstr_size: usize,
-	fitness_func: String,
-	mutation_func: String,
+    mu: usize,
+    lambda: usize,
+    bitstr_size: usize,
+    fitness_func: String,
+    mutation_func: String,
 }
 
 #[tauri::command]
@@ -96,7 +96,20 @@ fn setup_ea(window: Window, setup: SetupObj) {
 }
 
 #[tauri::command]
-fn setup_bit_ea(arc: State<EABitState>, setup:EABenchSetup) {
+fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
+    println!("{:#?}", setup);
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_dat: EABitData = EABitData {
+            bitstr_size: 0,
+            solutions: vec![],
+            optimal_sol: vec![],
+            optimal_fit: 0,
+            fitnesses: vec![],
+            done: false,
+        };
+        *guard = init_dat;
+    }
     {
         let arc: Arc<Mutex<EABitData>> = arc.0.clone();
         std::thread::spawn(move || {
