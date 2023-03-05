@@ -1,7 +1,9 @@
-import {MantineProvider} from "@mantine/core";
+import {Grid, MantineProvider} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import BenchmarkGraph from "../components/BenchmarkGraph";
+import FitnessPlot from "../components/FitnessPlot";
+import type {data_point} from "../interfaces";
 
 interface EABitData {
 	bitstrSize: number;
@@ -18,6 +20,7 @@ export default function BenchmarkCompute(): JSX.Element {
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
 	const [requester, setRequester] = useState<NodeJS.Timer>();
+	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	let doneRequesting = false;
 
 	/** Convert string containing a binary number into an array of integers, with a given size. */
@@ -60,6 +63,14 @@ export default function BenchmarkCompute(): JSX.Element {
 						b = b.concat((byte >>> 0).toString(2));
 					});
 					setOptimalSol(strToBits(b, data.bitstrSize));
+					const fitnessHelper: data_point[] = [];
+					data.fitnesses.forEach((fit) => {
+						fitnessHelper.push({
+							genS: fitnessHelper.length.toString(),
+							fitness: fit
+						});
+					});
+					setFitnesses(fitnessHelper);
 				})
 				.catch(() => {
 					console.log("Failed to send EA request to backend.");
@@ -74,12 +85,19 @@ export default function BenchmarkCompute(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<BenchmarkGraph
-				bitstrSize={bitstrSize}
-				optimalSol={optimalSol}
-				solutions={solutions}
-				done={done}
-			/>
+			<Grid grow columns={1}>
+				<Grid.Col span={1}>
+					<BenchmarkGraph
+						bitstrSize={bitstrSize}
+						optimalSol={optimalSol}
+						solutions={solutions}
+						done={done}
+					/>
+				</Grid.Col>
+				<Grid.Col span={1}>
+					<FitnessPlot data={fitnesses} />
+				</Grid.Col>
+			</Grid>
 		</MantineProvider>
 	);
 }
