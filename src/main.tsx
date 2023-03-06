@@ -12,10 +12,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 			<Routes>
 				<Route path="/" element={<BenchmarkSetup />} />
 				<Route path="/TSPComputation" element={<TSPCompute />} />
-				<Route
-					path="/BenchmarkCompute"
-					element={<BenchmarkCompute />}
-				/>
+				<Route path="/BenchmarkCompute" element={<BenchmarkCompute />} />
 			</Routes>
 		</MemoryRouter>
 	</React.StrictMode>

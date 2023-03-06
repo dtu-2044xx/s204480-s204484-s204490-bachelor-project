@@ -1,11 +1,4 @@
-import {
-	MantineProvider,
-	Title,
-	Stack,
-	NumberInput,
-	Select,
-	Button
-} from "@mantine/core";
+import {MantineProvider, Title, Stack, NumberInput, Select, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -13,22 +6,20 @@ import type {EABenchSetup} from "../interfaces";
 
 export default function BenchmarkSetup(): JSX.Element {
 	const [setupObj, setSetupObj] = useState<EABenchSetup>({
-		mu: 1,
-		lambda: 1,
-		bitstrSize: 24,
-		fitnessFunc: "OneMax",
-		mutationFunc: "EqualDistFlip"
-	});
-	/* Used to change the page to render */
-	const navigate = useNavigate();
+			mu: 1,
+			lambda: 1,
+			bitstrSize: 24,
+			fitnessFunc: "OneMax",
+			mutationFunc: "EqualDistFlip"
+		}),
+		/* Used to change the page to render */
+		navigate = useNavigate();
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
 		invoke("setup_bit_ea", {setup: setupObj})
 			.then(() => {
-				console.log(
-					"Successfully sent EA benchmark request to backend."
-				);
+				console.log("Successfully sent EA benchmark request to backend.");
 			})
 			.catch(() => {
 				console.log("Failed to send EA benchmark request to backend.");

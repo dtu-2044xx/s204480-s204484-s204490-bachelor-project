@@ -15,12 +15,12 @@ interface EABitData {
 }
 
 export default function BenchmarkCompute(): JSX.Element {
-	const [done, setDone] = useState<boolean>(false);
-	const [bitstrSize, setBitstrSize] = useState<number>(0);
-	const [solutions, setSolutions] = useState<number[][]>([[]]);
-	const [optimalSol, setOptimalSol] = useState<number[]>([]);
-	const [requester, setRequester] = useState<NodeJS.Timer>();
-	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
+	const [done, setDone] = useState<boolean>(false),
+		[bitstrSize, setBitstrSize] = useState<number>(0),
+		[solutions, setSolutions] = useState<number[][]>([[]]),
+		[optimalSol, setOptimalSol] = useState<number[]>([]),
+		[requester, setRequester] = useState<NodeJS.Timer>(),
+		[fitnesses, setFitnesses] = useState<data_point[]>([]);
 	let doneRequesting = false;
 
 	/** Convert string containing a binary number into an array of integers, with a given size. */
