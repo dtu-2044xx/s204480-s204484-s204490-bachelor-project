@@ -5,12 +5,17 @@ import {useNavigate} from "react-router-dom";
 import type {EABenchSetup} from "../interfaces";
 
 export default function BenchmarkSetup(): JSX.Element {
-	const [setupObj, setSetupObj] = useState<EABenchSetup>({
-			mu: 1,
-			lambda: 1,
-			bitstrSize: 24,
-			fitnessFunc: "OneMax",
-			mutationFunc: "EqualDistFlip"
+	const defaultMu = 1,
+		defaultLambda = 1,
+		defaultBitstrSize = 24,
+		defaultFitnessFunction = "OneMax",
+		defaultMutationFunction = "EqualDistFlip",
+		[setupObj, setSetupObj] = useState<EABenchSetup>({
+			mu: defaultMu,
+			lambda: defaultLambda,
+			bitstrSize: defaultBitstrSize,
+			fitnessFunc: defaultFitnessFunction,
+			mutationFunc: defaultMutationFunction
 		}),
 		/* Used to change the page to render */
 		navigate = useNavigate();
@@ -32,35 +37,38 @@ export default function BenchmarkSetup(): JSX.Element {
 			<Stack>
 				<Title order={1}>Benchmark Setup</Title>
 				<NumberInput
-					label="µ (mu)"
-					placeholder="Population size"
-					withAsterisk
+					label="Population size ('µ' or 'mu')"
+					placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultMu;
 						setSetupObj({...setupObj, mu: val});
 					}}
+					hideControls
 				/>
 				<NumberInput
-					label="λ (lambda)"
-					placeholder="Offspring size"
-					withAsterisk
+					label="Offspring count ('λ' or 'lambda')"
+					placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultLambda;
 						setSetupObj({...setupObj, lambda: val});
 					}}
+					hideControls
 				/>
 				<NumberInput
 					label="Bitstring size"
-					placeholder="The amount of bits solutions consists of"
-					withAsterisk
+					placeholder="The amount of bits solutions consist of"
 					min={1}
 					onChange={(val: number) => {
+						if (val === undefined) val = defaultBitstrSize;
 						setSetupObj({...setupObj, bitstrSize: val});
 					}}
+					hideControls
 				/>
 				<Select
 					label="Mutation method"
-					placeholder="Pick which mutation method should be used"
+					placeholder={`Method used for mutating offspring. Default is ${defaultMutationFunction}.`}
 					data={[
 						{
 							value: "EqualDistFlip",
@@ -72,11 +80,10 @@ export default function BenchmarkSetup(): JSX.Element {
 					}}
 					searchable
 					nothingFound="That method was not found"
-					withAsterisk
 				/>
 				<Select
 					label="Fitness function"
-					placeholder="Pick which fitness function to use"
+					placeholder="Function used to determine the fitness of solutions"
 					data={[
 						{
 							value: "OneMax",
@@ -92,7 +99,6 @@ export default function BenchmarkSetup(): JSX.Element {
 					}}
 					searchable
 					nothingFound="That method was not found"
-					withAsterisk
 				/>
 				<Button
 					variant="gradient"
@@ -101,7 +107,9 @@ export default function BenchmarkSetup(): JSX.Element {
 						startEA();
 						navigate("/BenchmarkCompute");
 					}}
-				/>
+				>
+					Start Computation
+				</Button>
 			</Stack>
 		</MantineProvider>
 	);
