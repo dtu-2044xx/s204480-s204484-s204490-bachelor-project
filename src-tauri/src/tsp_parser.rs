@@ -1,8 +1,8 @@
 use regex::Regex;
-use ts_rs::TS;
 use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
+use ts_rs::TS;
 
 #[derive(Clone, Debug, serde::Serialize, Copy, TS)]
 #[serde(rename_all = "camelCase")]
