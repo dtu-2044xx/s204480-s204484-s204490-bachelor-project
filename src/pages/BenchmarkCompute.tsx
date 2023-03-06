@@ -4,15 +4,7 @@ import {useState, useEffect} from "react";
 import BenchmarkGraph from "../components/BenchmarkGraph";
 import FitnessPlot from "../components/FitnessPlot";
 import type {data_point} from "../interfaces";
-
-interface EABitData {
-	bitstrSize: number;
-	done: boolean;
-	fitnesses: number[];
-	optimalFit: number;
-	optimalSol: number[];
-	solutions: number[][];
-}
+import type {EABitData} from "../RustTypes";
 
 export default function BenchmarkCompute(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false),

@@ -14,6 +14,7 @@ use ea_bit::ea_computation::{EABitData, EAComputation};
 use rand::Rng;
 use std::sync::{Arc, Mutex};
 use tauri::{State, Window};
+use ts_rs::TS;
 
 struct EABitState(Arc<Mutex<EABitData>>);
 
@@ -49,7 +50,9 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 struct SetupObj {
     change_limit: usize,
     cross_method: String,
@@ -63,8 +66,9 @@ struct SetupObj {
     file_path: String,
 }
 
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 struct EABenchSetup {
     mu: usize,
     lambda: usize,
