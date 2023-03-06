@@ -31,8 +31,17 @@ impl TSPInstance {
     }
 
     pub fn get_distance(&self, row: usize, col: usize) -> usize {
-        let index: usize = self.matrix_dim * row + col;
-        self.distance_matrix[index]
+        if row >= self.matrix_dim {
+            panic!("Row out of bounce")
+        };
+        if col >= self.matrix_dim {
+            panic!("Column out of bounce")
+        };
+
+        match self.distance_matrix.get(self.matrix_dim * row + col) {
+            Some(&distance) => distance,
+            None => panic!("You somehow managed to get out of bounce. Impressive!"),
+        }
     }
 
     pub fn _print_distance_matrix(&self) {
@@ -60,7 +69,7 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
 
     // File hosts must exist in current path before this produces output
     if let Ok(lines) = read_lines(filename) {
-        let re = Regex::new(r"^\s*(\d+)\s+(\d+\.?\d*)\s+(\d+\.?\d*)\s*$").unwrap();
+        let re = Regex::new(r"^\s*(\d+)\s+([\+-]?\d+\.?\d*)\s+([\+-]?\d+\.?\d*)\s*$").unwrap();
 
         // Consumes the iterator, returns an (Optional) String
         for line in lines {
@@ -92,13 +101,37 @@ where
     Ok(io::BufReader::new(file).lines())
 }
 
-/*
-fn main() {
+#[cfg(test)]
+mod tests {
 
-    let tsp = tsp_parser("berlin52.tsp");
+    use crate::tsp_parser::tsp_parser;
 
-    tsp._print_distance_matrix();
-    tsp._print_nodes();
+    #[test]
+    fn test_tsp_parser_initializes_tspinstance_correct() {
+        let tsp = tsp_parser("test.tsp");
 
+        assert_eq!(tsp.nodes[0].index, 1);
+        assert_eq!(tsp.nodes[0].x, 0.0);
+        assert_eq!(tsp.nodes[0].y, 0.0);
+
+        assert_eq!(tsp.nodes[1].index, 2);
+        assert_eq!(tsp.nodes[1].x, 2.0);
+        assert_eq!(tsp.nodes[1].y, 1.0);
+
+        assert_eq!(tsp.nodes[2].index, 3);
+        assert_eq!(tsp.nodes[2].x, 5.0);
+        assert_eq!(tsp.nodes[2].y, -2.0);
+
+        assert_eq!(tsp.get_distance(0, 0), 0);
+        assert_eq!(tsp.get_distance(0, 1), 2);
+        assert_eq!(tsp.get_distance(0, 2), 5);
+
+        assert_eq!(tsp.get_distance(1, 0), 2);
+        assert_eq!(tsp.get_distance(1, 1), 0);
+        assert_eq!(tsp.get_distance(1, 2), 4);
+
+        assert_eq!(tsp.get_distance(2, 0), 5);
+        assert_eq!(tsp.get_distance(2, 1), 4);
+        assert_eq!(tsp.get_distance(2, 2), 0);
+    }
 }
- */

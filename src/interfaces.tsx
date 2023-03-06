@@ -13,6 +13,8 @@ export interface gene {
 
 /* Interface for the data the backend needs to start an EA computation */
 export interface EASetupObj {
+	/* Path to TSP file */
+	file_path: string | undefined;
 	/* The amount of generations to create */
 	gen_count: number | undefined;
 	/* The size of the starting population */
