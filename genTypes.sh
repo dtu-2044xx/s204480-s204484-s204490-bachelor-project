@@ -7,3 +7,4 @@ mv RustTypes.tsx ../../src
 cd ../..
 rm -rf src-tauri/bindings
 eslint --fix src/RustTypes.tsx
+cd ..
