@@ -1,8 +1,8 @@
 cd src-tauri
 cargo test
 cd bindings
-type *.ts > types
-ren types RustTypes.tsx
+type *.ts > tmp1
+findstr /v import tmp1 > RustTypes.tsx
 move RustTypes.tsx ..\\..\\src\\
 cd ..\\..
 rmdir /s /q src-tauri\\bindings

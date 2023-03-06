@@ -2,7 +2,8 @@
 cd src-tauri
 cargo test
 cd bindings
-cat *.ts > RustTypes.tsx
+cat *.ts > tmp1
+grep -v "import" tmp1 > RustTypes.tsx
 mv RustTypes.tsx ../../src
 cd ../..
 rm -rf src-tauri/bindings
