@@ -7,55 +7,104 @@ import {
 	Title,
 	Text,
 	Stack,
-	TextInput
+	TextInput,
+	createStyles,
+	Grid
 } from "@mantine/core";
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EASetupObj} from "../interfaces";
+import {open} from "@tauri-apps/api/dialog";
+
+const useStyles = createStyles((theme) => ({
+	root: {
+		position: "relative"
+	},
+
+	input: {
+		// height: 'auto',
+		// paddingTop: 18,
+		boxShadow: "none",
+		borderRadius: 0
+		// fontSize: theme.fontSizes.sm
+	},
+
+	label: {
+		// position: 'absolute',
+		pointerEvents: "none",
+		fontSize: theme.fontSizes.sm,
+		paddingLeft: 4,
+		paddingBottom: 4,
+		// paddingTop: theme.spacing.md,
+		zIndex: 1
+	}
+}));
 
 export default function EASetup(): JSX.Element {
-	const defaultGenCount = 2_000;
-	const defaultMu = 1;
-	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt";
-	const defaultCrossoverMethod = "none";
-	const defaultEAType = "+";
-	const defaultTimeLimit = 0;
-	const defaultFitnessLimit = 0;
-	const defaultChangeLimit = 0;
-	const [genCount, setGenCount] = useState<number>(defaultGenCount);
-	const [mu, setMu] = useState<number>(defaultMu);
-	const [lambda, setLambda] = useState<number>(defaultLambda);
-	const [mutateMethod, setMutateMethod] =
-		useState<string>(defaultMutateMethod);
-	const [crossMethod, setCrossMethod] = useState<string>(
-		defaultCrossoverMethod
-	);
-	const [eaType, setEAType] = useState<string>(defaultEAType);
-	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
-	const [fitnessLimit, setFitnessLimit] =
-		useState<number>(defaultFitnessLimit);
-	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Used to change the page to render */
-	const navigate = useNavigate();
-
-	/* Object for containing all of the user's parameters */
-	const setupObj: EASetupObj = {
-		gen_count: genCount,
-		mu,
-		lambda,
-		mutate_method: mutateMethod,
-		cross_method: crossMethod,
-		ea_type: eaType,
-		time_limit: timeLimit,
-		fitness_limit: fitnessLimit,
-		change_limit: changeLimit
-	};
+	const defaultGenCount = 2_000,
+		defaultMu = 1,
+		defaultLambda = 1,
+		defaultMutateMethod = "2-opt",
+		defaultCrossoverMethod = "none",
+		defaultEAType = "+",
+		defaultTimeLimit = 0,
+		defaultFitnessLimit = 0,
+		defaultChangeLimit = 0,
+		defaultFilePath = "eil51.tsp",
+		filePathInfo = "Select TSP File. Default is " + defaultFilePath,
+		[genCount, setGenCount] = useState<number>(defaultGenCount),
+		[mu, setMu] = useState<number>(defaultMu),
+		[lambda, setLambda] = useState<number>(defaultLambda),
+		[mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod),
+		[crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod),
+		[eaType, setEAType] = useState<string>(defaultEAType),
+		[timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit),
+		[fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit),
+		[changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit),
+		/* Determines if the user's input is valid or not */
+		[validInput, setValidInput] = useState<boolean>(true),
+		/* A label that says what the user needs to do in order to make their input valid */
+		[validityLabel, setValidityLabel] = useState<string>(""),
+		/* Used to change the page to render */
+		navigate = useNavigate(),
+		[filePath, setFilePath] = useState<string>(defaultFilePath),
+		[textFilePath, setTextFilePath] = useState<string>(filePathInfo),
+		{classes} = useStyles(),
+		/* Object for containing all of the user's parameters */
+		setupObj: EASetupObj = {
+			file_path: filePath,
+			gen_count: genCount,
+			mu,
+			lambda,
+			mutate_method: mutateMethod,
+			cross_method: crossMethod,
+			ea_type: eaType,
+			time_limit: timeLimit,
+			fitness_limit: fitnessLimit,
+			change_limit: changeLimit
+		},
+		getFilepath = async (): Promise<void> => {
+			try {
+				const selectedPath = await open({
+					multiple: false,
+					title: "Open Text File",
+					filters: [
+						{
+							name: "Document",
+							extensions: ["tsp"]
+						}
+					]
+				});
+				console.log(selectedPath);
+				if (selectedPath === null) return;
+				const path = selectedPath as string;
+				setFilePath(path);
+				setTextFilePath(path.replace(/^.*[\\/]/, ""));
+			} catch (err) {
+				console.log(err);
+			}
+		};
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
@@ -70,11 +119,7 @@ export default function EASetup(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (
-			setupObj.gen_count === 0 &&
-			setupObj.time_limit === 0 &&
-			setupObj.change_limit === 0
-		) {
+		if (setupObj.gen_count === 0 && setupObj.time_limit === 0 && setupObj.change_limit === 0) {
 			setValidInput(false);
 			if (setupObj.fitness_limit === 0)
 				setValidityLabel("An end condition has to be chosen.");
@@ -82,23 +127,16 @@ export default function EASetup(): JSX.Element {
 				setValidityLabel(
 					"Desired fitness cannot be the only end condition as it might not be possible to reach."
 				);
-		} else if (
-			setupObj.mutate_method === "none" &&
-			setupObj.cross_method === "none"
-		) {
+		} else if (setupObj.mutate_method === "none" && setupObj.cross_method === "none") {
 			setValidInput(false);
-			setValidityLabel(
-				"Method for mutation and crossover cannot both be none."
-			);
+			setValidityLabel("Method for mutation and crossover cannot both be none.");
 		} else if (
 			setupObj.cross_method !== "none" &&
 			setupObj.mu !== undefined &&
 			setupObj.mu < 2
 		) {
 			setValidInput(false);
-			setValidityLabel(
-				"To use crossover, a population size of at least 2 is required."
-			);
+			setValidityLabel("To use crossover, a population size of at least 2 is required.");
 		} else if (setupObj.ea_type === ",") {
 			setValidInput(false);
 			setValidityLabel(
@@ -117,6 +155,7 @@ export default function EASetup(): JSX.Element {
 
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
+		console.log(setupObj);
 		checkInput();
 	}, [setupObj]);
 	/**
@@ -141,95 +180,137 @@ export default function EASetup(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Stack>
+			<Stack style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}>
 				<Title order={1}>EA Setup</Title>
-				<NumberInput
-					label="Generation count"
-					placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
-					min={0}
-					onChange={(val: number) => {
-						if (val === undefined) val = defaultGenCount;
-						setGenCount(val);
-					}}
-				/>
-				<TextInput
-					label="Time limit"
-					placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
-					onChange={(event) => {
-						const val = event.currentTarget.value;
-						let timeLimit: number;
-						if (val === "") timeLimit = defaultTimeLimit;
-						else timeLimit = convertTimeLimit(val);
-						setTimeLimit(timeLimit);
-					}}
-				/>
-				<NumberInput
-					label="Desired fitness value"
-					placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
-					min={1}
-					onChange={(val: number) => {
-						if (val === undefined) val = defaultFitnessLimit;
-						setFitnessLimit(val);
-					}}
-				/>
-				<NumberInput
-					label="Limit without change"
-					placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
-					min={1}
-					onChange={(val: number) => {
-						if (val === undefined) val = defaultChangeLimit;
-						setChangeLimit(val);
-					}}
-				/>
-				<NumberInput
-					label="Population size ('µ' or 'mu')"
-					placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
-					min={1}
-					onChange={(val: number) => {
-						if (val === undefined) val = defaultMu;
-						setMu(val);
-					}}
-				/>
-				<NumberInput
-					label="Offspring count ('λ' or 'lambda')"
-					placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
-					min={1}
-					onChange={(val: number) => {
-						if (val === undefined) val = defaultLambda;
-						setLambda(val);
-					}}
-				/>
-				<Select
-					label="Mutation method"
-					placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
-					data={[
-						{value: "none", label: "None"},
-						{value: "2-opt", label: "2-opt"},
-						{value: "exchange", label: "Exchange"},
-						{value: "jump", label: "Jump"}
-					]}
-					onChange={(val: string) => {
-						if (val === undefined) val = defaultMutateMethod;
-						setMutateMethod(val);
-					}}
-					searchable
-					nothingFound="That method was not found"
-				/>
-				<Select
-					label="Crossover method"
-					placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
-					data={[
-						{value: "none", label: "None (clone an individual)"},
-						{value: "order", label: "Order crossover"},
-						{value: "position", label: "Position based crossover"}
-					]}
-					onChange={(val: string) => {
-						if (val === undefined) val = defaultCrossoverMethod;
-						setCrossMethod(val);
-					}}
-					searchable
-					nothingFound="That method was not found"
-				/>
+				<Grid>
+					<Button fullWidth radius={0} variant="white" onClick={getFilepath}>
+						{textFilePath}
+					</Button>
+				</Grid>
+				<Grid>
+					<Grid.Col md={6}>
+						<NumberInput
+							hideControls
+							label="Generation count"
+							placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
+							withAsterisk
+							min={0}
+							onChange={(val: number) => {
+								if (val === undefined) val = defaultGenCount;
+								setGenCount(val);
+							}}
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<TextInput
+							label="Time limit"
+							placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
+							min={1}
+							onChange={(event) => {
+								const val = event.currentTarget.value;
+								let timeLimit: number;
+								if (val === "") timeLimit = defaultTimeLimit;
+								else timeLimit = convertTimeLimit(val);
+								setTimeLimit(timeLimit);
+							}}
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<NumberInput
+							hideControls
+							label="Desired fitness value"
+							placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
+							min={0}
+							onChange={(val: number) => {
+								if (val === undefined) val = defaultFitnessLimit;
+								setFitnessLimit(val);
+							}}
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<NumberInput
+							hideControls
+							label="Limit without change"
+							placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
+							min={0}
+							onChange={(val: number) => {
+								if (val === undefined) val = defaultChangeLimit;
+								setChangeLimit(val);
+							}}
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<NumberInput
+							hideControls
+							label="Population size ('µ' or 'mu')"
+							placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
+							withAsterisk
+							min={1}
+							onChange={(val: number) => {
+								if (val === undefined) val = defaultMu;
+								setMu(val);
+							}}
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<NumberInput
+							hideControls
+							label="Offspring count ('λ' or 'lambda')"
+							placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
+							withAsterisk
+							min={1}
+							onChange={(val: number) => {
+								if (val === undefined) val = defaultLambda;
+								setLambda(val);
+							}}
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<Select
+							label="Mutation method"
+							placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
+							data={[
+								{value: "none", label: "None"},
+								{value: "2-opt", label: "2-opt"},
+								{value: "exchange", label: "Exchange"},
+								{value: "jump", label: "Jump"}
+							]}
+							onChange={(val: string) => {
+								if (val === undefined) val = defaultMutateMethod;
+								setMutateMethod(val);
+							}}
+							searchable
+							nothingFound="That method was not found"
+							withAsterisk
+							classNames={classes}
+						/>
+					</Grid.Col>
+					<Grid.Col md={6}>
+						<Select
+							label="Crossover method"
+							placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
+							data={[
+								{value: "none", label: "None (clone an individual)"},
+								{value: "order", label: "Order crossover"},
+								{value: "position", label: "Position based crossover"}
+							]}
+							onChange={(val: string) => {
+								if (val === undefined) val = defaultCrossoverMethod;
+								setCrossMethod(val);
+							}}
+							searchable
+							nothingFound="That method was not found"
+							withAsterisk
+							classNames={classes}
+						/>
+					</Grid.Col>
+				</Grid>
 				<SegmentedControl
 					data={[
 						{label: "(µ+λ)", value: "+"},
