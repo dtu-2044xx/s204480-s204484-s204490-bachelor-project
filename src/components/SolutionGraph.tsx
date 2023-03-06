@@ -16,6 +16,7 @@ export default function SolutionGraph({genes, solution, done}: props): JSX.Eleme
 			/* Draw all the cities */
 			genes.forEach((gene) => {
 				p5.ellipse(gene.x, gene.y, 10);
+				p5.text(gene.index, gene.x - 5, gene.y < 250 ? gene.y + 25 : gene.y - 10);
 			});
 		},
 		draw = (p5: p5Types): void => {
@@ -34,6 +35,5 @@ export default function SolutionGraph({genes, solution, done}: props): JSX.Eleme
 				gene2 = genes.find((gene) => gene.index === solution.slice(-1)[0]);
 			p5.line(gene1?.x ?? 0, gene1?.y ?? 0, gene2?.x ?? 0, gene2?.y ?? 0);
 		};
-
 	return <Sketch setup={setup} draw={draw} />;
 }
