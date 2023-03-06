@@ -71,11 +71,16 @@ impl EAComputation {
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolution> = vec![];
             for i in 0..self.lambda {
-                let mut clone: TSPSolution = (*population.select(1).get(0).unwrap()).clone();
+                let mut clone: TSPSolution;
                 match self.crossover_method.as_str() {
-                    "ordered" => {}
-                    "position" => {}
-                    _ => {}
+                    "order" => {
+                        let parents: Vec<&TSPSolution> = population.select(2);
+                        clone = self.order_crossover(parents[0], parents[1]);
+                    }
+                    // "position" => {}
+                    _ => {
+                        clone = population.select(1)[0].clone();
+                    }
                 }
                 match self.mutate_method.as_str() {
                     "exchange" => self.mutate_exchange(&mut clone),
@@ -242,6 +247,37 @@ impl EAComputation {
                 }
             }
         }
+    }
+    pub fn order_crossover(&self, parent_1: &TSPSolution, parent_2: &TSPSolution) -> TSPSolution {
+        let amount_of_cities = parent_1.solution.len();
+        let mut missing_numbers: Vec<usize> = vec![];
+        let numbers: Vec<usize> = EAComputation::generate_numbers(2, amount_of_cities);
+        // Create vector with all numbers in the order of parent_2 starting from j as it's the first index not meant to be copied from parent_1
+        for i in 0..amount_of_cities {
+            missing_numbers.insert(i, parent_2.solution[(numbers[1] + i) % amount_of_cities]);
+        }
+        let mut offspring: TSPSolution = parent_1.clone();
+        for i in (numbers[0] + 1)..numbers[1] {
+            let index: usize = EAComputation::index_of(offspring.solution[i], &missing_numbers);
+            missing_numbers.remove(index);
+        }
+        let mut index: usize = numbers[1];
+        while missing_numbers.len() > 0 {
+            offspring.solution[index % amount_of_cities] = missing_numbers.remove(0);
+            index += 1;
+        }
+        offspring
+    }
+    /// Returns the index of the first element in the second argument.
+    /// Takes two arguments: A usize for the integer to search for and a vector with usizes
+    /// Delete this and use iter().position instead?
+    pub fn index_of(elem: usize, vec: &Vec<usize>) -> usize {
+        for i in 0..vec.len() {
+            if vec[i] == elem {
+                return i;
+            }
+        }
+        vec.len()
     }
 }
 

@@ -90,10 +90,24 @@ export default function EASetup(): JSX.Element {
 			setValidityLabel(
 				"Method for mutation and crossover cannot both be none."
 			);
+		} else if (
+			setupObj.cross_method !== "none" &&
+			setupObj.mu !== undefined &&
+			setupObj.mu < 2
+		) {
+			setValidInput(false);
+			setValidityLabel(
+				"To use crossover, a population size of at least 2 is required."
+			);
 		} else if (setupObj.ea_type === ",") {
 			setValidInput(false);
 			setValidityLabel(
 				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
+			);
+		} else if (setupObj.cross_method === "position") {
+			setValidInput(false);
+			setValidityLabel(
+				"Position based crossover has not been implemented yet, so please choose another crossover method."
 			);
 		} else {
 			setValidInput(true);
@@ -205,8 +219,8 @@ export default function EASetup(): JSX.Element {
 					label="Crossover method"
 					placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
 					data={[
-						{value: "none", label: "None (clone one parent)"},
-						{value: "ordered", label: "Ordered crossover"},
+						{value: "none", label: "None (clone an individual)"},
+						{value: "order", label: "Order crossover"},
 						{value: "position", label: "Position based crossover"}
 					]}
 					onChange={(val: string) => {
