@@ -15,7 +15,15 @@
 		"plugin:prettier/recommended"
 	],
 	"overrides": [],
-	"ignorePatterns": ["dist/*", "src-tauri/*", "public/*", "vite-env.d.ts", "vite.config.ts"],
+	"ignorePatterns": [
+		"dist/*",
+		"src-tauri/*",
+		"public/*",
+		"vite-env.d.ts",
+		"vite.config.ts",
+		"wdio.conf.js",
+		"example.e2e.js"
+	],
 	"parser": "@typescript-eslint/parser",
 	"parserOptions": {
 		"project": ["tsconfig.json"],

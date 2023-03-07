@@ -35,8 +35,11 @@ export default function BenchmarkSetup(): JSX.Element {
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack>
-				<Title order={1}>Benchmark Setup</Title>
+				<Title order={1} id="title">
+					Benchmark Setup
+				</Title>
 				<NumberInput
+					id="muBox"
 					label="Population size ('µ' or 'mu')"
 					placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
 					min={1}
