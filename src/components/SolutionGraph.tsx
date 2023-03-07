@@ -1,9 +1,9 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
-import type {gene} from "../interfaces";
+import type {Node} from "../RustTypes";
 
 interface props {
-	genes: gene[];
+	genes: Node[];
 	solution: number[];
 	done: boolean;
 }
