@@ -16,6 +16,7 @@ import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EASetupObj} from "../interfaces";
 import {open} from "@tauri-apps/api/dialog";
+import FilePicker from "../components/FilePicker";
 
 const useStyles = createStyles((theme) => ({
 	root: {
@@ -51,8 +52,7 @@ export default function EASetup(): JSX.Element {
 		defaultTimeLimit = 0,
 		defaultFitnessLimit = 0,
 		defaultChangeLimit = 0,
-		defaultFilePath = "eil51.tsp",
-		filePathInfo = "Select TSP File. Default is " + defaultFilePath,
+		defaultFilePath = "eil51.nsk",
 		[genCount, setGenCount] = useState<number>(defaultGenCount),
 		[mu, setMu] = useState<number>(defaultMu),
 		[lambda, setLambda] = useState<number>(defaultLambda),
@@ -69,7 +69,7 @@ export default function EASetup(): JSX.Element {
 		/* Used to change the page to render */
 		navigate = useNavigate(),
 		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		[textFilePath, setTextFilePath] = useState<string>(filePathInfo),
+		[problem, setProblem] = useState<string>(),
 		{classes} = useStyles(),
 		/* Object for containing all of the user's parameters */
 		setupObj: EASetupObj = {
@@ -83,27 +83,6 @@ export default function EASetup(): JSX.Element {
 			time_limit: timeLimit,
 			fitness_limit: fitnessLimit,
 			change_limit: changeLimit
-		},
-		getFilepath = async (): Promise<void> => {
-			try {
-				const selectedPath = await open({
-					multiple: false,
-					title: "Open Text File",
-					filters: [
-						{
-							name: "Document",
-							extensions: ["tsp"]
-						}
-					]
-				});
-				console.log(selectedPath);
-				if (selectedPath === null) return;
-				const path = selectedPath as string;
-				setFilePath(path);
-				setTextFilePath(path.replace(/^.*[\\/]/, ""));
-			} catch (err) {
-				console.log(err);
-			}
 		};
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -182,11 +161,12 @@ export default function EASetup(): JSX.Element {
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}>
 				<Title order={1}>EA Setup</Title>
-				<Grid>
-					<Button fullWidth radius={0} variant="white" onClick={getFilepath}>
-						{textFilePath}
-					</Button>
-				</Grid>
+				<FilePicker
+					buttonText="Choose Problem"
+					setFilePath={setFilePath}
+					setProblem={setProblem}
+					defaultFilePath={defaultFilePath}
+				/>
 				<Grid>
 					<Grid.Col md={6}>
 						<NumberInput
