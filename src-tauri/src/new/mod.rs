@@ -2,6 +2,7 @@ pub mod computation;
 pub mod computation_ea_bits;
 pub mod computation_ea_perm;
 pub mod enumerators;
+pub mod helper_functions;
 pub mod population;
 pub mod population_tsp_bits;
 pub mod population_tsp_perm;

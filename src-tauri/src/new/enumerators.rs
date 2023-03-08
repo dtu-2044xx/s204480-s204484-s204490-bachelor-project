@@ -3,13 +3,16 @@ pub enum FitnessFunction {
     LeadingOnes,
 }
 
+#[derive(Clone, PartialEq, Debug)]
 pub enum MutateFunction {
     EqualDistFlip,
     Exchange,
     Jump,
     TwoOpt,
+    None,
 }
 
-pub enum CrossOverFunction {
+pub enum CrossoverFunction {
     Order,
+    None,
 }
