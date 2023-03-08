@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use super::{
     computation::Computation,
-    enumerators::{CrossoverFunction, MutateFunction},
+    enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::HelperFunctions,
     population_tsp_perm::PopulationTSPPerm,
     tsp_solution_perm::TSPSolutionPerm,
@@ -29,7 +29,7 @@ pub struct ComputationEAPerm {
     mu: usize,
     lambda: usize,
     mutate_method: MutateFunction,
-    crossover_method: CrossoverFunction,
+    crossover_method: CrossOverFunction,
     minimize: bool,
     end_conditions: EndConditions,
     path: String,
@@ -113,11 +113,11 @@ impl ComputationEAPerm {
             "none" => mutate_method = MutateFunction::None,
             _ => mutate_method = MutateFunction::None,
         };
-        let crossover_method: CrossoverFunction;
+        let crossover_method: CrossOverFunction;
         match crossover_method_str.as_str() {
-            "order" => crossover_method = CrossoverFunction::Order,
-            "none" => crossover_method = CrossoverFunction::None,
-            _ => crossover_method = CrossoverFunction::None,
+            "order" => crossover_method = CrossOverFunction::Order,
+            "none" => crossover_method = CrossOverFunction::None,
+            _ => crossover_method = CrossOverFunction::None,
         }
         Self {
             generation_count: 0,
@@ -132,7 +132,7 @@ impl ComputationEAPerm {
     }
     pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
         match self.crossover_method {
-            CrossoverFunction::Order => {
+            CrossOverFunction::Order => {
                 let parent_1 = &parents[0];
                 let parent_2 = &parents[1];
                 let amount_of_cities = parent_1.get_solution().len();
@@ -159,7 +159,7 @@ impl ComputationEAPerm {
                 }
                 offspring
             }
-            CrossoverFunction::None => {
+            CrossOverFunction::None => {
                 let index: Vec<usize> = HelperFunctions::generate_numbers(1, parents.len());
                 parents[index[0]].clone()
             }
