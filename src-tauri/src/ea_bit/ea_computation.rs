@@ -2,14 +2,16 @@ use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
 use rand::Rng;
+use ts_rs::TS;
 
 use super::{
     population::Population,
     tsp_solution::{FitnessFunctions, TSPSolution},
 };
 
-#[derive(Debug, Clone, serde::Serialize)]
+#[derive(Debug, Clone, serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct EABitData {
     pub bitstr_size: usize,
     pub solutions: Vec<Vec<u8>>,

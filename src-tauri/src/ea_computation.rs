@@ -4,9 +4,12 @@ use crate::tsp_parser::Node;
 use crate::tsp_solution::*;
 use rand::Rng;
 use tauri::Window;
+use ts_rs::TS;
 
-#[derive(Clone, serde::Serialize)]
-struct Payload {
+#[derive(Clone, serde::Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct EAData {
     best_fitness: usize,
     generation: usize,
     done: bool,
@@ -120,7 +123,7 @@ impl EAComputation {
             }
             match window.emit(
                 "eaData",
-                Payload {
+                EAData {
                     best_fitness: best_solution.fitness,
                     generation: self.generation_count,
                     done: false,
@@ -134,7 +137,7 @@ impl EAComputation {
         }
         match window.emit(
             "eaData",
-            Payload {
+            EAData {
                 best_fitness: best_solution.fitness,
                 generation: self.generation_count,
                 done: true,

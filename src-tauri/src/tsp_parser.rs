@@ -2,8 +2,11 @@ use regex::Regex;
 use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
+use ts_rs::TS;
 
-#[derive(Clone, Debug, serde::Serialize, Copy)]
+#[derive(Clone, Debug, serde::Serialize, Copy, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct Node {
     index: usize,
     x: f32,

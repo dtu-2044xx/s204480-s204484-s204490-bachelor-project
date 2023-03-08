@@ -3,9 +3,10 @@ import {useEffect, useState} from "react";
 import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
 import {useNavigate} from "react-router";
-import type {data_point, gene, EAData} from "../interfaces";
+import type {data_point, gene} from "../interfaces";
 import {once} from "@tauri-apps/api/event";
 import type {UnlistenFn} from "@tauri-apps/api/event";
+import type {EAData} from "../RustTypes";
 
 export default function TSPCompute(): JSX.Element {
 	/* The best-so-far fitness value */
@@ -62,14 +63,14 @@ export default function TSPCompute(): JSX.Element {
 				/* Listen after data being sent from the backend */
 				unlisten = await once<EAData>("eaData", (event) => {
 					/* Process data and update state variables */
-					setBestFitness(event.payload.best_fitness);
+					setBestFitness(event.payload.bestFitness);
 					setGeneration(event.payload.generation);
 					setDone(event.payload.done);
 					setData((prev) => [
 						...prev,
 						{
 							genS: event.payload.generation.toString(),
-							fitness: event.payload.best_fitness
+							fitness: event.payload.bestFitness
 						}
 					]);
 					setGenes(event.payload.genes);
