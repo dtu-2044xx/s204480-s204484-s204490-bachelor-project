@@ -10,6 +10,8 @@ pub mod sa_bit;
 pub mod tsp_parser;
 pub mod tsp_solution;
 
+pub mod new;
+
 use bit_vec::BitVec;
 use ea_bit::ea_computation::EABitData;
 use rand::Rng;
