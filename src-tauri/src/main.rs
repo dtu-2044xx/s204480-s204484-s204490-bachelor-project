@@ -6,17 +6,18 @@ pub mod ea_bit;
 pub mod ea_computation;
 pub mod end_conditions;
 pub mod population;
+pub mod sa_bit;
 pub mod tsp_parser;
 pub mod tsp_solution;
 
 use bit_vec::BitVec;
-use ea_bit::ea_computation::{EABitData, EAComputation};
+use ea_bit::ea_computation::EABitData;
 use rand::Rng;
+use sa_bit::sa_computation::SAComputation;
 use std::sync::{Arc, Mutex};
 use tauri::{State, Window};
 
 struct EABitState(Arc<Mutex<EABitData>>);
-
 /// 1. p = 1/n
 /// 2. Create random bit string x
 /// 3. Repeat:
@@ -127,16 +128,15 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
     {
         let arc: Arc<Mutex<EABitData>> = arc.0.clone();
         std::thread::spawn(move || {
-            let mut ea_b: EAComputation = ea_bit::ea_computation::EAComputation::new(
-                setup.mu,
-                setup.lambda,
+            let mut sa_b: SAComputation = sa_bit::sa_computation::SAComputation::new(
+                20000,
+                "linear".to_string(),
                 setup.mutation_func,
                 0.05,
-                "Plus".to_string(),
-                setup.bitstr_size,
+                8,
                 setup.fitness_func,
             );
-            ea_b.run(&arc);
+            sa_b.run(&arc);
         });
     }
 }
