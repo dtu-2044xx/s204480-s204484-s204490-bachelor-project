@@ -22,7 +22,7 @@
 		"vite-env.d.ts",
 		"vite.config.ts",
 		"wdio.conf.js",
-		"example.e2e.js"
+		"test/*"
 	],
 	"parser": "@typescript-eslint/parser",
 	"parserOptions": {

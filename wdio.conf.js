@@ -7,7 +7,6 @@ import {readFileSync, renameSync, rmdirSync} from "fs";
 
 const onWindows = platform() === "win32";
 const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 const projectRoot = path.dirname(__filename);
 const frontendBuild = resolve(projectRoot, "build");
 const srcTauri = resolve(projectRoot, "src-tauri");
@@ -47,9 +46,8 @@ export const config = {
 	// ensure the rust project is built since we expect this binary to exist for the webdriver sessions
 	onPrepare: () => {
 		// ensure the frontend has been built
-		console.log("INFO: building frontend");
-		const yarnCMD = "npm.cmd";
-		const frontend_build_result = spawnSync(yarnCMD, ["run", "build"], {
+		console.log("Building frontend");
+		const frontend_build_result = spawnSync("npm.cmd", ["run", "build"], {
 			cwd: projectRoot,
 			stdio: "pipe",
 			encoding: "utf-8"
@@ -63,7 +61,7 @@ export const config = {
 		}
 
 		// ensure the release app has been built
-		console.log("INFO: building program (rust)");
+		console.log("Building backend");
 		const cargo_build_result = spawnSync("cargo", ["build", "--release"], {
 			cwd: srcTauri,
 			stdio: "pipe",
@@ -74,7 +72,7 @@ export const config = {
 			console.log(cargo_build_result.error);
 			process.exit(cargo_build_result.error.errno);
 		}
-		console.log("INFO: program built");
+		console.log("Entire program is built");
 	},
 
 	// ensure we are running `tauri-driver` before the session starts so that we can proxy the webdriver requests

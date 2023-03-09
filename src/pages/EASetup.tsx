@@ -181,15 +181,18 @@ export default function EASetup(): JSX.Element {
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}>
-				<Title order={1}>EA Setup</Title>
+				<Title id="title" order={1}>
+					EA Setup
+				</Title>
 				<Grid>
-					<Button fullWidth radius={0} variant="white" onClick={getFilepath}>
+					<Button id="fileBtn" fullWidth radius={0} variant="white" onClick={getFilepath}>
 						{textFilePath}
 					</Button>
 				</Grid>
 				<Grid>
 					<Grid.Col md={6}>
 						<NumberInput
+							id="genCount"
 							hideControls
 							label="Generation count"
 							placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
@@ -203,6 +206,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<TextInput
+							id="timeLimit"
 							label="Time limit"
 							placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
 							min={1}
@@ -218,6 +222,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<NumberInput
+							id="fitnessLimit"
 							hideControls
 							label="Desired fitness value"
 							placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
@@ -231,6 +236,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<NumberInput
+							id="changeLimit"
 							hideControls
 							label="Limit without change"
 							placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
@@ -244,6 +250,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<NumberInput
+							id="mu"
 							hideControls
 							label="Population size ('µ' or 'mu')"
 							placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
@@ -257,6 +264,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<NumberInput
+							id="lambda"
 							hideControls
 							label="Offspring count ('λ' or 'lambda')"
 							placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
@@ -270,6 +278,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<Select
+							id="mutateMethod"
 							label="Mutation method"
 							placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
 							data={[
@@ -288,6 +297,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 					<Grid.Col md={6}>
 						<Select
+							id="crossoverMethod"
 							label="Crossover method"
 							placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
 							data={[
@@ -305,6 +315,7 @@ export default function EASetup(): JSX.Element {
 					</Grid.Col>
 				</Grid>
 				<SegmentedControl
+					id="eaType"
 					data={[
 						{label: "(µ+λ)", value: "+"},
 						{label: "(µ,λ)", value: ","}
@@ -312,6 +323,7 @@ export default function EASetup(): JSX.Element {
 					onChange={setEAType}
 				/>
 				<Button
+					id="startBtn"
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
@@ -322,7 +334,9 @@ export default function EASetup(): JSX.Element {
 				>
 					Start computation
 				</Button>
-				<Text ta="center">{validityLabel}</Text>
+				<Text id="validity" ta="center">
+					{validityLabel}
+				</Text>
 			</Stack>
 		</MantineProvider>
 	);
