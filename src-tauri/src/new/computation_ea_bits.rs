@@ -49,12 +49,13 @@ impl Computation<EABitData> for ComputationEABits {
             let mut offsprings = self.population.select(self.lambda);
             for offspring in &mut offsprings {
                 offspring.mutate();
+                offspring.calculate_fitness()
             }
             self.population.get_mut_population().append(&mut offsprings);
+            self.population.sort_by_fitness();
             let mut next_generation: Vec<TSPSolutionBits> = vec![];
             for i in 0..self.mu {
-                self.population.calculate_fitness();
-                next_generation.insert(i, self.population.get_fittest().clone());
+                next_generation.insert(i, self.population.get_population()[i].clone());
             }
             self.population.set_population(next_generation);
             self.population.calculate_fitness();

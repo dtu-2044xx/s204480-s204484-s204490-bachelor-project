@@ -51,6 +51,13 @@ impl Population<TSPSolutionBits> for PopulationTSPBits {
             }
         }
     }
+
+    /// Sorts the individuals in the population by their fitness.
+    /// Places the fittest solution first.
+    fn sort_by_fitness(&mut self) {
+        self.population.sort_unstable_by_key(|k| k.get_fitness());
+        self.population.reverse();
+    }
 }
 
 impl PopulationTSPBits {
@@ -248,5 +255,46 @@ mod test {
         };
         let selection: Vec<TSPSolutionBits> = population.select(2);
         assert_eq!(selection.len(), 2);
+    }
+
+    #[test]
+    fn test_sort_by_fitness() {
+        let solution_1: TSPSolutionBits = TSPSolutionBits::new_raw(
+            BitVec::from_elem(5, false),
+            10,
+            FitnessFunction::LeadingOnes,
+            MutateFunction::None,
+        );
+        let solution_2: TSPSolutionBits = TSPSolutionBits::new_raw(
+            BitVec::from_elem(5, false),
+            5,
+            FitnessFunction::LeadingOnes,
+            MutateFunction::None,
+        );
+        let solution_3: TSPSolutionBits = TSPSolutionBits::new_raw(
+            BitVec::from_elem(5, false),
+            6,
+            FitnessFunction::LeadingOnes,
+            MutateFunction::None,
+        );
+        let solution_4: TSPSolutionBits = TSPSolutionBits::new_raw(
+            BitVec::from_elem(5, false),
+            6,
+            FitnessFunction::LeadingOnes,
+            MutateFunction::None,
+        );
+        let mut population_1: PopulationTSPBits = PopulationTSPBits::new_raw(
+            vec![solution_1.clone(), solution_2, solution_3, solution_4],
+            solution_1.clone(),
+            FitnessFunction::LeadingOnes,
+            MutateFunction::None,
+        );
+        population_1.sort_by_fitness();
+        for i in 0..population_1.get_population().len() - 1 {
+            assert!(
+                population_1.get_population()[i].get_fitness()
+                    >= population_1.get_population()[i + 1].get_fitness()
+            )
+        }
     }
 }

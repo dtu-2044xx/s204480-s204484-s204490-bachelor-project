@@ -34,6 +34,9 @@ impl TSPSolution<Vec<usize>> for TSPSolutionPerm {
                 .get_distance(self.solution[index], self.solution[index + 1]);
         }
     }
+    /// Mutates the TSPSolutionPerm it is called upon.
+    /// Does not return anything.
+    /// IMPORTANT: Probably leaves and incorrect fitness, so call its calculate_fitness method afterwards.
     fn mutate(&mut self) {
         match self.mutate_func {
             MutateFunction::Exchange => {

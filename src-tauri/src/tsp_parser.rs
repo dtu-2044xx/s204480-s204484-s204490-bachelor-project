@@ -21,6 +21,13 @@ pub struct TSPInstance {
 }
 
 impl TSPInstance {
+    pub fn mock() -> TSPInstance {
+        Self {
+            nodes: vec![],
+            distance_matrix: vec![],
+            matrix_dim: 0,
+        }
+    }
     pub fn calculate_distance_matrix(&mut self) {
         self.matrix_dim = self.nodes.len();
         for p1 in &self.nodes {

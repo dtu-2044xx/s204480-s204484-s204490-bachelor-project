@@ -5,4 +5,5 @@ pub trait Population<T> {
     fn get_fittest(&self) -> T;
     fn calculate_fitness(&mut self);
     fn select(&self, amount: usize) -> Vec<T>;
+    fn sort_by_fitness(&mut self);
 }

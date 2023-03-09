@@ -2,11 +2,11 @@ use std::sync::{Arc, Mutex};
 
 use super::{
     computation::Computation,
+    end_conditions_ea::EndConditions,
     enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::HelperFunctions,
     population_tsp_perm::PopulationTSPPerm,
     tsp_solution_perm::TSPSolutionPerm,
-    end_conditions_ea::EndConditions
 };
 use crate::new::population::Population;
 use crate::new::tsp_solution::TSPSolution;
@@ -59,14 +59,14 @@ impl Computation<EAData> for ComputationEAPerm {
                 let parents: Vec<TSPSolutionPerm> = population.select(2);
                 let mut clone: TSPSolutionPerm = self.crossover(parents);
                 clone.mutate();
+                clone.calculate_fitness();
                 offspring.insert(i, clone);
             }
             population.get_mut_population().append(&mut offspring);
-            let new_population: Vec<TSPSolutionPerm> = vec![];
-            for _i in 0..self.mu {
-                // optimize
-                population.calculate_fitness();
-                // do
+            population.sort_by_fitness();
+            let mut new_population: Vec<TSPSolutionPerm> = vec![];
+            for i in 0..self.mu {
+                new_population.insert(i, population.get_population()[i].clone());
             }
             population.set_population(new_population);
             population.calculate_fitness();
@@ -177,8 +177,7 @@ mod tests {
     fn test_run_ea() {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         bit_vec.set(0, true);
-        let end_conditions: EndConditions =
-            EndConditions::new(bit_vec, 100000, 0, 0, 0, true);
+        let end_conditions: EndConditions = EndConditions::new(bit_vec, 100000, 0, 0, 0, true);
 
         let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(
             1,
