@@ -6,8 +6,8 @@ use super::{
     helper_functions::HelperFunctions,
     population_tsp_perm::PopulationTSPPerm,
     tsp_solution_perm::TSPSolutionPerm,
+    end_conditions_ea::EndConditions
 };
-use crate::end_conditions::EndConditions;
 use crate::new::population::Population;
 use crate::new::tsp_solution::TSPSolution;
 use crate::tsp_parser::Node;
@@ -178,7 +178,7 @@ mod tests {
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         bit_vec.set(0, true);
         let end_conditions: EndConditions =
-            EndConditions::init_end_conditions(bit_vec, 100000, 0, 0, 0, true);
+            EndConditions::new(bit_vec, 100000, 0, 0, 0, true);
 
         let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(
             1,
