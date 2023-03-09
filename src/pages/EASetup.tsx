@@ -52,7 +52,7 @@ export default function EASetup(): JSX.Element {
 		defaultTimeLimit = 0,
 		defaultFitnessLimit = 0,
 		defaultChangeLimit = 0,
-		defaultFilePath = "eil51.nsk",
+		defaultFilePath = "eil51.tsp",
 		[genCount, setGenCount] = useState<number>(defaultGenCount),
 		[mu, setMu] = useState<number>(defaultMu),
 		[lambda, setLambda] = useState<number>(defaultLambda),
