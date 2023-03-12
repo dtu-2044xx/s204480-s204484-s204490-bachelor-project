@@ -40,11 +40,13 @@ impl Population<TSPSolutionPerm> for PopulationTSPPerm {
     }
     /// Used for getting an amount of randomly selected individuals.
     /// Takes one argument: an integer for the amount of random solutions to return.
-    /// Does not return the same individual more than once. It is still possible, however, to get two identical individuals if two clones exists in the population.
-    /// If amount is larger than the amount of individuals, all individuals will be returned.
+    /// Does not return the same individual more than once. It is still possible, however, to get two identical individuals if two such individuals exist in the population.
+    /// If amount is larger than the amount of individuals, one individual will be returned.
     fn select(&self, amount: usize) -> Vec<TSPSolutionPerm> {
         if amount > self.population.len() {
-            return vec![];
+            let number: Vec<usize> =
+                HelperFunctions::generate_numbers(1, self.get_population().len());
+            return vec![self.get_population()[number[0]].clone()];
         }
         let mut individuals_to_return: Vec<TSPSolutionPerm> = vec![];
         let numbers: Vec<usize> =
