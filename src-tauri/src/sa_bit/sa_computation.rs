@@ -139,13 +139,19 @@ impl SAComputation {
                     new_solution.get_fitness(),
                     solution.get_fitness()
                 );
-                let diff: f64 = (new_solution.get_fitness() - solution.get_fitness()) as f64;
-                println!("diff: {}", diff);
-                let p: f64 = euler.powf(-(diff / temperature as f64));
+                let diff: f64 = (solution.get_fitness() - new_solution.get_fitness()) as f64;
+                println!(
+                    "diff: {}, temperature: {}, eul: {}",
+                    diff,
+                    temperature,
+                    euler.powf(-diff / temperature as f64)
+                );
+                let p: f64 = euler.powf(-diff / temperature as f64);
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 println!("p: {}, r: {}", p, r);
                 if r <= p {
                     solution = new_solution;
+                    println!("Choosing worse solution.");
                 }
             }
             temperature = self.cool(temperature);
