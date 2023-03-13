@@ -10,6 +10,7 @@ use bit_vec::BitVec;
 use new::computation_ea_bits::ComputationEABits;
 use new::computation_ea_bits::EABitData;
 use new::computation_ea_perm::EAPermData;
+use new::computation_sa_bits::ComputationSABits;
 use new::traits::Computation;
 use std::sync::{Arc, Mutex};
 use tauri::State;
@@ -43,6 +44,18 @@ struct EABenchSetup {
     bitstr_size: usize,
     fitness_func: String,
     mutation_func: String,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct SABenchSetup {
+    start_temperature: usize,
+    cooling_schedule: String,
+    bitstr_size: usize,
+    fitness_func: String,
+    mutation_func: String,
+    mutation_probability: f64,
 }
 
 #[tauri::command]
@@ -129,6 +142,41 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
 }
 
 #[tauri::command]
+fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_dat: EABitData = EABitData {
+            bitstr_size: 0,
+            solutions: vec![],
+            optimal_sol: vec![],
+            optimal_fit: 0,
+            fitnesses: vec![],
+            done: false,
+        };
+        *guard = init_dat;
+    }
+    {
+        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        let mutation_probability: f64 = if setup.mutation_probability == 0. {
+            1. / setup.bitstr_size as f64
+        } else {
+            setup.mutation_probability
+        };
+        std::thread::spawn(move || {
+            let mut sa: ComputationSABits = ComputationSABits::new(
+                setup.start_temperature,
+                setup.cooling_schedule,
+                setup.bitstr_size,
+                setup.fitness_func,
+                setup.mutation_func,
+                mutation_probability,
+            );
+            sa.run(&arc);
+        });
+    }
+}
+
+#[tauri::command]
 fn get_bit_ea(arc: State<EABitState>) -> EABitData {
     arc.0.lock().unwrap().clone()
 }
@@ -163,7 +211,8 @@ fn main() {
             setup_bit_ea,
             get_bit_ea,
             setup_perm_ea,
-            get_perm_ea
+            get_perm_ea,
+            setup_bit_sa
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

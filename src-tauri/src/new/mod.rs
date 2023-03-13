@@ -1,5 +1,6 @@
 pub mod computation_ea_bits;
 pub mod computation_ea_perm;
+pub mod computation_sa_bits;
 pub mod end_conditions_ea;
 pub mod enumerators;
 pub mod helper_functions;
