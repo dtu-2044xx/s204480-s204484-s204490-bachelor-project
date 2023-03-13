@@ -14,7 +14,7 @@ import {
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {EASetupObj} from "../interfaces";
+import type {SetupObj} from "../RustTypes";
 import {open} from "@tauri-apps/api/dialog";
 
 const useStyles = createStyles((theme) => ({
@@ -72,17 +72,17 @@ export default function EASetup(): JSX.Element {
 		[textFilePath, setTextFilePath] = useState<string>(filePathInfo),
 		{classes} = useStyles(),
 		/* Object for containing all of the user's parameters */
-		setupObj: EASetupObj = {
-			file_path: filePath,
-			gen_count: genCount,
+		setupObj: SetupObj = {
+			filePath,
+			genCount,
 			mu,
 			lambda,
-			mutate_method: mutateMethod,
-			cross_method: crossMethod,
-			ea_type: eaType,
-			time_limit: timeLimit,
-			fitness_limit: fitnessLimit,
-			change_limit: changeLimit
+			mutateMethod,
+			crossMethod,
+			eaType,
+			timeLimit,
+			fitnessLimit,
+			changeLimit
 		},
 		getFilepath = async (): Promise<void> => {
 			try {
@@ -107,42 +107,41 @@ export default function EASetup(): JSX.Element {
 		};
 
 	/* When called it starts the EA computation with the user's parameters. */
-	function startEA(): void {
-		invoke("setup_ea", {setup: setupObj})
+	function startPermEA(): void {
+		invoke("setup_perm_ea", {setup: setupObj})
 			.then(() => {
-				console.log("Successfully sent EA request to backend.");
+				console.log("Successfully started perm EA");
 			})
 			.catch(() => {
-				console.log("Failed to send EA request to backend.");
+				console.log("Failed to start perm EA");
 			});
 	}
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.gen_count === 0 && setupObj.time_limit === 0 && setupObj.change_limit === 0) {
+		if (setupObj.genCount === 0 && setupObj.timeLimit === 0 && setupObj.changeLimit === 0) {
 			setValidInput(false);
-			if (setupObj.fitness_limit === 0)
-				setValidityLabel("An end condition has to be chosen.");
+			if (setupObj.fitnessLimit === 0) setValidityLabel("An end condition has to be chosen.");
 			else
 				setValidityLabel(
 					"Desired fitness cannot be the only end condition as it might not be possible to reach."
 				);
-		} else if (setupObj.mutate_method === "none" && setupObj.cross_method === "none") {
+		} else if (setupObj.mutateMethod === "none" && setupObj.crossMethod === "none") {
 			setValidInput(false);
 			setValidityLabel("Method for mutation and crossover cannot both be none.");
 		} else if (
-			setupObj.cross_method !== "none" &&
+			setupObj.crossMethod !== "none" &&
 			setupObj.mu !== undefined &&
 			setupObj.mu < 2
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.ea_type === ",") {
+		} else if (setupObj.eaType === ",") {
 			setValidInput(false);
 			setValidityLabel(
 				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
 			);
-		} else if (setupObj.cross_method === "position") {
+		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
 			setValidityLabel(
 				"Position based crossover has not been implemented yet, so please choose another crossover method."
@@ -315,7 +314,7 @@ export default function EASetup(): JSX.Element {
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
-						startEA();
+						startPermEA();
 						navigate("/TSPComputation");
 					}}
 					disabled={!validInput}

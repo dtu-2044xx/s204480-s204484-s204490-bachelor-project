@@ -2,7 +2,7 @@ import {MantineProvider, Title, Stack, NumberInput, Select, Button} from "@manti
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
-import type {EABenchSetup} from "../interfaces";
+import type {EABenchSetup} from "../RustTypes";
 
 export default function BenchmarkSetup(): JSX.Element {
 	const defaultMu = 1,

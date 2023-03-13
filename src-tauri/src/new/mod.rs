@@ -1,0 +1,10 @@
+pub mod computation_ea_bits;
+pub mod computation_ea_perm;
+pub mod end_conditions_ea;
+pub mod enumerators;
+pub mod helper_functions;
+pub mod population_tsp_bits;
+pub mod population_tsp_perm;
+pub mod traits;
+pub mod tsp_solution_bits;
+pub mod tsp_solution_perm;

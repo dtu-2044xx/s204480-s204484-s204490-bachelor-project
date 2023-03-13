@@ -1,0 +1,245 @@
+use super::enumerators::MutateFunction;
+use super::helper_functions::HelperFunctions;
+use super::traits::TSPSolution;
+use crate::tsp_parser::{tsp_parser, Node, TSPInstance};
+use rand::Rng;
+
+#[derive(Clone, Debug)]
+pub struct TSPSolutionPerm {
+    solution: Vec<usize>,
+    fitness: usize,
+    tsp_instance: TSPInstance,
+    mutate_func: MutateFunction,
+}
+
+impl TSPSolution<Vec<usize>> for TSPSolutionPerm {
+    fn get_solution(&self) -> &Vec<usize> {
+        &self.solution
+    }
+    fn get_mut_solution(&mut self) -> &mut Vec<usize> {
+        &mut self.solution
+    }
+    fn get_fitness(&self) -> usize {
+        self.fitness
+    }
+    /// Calculates the fitness value of the caller based on its solution value.
+    /// Takes no arguments.
+    fn calculate_fitness(&mut self) {
+        self.fitness = self
+            .tsp_instance
+            .get_distance(self.solution[self.solution.len() - 1], self.solution[0]);
+        for index in 0..self.solution.len() - 1 {
+            self.fitness += self
+                .tsp_instance
+                .get_distance(self.solution[index], self.solution[index + 1]);
+        }
+    }
+    /// Mutates the TSPSolutionPerm it is called upon.
+    /// Does not return anything.
+    /// IMPORTANT: Probably leaves and incorrect fitness, so call its calculate_fitness method afterwards.
+    fn mutate(&mut self) {
+        match self.mutate_func {
+            MutateFunction::Exchange => {
+                let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, self.solution.len());
+                let index_1: usize = numbers[0];
+                let index_2: usize = numbers[1];
+
+                let city_2: usize = self.solution.remove(index_2);
+                self.solution.insert(index_1, city_2);
+                let city_1: usize = self.solution.remove(index_1 + 1);
+                self.solution.insert(index_2, city_1);
+            }
+            MutateFunction::Jump => {
+                let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, self.solution.len());
+                let index_1: usize = numbers[0];
+                let index_2: usize = numbers[1];
+
+                let city: usize = self.solution.remove(index_1);
+                self.solution.insert(index_2, city);
+            }
+            MutateFunction::TwoOpt => {
+                for index_1 in 0..self.solution.len() {
+                    for index_2 in (index_1 + 1)..self.solution.len() {
+                        let old_distance: usize = self.tsp_instance.get_distance(
+                            self.solution[index_1],
+                            self.solution[(index_1 + 1) % self.solution.len()],
+                        ) + self.tsp_instance.get_distance(
+                            self.solution[index_2],
+                            self.solution[(index_2 + 1) % self.solution.len()],
+                        );
+                        let new_distance: usize = self
+                            .tsp_instance
+                            .get_distance(self.solution[index_1], self.solution[index_2])
+                            + self.tsp_instance.get_distance(
+                                self.solution[(index_1 + 1) % self.solution.len()],
+                                self.solution[(index_2 + 1) % self.solution.len()],
+                            );
+                        if new_distance < old_distance {
+                            self.two_opt_swap(index_1, index_2);
+                            let difference = old_distance - new_distance;
+                            self.fitness -= difference;
+                            return;
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+impl TSPSolutionPerm {
+    /// Returns a TSPSolution with its solution being a random order of cities.
+    /// Takes one argument: The path for the TSPInstance file.
+    /// Does not automatically call its calculate_fitness method.
+    pub fn new(path: &str, mutate_func: MutateFunction) -> Self {
+        let tsp_instance: TSPInstance = tsp_parser(path);
+        let mut solution: Vec<usize> = vec![];
+        let mut missing_numbers_in_solution: Vec<usize> = (0..tsp_instance.matrix_dim).collect();
+        while missing_numbers_in_solution.len() != 0 {
+            let index: usize = rand::thread_rng().gen_range(0..missing_numbers_in_solution.len());
+            solution.append(&mut vec![missing_numbers_in_solution.remove(index)]);
+        }
+        Self {
+            solution,
+            fitness: 0,
+            tsp_instance,
+            mutate_func,
+        }
+    }
+
+    pub fn new_raw(
+        solution: Vec<usize>,
+        fitness: usize,
+        tsp_instance: TSPInstance,
+        mutate_func: MutateFunction,
+    ) -> Self {
+        Self {
+            solution,
+            fitness,
+            tsp_instance,
+            mutate_func,
+        }
+    }
+    /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
+    /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
+    /// index_1 has to be smaller than index_2
+    fn two_opt_swap(&mut self, index_1: usize, index_2: usize) {
+        let solution_part_1: Vec<usize> = self.solution[0..=index_1].to_vec();
+        let mut solution_part_2: Vec<usize> = self.solution[(index_1 + 1)..=index_2].to_vec();
+        solution_part_2.reverse();
+
+        let mut solution_part_3: Vec<usize> =
+            self.solution[(index_2 + 1)..self.solution.len()].to_vec();
+        self.solution = solution_part_1;
+        self.solution.append(&mut solution_part_2);
+        self.solution.append(&mut solution_part_3);
+    }
+
+    pub fn set_solution_index(&mut self, index: usize, elem: usize) {
+        self.solution[index] = elem;
+    }
+
+    pub fn get_tsp_instance_nodes(self) -> Vec<Node> {
+        self.tsp_instance.nodes.clone()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+
+    use crate::tsp_parser::tsp_parser;
+
+    use super::*;
+
+    #[test]
+    fn test_new() {
+        let sol: TSPSolutionPerm = TSPSolutionPerm::new("tsp_test.txt", MutateFunction::TwoOpt);
+        assert_eq!(sol.solution.len(), 4);
+    }
+
+    #[test]
+    fn test_calculate_fitness() {
+        let tsp_instance: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+            solution: vec![0, 1, 2, 3],
+            fitness: 0,
+            tsp_instance,
+            mutate_func: MutateFunction::TwoOpt,
+        };
+        solution.calculate_fitness();
+        assert_eq!(solution.fitness, 14);
+
+        let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let mut solution_2: TSPSolutionPerm = TSPSolutionPerm {
+            solution: vec![0, 2, 1, 3],
+            fitness: 0,
+            tsp_instance: tsp_instance_2,
+            mutate_func: MutateFunction::TwoOpt,
+        };
+        solution_2.calculate_fitness();
+        assert_eq!(solution_2.fitness, 14);
+    }
+
+    #[test]
+    fn test_mutate_exchange() {
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+            solution: vec![0, 1, 2, 3],
+            fitness: 0,
+            tsp_instance,
+            mutate_func: MutateFunction::Exchange,
+        };
+
+        let original_solution = solution.clone();
+        solution.mutate();
+        let mut amount_of_elements_in_the_same_position = 0;
+        let mut amount_of_elements_in_a_different_position = 0;
+        for i in 0..solution.solution.len() {
+            if original_solution.solution.get(i).unwrap() == solution.solution.get(i).unwrap() {
+                amount_of_elements_in_the_same_position += 1;
+            } else {
+                amount_of_elements_in_a_different_position += 1;
+            }
+        }
+        assert_eq!(
+            amount_of_elements_in_the_same_position,
+            original_solution.solution.len() - 2
+        );
+        assert_eq!(amount_of_elements_in_a_different_position, 2);
+    }
+
+    #[test]
+    fn test_two_opt_swap() {
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+            solution: vec![0, 1, 2, 3],
+            fitness: 0,
+            tsp_instance,
+            mutate_func: MutateFunction::TwoOpt,
+        };
+        solution.two_opt_swap(1, 3);
+        let expected_solution: Vec<usize> = vec![0, 1, 3, 2];
+        assert_eq!(solution.solution, expected_solution);
+    }
+
+    #[test]
+    fn test_two_opt() {
+        let tsp_instance: TSPInstance = tsp_parser("test_two_opt.txt");
+        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+            solution: vec![0, 1, 2, 4, 3],
+            fitness: 0,
+            tsp_instance,
+            mutate_func: MutateFunction::TwoOpt,
+        };
+        solution.calculate_fitness();
+        let original_fitness: usize = solution.fitness;
+        let expected_solution: Vec<usize> = vec![0, 1, 4, 2, 3];
+        solution.mutate();
+        let fitness: usize = solution.fitness;
+        solution.calculate_fitness();
+        assert_eq!(fitness, solution.fitness);
+        assert!(solution.fitness < original_fitness);
+        assert_eq!(solution.solution, expected_solution);
+    }
+}

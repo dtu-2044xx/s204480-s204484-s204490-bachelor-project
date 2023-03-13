@@ -39,6 +39,20 @@ impl EndConditions {
             time_of_initialization: Instant::now(),
         }
     }
+    /// Takes one argument: The fitness of the best solution so far.
+    /// Return true if an end condition has been reached, and false otherwise
+    pub fn end_condition_reached(
+        &self,
+        generation_count: usize,
+        best_current_fitness: usize,
+        last_generation_change: usize,
+    ) -> bool {
+        self.reached_generation_limit(generation_count)
+            || self.reached_time_limit()
+            || self.reached_no_changes(last_generation_change, generation_count)
+            || self.reached_desired_fitness(best_current_fitness)
+    }
+
     /// Returns whether or not the generation limit has been reached.
     /// Always returns false if option not enabled.
     /// Takes one argument: The current generation count.
@@ -104,5 +118,73 @@ mod tests {
         assert_eq!(end_conditions_2.reached_desired_fitness(5001), true);
         assert_eq!(end_conditions_2.reached_desired_fitness(5000), true);
         assert_eq!(end_conditions_2.reached_desired_fitness(4999), false);
+    }
+
+    #[test]
+    fn test_end_condition_reached() {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        bit_vec.set(0, true);
+        bit_vec.set(2, true);
+        bit_vec.set(3, true);
+        let min_or_max = true;
+        let end_conditions: EndConditions =
+            EndConditions::init_end_conditions(bit_vec, 1000, 0, 5000, 200, min_or_max);
+
+        let mut generation_count = 1;
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 10000, generation_count),
+            false
+        );
+        generation_count = 999;
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5001, generation_count),
+            false
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5000, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 4999, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5001, 800),
+            false
+        );
+        generation_count += 1;
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5001, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5000, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 4999, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5001, 800),
+            true
+        );
+        generation_count += 1;
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5001, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5000, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 4999, generation_count),
+            true
+        );
+        assert_eq!(
+            end_conditions.end_condition_reached(generation_count, 5001, 800),
+            true
+        );
     }
 }

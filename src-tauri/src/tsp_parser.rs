@@ -2,8 +2,11 @@ use regex::Regex;
 use std::fs::File;
 use std::io::{self, BufRead};
 use std::path::Path;
+use ts_rs::TS;
 
-#[derive(Clone, Debug, serde::Serialize, Copy)]
+#[derive(Clone, Debug, serde::Serialize, Copy, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 pub struct Node {
     index: usize,
     x: f32,
@@ -18,6 +21,13 @@ pub struct TSPInstance {
 }
 
 impl TSPInstance {
+    pub fn mock() -> TSPInstance {
+        Self {
+            nodes: vec![],
+            distance_matrix: vec![],
+            matrix_dim: 0,
+        }
+    }
     pub fn calculate_distance_matrix(&mut self) {
         self.matrix_dim = self.nodes.len();
         for p1 in &self.nodes {
