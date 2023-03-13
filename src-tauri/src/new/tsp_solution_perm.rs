@@ -1,6 +1,6 @@
 use super::enumerators::MutateFunction;
 use super::helper_functions::HelperFunctions;
-use crate::new::tsp_solution::TSPSolution;
+use super::traits::TSPSolution;
 use crate::tsp_parser::{tsp_parser, Node, TSPInstance};
 use rand::Rng;
 

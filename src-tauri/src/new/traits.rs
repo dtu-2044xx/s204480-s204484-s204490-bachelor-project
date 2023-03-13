@@ -7,3 +7,17 @@ pub trait Population<T> {
     fn select(&self, amount: usize) -> Vec<T>;
     fn sort_by_fitness(&mut self);
 }
+
+pub trait TSPSolution<T> {
+    fn get_solution(&self) -> &T;
+    fn get_mut_solution(&mut self) -> &mut T;
+    fn get_fitness(&self) -> usize;
+    fn calculate_fitness(&mut self);
+    fn mutate(&mut self);
+}
+
+use std::sync::{Arc, Mutex};
+
+pub trait Computation<T> {
+    fn run(&mut self, output: &Arc<Mutex<T>>);
+}

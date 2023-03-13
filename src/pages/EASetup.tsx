@@ -107,16 +107,6 @@ export default function EASetup(): JSX.Element {
 		};
 
 	/* When called it starts the EA computation with the user's parameters. */
-	function startEA(): void {
-		invoke("setup_ea", {setup: setupObj})
-			.then(() => {
-				console.log("Successfully sent EA request to backend.");
-			})
-			.catch(() => {
-				console.log("Failed to send EA request to backend.");
-			});
-	}
-
 	function startPermEA(): void {
 		invoke("setup_perm_ea", {setup: setupObj})
 			.then(() => {
@@ -324,7 +314,6 @@ export default function EASetup(): JSX.Element {
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
-						startEA();
 						startPermEA();
 						navigate("/TSPComputation");
 					}}

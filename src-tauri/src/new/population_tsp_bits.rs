@@ -1,7 +1,6 @@
 use super::{
     enumerators::{FitnessFunction, MutateFunction},
-    population::Population,
-    tsp_solution::TSPSolution,
+    traits::{Population, TSPSolution},
     tsp_solution_bits::TSPSolutionBits,
 };
 use rand::seq::SliceRandom;

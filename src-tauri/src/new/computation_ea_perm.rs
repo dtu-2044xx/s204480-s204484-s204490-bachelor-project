@@ -1,15 +1,13 @@
 use std::sync::{Arc, Mutex};
 
 use super::{
-    computation::Computation,
     end_conditions_ea::EndConditions,
     enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::HelperFunctions,
     population_tsp_perm::PopulationTSPPerm,
+    traits::*,
     tsp_solution_perm::TSPSolutionPerm,
 };
-use crate::new::population::Population;
-use crate::new::tsp_solution::TSPSolution;
 use crate::tsp_parser::Node;
 use ts_rs::TS;
 

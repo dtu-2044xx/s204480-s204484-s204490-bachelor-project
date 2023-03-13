@@ -18,11 +18,16 @@ export default function TSPCompute(): JSX.Element {
 		[solution, setSolution] = useState<number[]>([]),
 		/* Used to change the page to render */
 		navigate = useNavigate(),
+		/* Indicates whether the backend is done computing */
 		[done, setDone] = useState<boolean>(false),
+		/* Genes (e.g. cities) that is specific to the user chosen problem */
 		[genes, setGenes] = useState<Node[]>([]),
+		/* Timer object for requesting data from the backend every X ms */
 		[requester, setRequester] = useState<NodeJS.Timer>();
+	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
 
+	/** Retrieves data from the backend */
 	function getEAPerm(): void {
 		if (doneRequesting) {
 			clearInterval(requester);
@@ -51,6 +56,7 @@ export default function TSPCompute(): JSX.Element {
 		}
 	}
 
+	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
 		setRequester(setInterval(getEAPerm, 1000));
 	}, []);

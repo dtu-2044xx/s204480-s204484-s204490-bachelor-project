@@ -4,11 +4,9 @@ use bit_vec::BitVec;
 use ts_rs::TS;
 
 use super::{
-    computation::Computation,
     enumerators::{EATypes, FitnessFunction, MutateFunction},
-    population::Population,
     population_tsp_bits::PopulationTSPBits,
-    tsp_solution::TSPSolution,
+    traits::*,
     tsp_solution_bits::TSPSolutionBits,
 };
 
