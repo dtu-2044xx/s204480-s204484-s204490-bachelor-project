@@ -126,12 +126,13 @@ impl SAComputation {
         let mut temperature: usize = self.start_temperature;
         let mut solution: TSPSolution =
             TSPSolution::new(self.optimal_solution.len(), self.fitness_function.clone());
-        while temperature > 0 {
+        //while temperature > 0 {
+        while solution.get_fitness() < self.optimal_fitness {
             println!("in while. fitness: {}", solution.get_fitness());
             let mut new_solution: TSPSolution = solution.clone();
             self.mutate(&mut new_solution);
             new_solution.calculate_fitness();
-            if new_solution.get_fitness() > solution.get_fitness() {
+            if new_solution.get_fitness() >= solution.get_fitness() {
                 solution = new_solution;
             } else {
                 println!(
@@ -158,7 +159,8 @@ impl SAComputation {
             {
                 let mut guard = arc.lock().unwrap();
                 guard.bitstr_size = self.optimal_solution.len();
-                if temperature > 0 {
+                //temperature > 0 {
+                if solution.get_fitness() < self.optimal_fitness {
                     guard.done = false
                 } else {
                     guard.done = true;
@@ -197,5 +199,21 @@ mod test {
         assert_eq!(sa.fitness_function, FitnessFunctions::OneMax);
         assert_eq!(sa.optimal_fitness, 8);
         assert_eq!(sa.optimal_solution, BitVec::from_elem(8, true));
+    }
+
+    #[test]
+    fn test_cool() {
+        let temperature_start: usize = 2000;
+        let sa: SAComputation = SAComputation {
+            start_temperature: temperature_start,
+            cooling_schedule: CoolingSchedules::Linear,
+            mutation: MutateFunctions::EqualDistFlip,
+            mut_prob: 0.0,
+            fitness_function: FitnessFunctions::LeadingOnes,
+            optimal_fitness: 8,
+            optimal_solution: BitVec::from_elem(8, true),
+        };
+        let temperature_1: usize = sa.cool(sa.start_temperature);
+        assert_eq!(temperature_1, 1999);
     }
 }

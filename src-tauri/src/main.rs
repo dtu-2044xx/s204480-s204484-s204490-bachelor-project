@@ -132,7 +132,7 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
                 20000,
                 "linear".to_string(),
                 setup.mutation_func,
-                0.05,
+                0.125,
                 8,
                 setup.fitness_func,
             );
