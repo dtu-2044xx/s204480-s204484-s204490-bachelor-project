@@ -1,4 +1,4 @@
-import {MantineProvider, Title, Stack, NumberInput, Select, Button} from "@mantine/core";
+import {Title, Stack, NumberInput, Select, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -28,81 +28,80 @@ export default function BenchmarkSetup(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Stack>
-				<Title order={1}>Benchmark Setup</Title>
-				<NumberInput
-					label="µ (mu)"
-					placeholder="Population size"
-					withAsterisk
-					min={1}
-					onChange={(val: number) => {
-						setSetupObj({...setupObj, mu: val});
-					}}
-				/>
-				<NumberInput
-					label="λ (lambda)"
-					placeholder="Offspring size"
-					withAsterisk
-					min={1}
-					onChange={(val: number) => {
-						setSetupObj({...setupObj, lambda: val});
-					}}
-				/>
-				<NumberInput
-					label="Bitstring size"
-					placeholder="The amount of bits solutions consists of"
-					withAsterisk
-					min={1}
-					onChange={(val: number) => {
-						setSetupObj({...setupObj, bitstrSize: val});
-					}}
-				/>
-				<Select
-					label="Mutation method"
-					placeholder="Pick which mutation method should be used"
-					data={[
-						{
-							value: "EqualDistFlip",
-							label: "All bits have equal probability of flipping"
-						}
-					]}
-					onChange={(val: string) => {
-						setSetupObj({...setupObj, mutationFunc: val});
-					}}
-					searchable
-					nothingFound="That method was not found"
-					withAsterisk
-				/>
-				<Select
-					label="Fitness function"
-					placeholder="Pick which fitness function to use"
-					data={[
-						{
-							value: "OneMax",
-							label: "Fitness is measured by amount of 1-bits"
-						},
-						{
-							value: "LeadingOnes",
-							label: "Fitness is measured by amount of 1-bits before the first 0-bit"
-						}
-					]}
-					onChange={(val: string) => {
-						setSetupObj({...setupObj, fitnessFunc: val});
-					}}
-					searchable
-					nothingFound="That method was not found"
-					withAsterisk
-				/>
-				<Button
-					variant="gradient"
-					gradient={{from: "indigo", to: "purple"}}
-					onClick={() => {
-						startEA();
-						navigate("/BenchmarkCompute");
-					}}
-				/>
-			</Stack>
-		</MantineProvider>
+		<Stack>
+			<Title order={1}>Benchmark Setup</Title>
+			<NumberInput
+				hideControls
+				label="µ (mu)"
+				placeholder="Population size"
+				withAsterisk
+				min={1}
+				onChange={(val: number) => {
+					setSetupObj({...setupObj, mu: val});
+				}}
+			/>
+			<NumberInput
+				label="λ (lambda)"
+				placeholder="Offspring size"
+				withAsterisk
+				min={1}
+				onChange={(val: number) => {
+					setSetupObj({...setupObj, lambda: val});
+				}}
+			/>
+			<NumberInput
+				label="Bitstring size"
+				placeholder="The amount of bits solutions consists of"
+				withAsterisk
+				min={1}
+				onChange={(val: number) => {
+					setSetupObj({...setupObj, bitstrSize: val});
+				}}
+			/>
+			<Select
+				label="Mutation method"
+				placeholder="Pick which mutation method should be used"
+				data={[
+					{
+						value: "EqualDistFlip",
+						label: "All bits have equal probability of flipping"
+					}
+				]}
+				onChange={(val: string) => {
+					setSetupObj({...setupObj, mutationFunc: val});
+				}}
+				searchable
+				nothingFound="That method was not found"
+				withAsterisk
+			/>
+			<Select
+				label="Fitness function"
+				placeholder="Pick which fitness function to use"
+				data={[
+					{
+						value: "OneMax",
+						label: "Fitness is measured by amount of 1-bits"
+					},
+					{
+						value: "LeadingOnes",
+						label: "Fitness is measured by amount of 1-bits before the first 0-bit"
+					}
+				]}
+				onChange={(val: string) => {
+					setSetupObj({...setupObj, fitnessFunc: val});
+				}}
+				searchable
+				nothingFound="That method was not found"
+				withAsterisk
+			/>
+			<Button
+				variant="gradient"
+				gradient={{from: "indigo", to: "purple"}}
+				onClick={() => {
+					startEA();
+					navigate("/BenchmarkCompute");
+				}}
+			/>
+		</Stack>
 	);
 }

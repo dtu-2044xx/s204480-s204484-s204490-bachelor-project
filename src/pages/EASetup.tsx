@@ -1,6 +1,5 @@
 import {
 	Button,
-	MantineProvider,
 	NumberInput,
 	SegmentedControl,
 	Select,
@@ -15,7 +14,6 @@ import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EASetupObj} from "../interfaces";
-import {open} from "@tauri-apps/api/dialog";
 import FilePicker from "../components/FilePicker";
 
 const useStyles = createStyles((theme) => ({
@@ -24,20 +22,16 @@ const useStyles = createStyles((theme) => ({
 	},
 
 	input: {
-		// height: 'auto',
-		// paddingTop: 18,
 		boxShadow: "none",
 		borderRadius: 0
-		// fontSize: theme.fontSizes.sm
+		
 	},
 
 	label: {
-		// position: 'absolute',
 		pointerEvents: "none",
 		fontSize: theme.fontSizes.sm,
 		paddingLeft: 4,
 		paddingBottom: 4,
-		// paddingTop: theme.spacing.md,
 		zIndex: 1
 	}
 }));
@@ -158,159 +152,157 @@ export default function EASetup(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Stack style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}>
-				<Title order={1}>EA Setup</Title>
-				<FilePicker
-					buttonText="Choose Problem"
-					setFilePath={setFilePath}
-					setProblem={setProblem}
-					defaultFilePath={defaultFilePath}
-				/>
-				<Grid>
-					<Grid.Col md={6}>
-						<NumberInput
-							hideControls
-							label="Generation count"
-							placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
-							withAsterisk
-							min={0}
-							onChange={(val: number) => {
-								if (val === undefined) val = defaultGenCount;
-								setGenCount(val);
-							}}
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<TextInput
-							label="Time limit"
-							placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
-							min={1}
-							onChange={(event) => {
-								const val = event.currentTarget.value;
-								let timeLimit: number;
-								if (val === "") timeLimit = defaultTimeLimit;
-								else timeLimit = convertTimeLimit(val);
-								setTimeLimit(timeLimit);
-							}}
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<NumberInput
-							hideControls
-							label="Desired fitness value"
-							placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
-							min={0}
-							onChange={(val: number) => {
-								if (val === undefined) val = defaultFitnessLimit;
-								setFitnessLimit(val);
-							}}
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<NumberInput
-							hideControls
-							label="Limit without change"
-							placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
-							min={0}
-							onChange={(val: number) => {
-								if (val === undefined) val = defaultChangeLimit;
-								setChangeLimit(val);
-							}}
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<NumberInput
-							hideControls
-							label="Population size ('µ' or 'mu')"
-							placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
-							withAsterisk
-							min={1}
-							onChange={(val: number) => {
-								if (val === undefined) val = defaultMu;
-								setMu(val);
-							}}
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<NumberInput
-							hideControls
-							label="Offspring count ('λ' or 'lambda')"
-							placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
-							withAsterisk
-							min={1}
-							onChange={(val: number) => {
-								if (val === undefined) val = defaultLambda;
-								setLambda(val);
-							}}
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<Select
-							label="Mutation method"
-							placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
-							data={[
-								{value: "none", label: "None"},
-								{value: "2-opt", label: "2-opt"},
-								{value: "exchange", label: "Exchange"},
-								{value: "jump", label: "Jump"}
-							]}
-							onChange={(val: string) => {
-								if (val === undefined) val = defaultMutateMethod;
-								setMutateMethod(val);
-							}}
-							searchable
-							nothingFound="That method was not found"
-							withAsterisk
-							classNames={classes}
-						/>
-					</Grid.Col>
-					<Grid.Col md={6}>
-						<Select
-							label="Crossover method"
-							placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
-							data={[
-								{value: "none", label: "None (clone an individual)"},
-								{value: "order", label: "Order crossover"},
-								{value: "position", label: "Position based crossover"}
-							]}
-							onChange={(val: string) => {
-								if (val === undefined) val = defaultCrossoverMethod;
-								setCrossMethod(val);
-							}}
-							searchable
-							nothingFound="That method was not found"
-							withAsterisk
-							classNames={classes}
-						/>
-					</Grid.Col>
-				</Grid>
-				<SegmentedControl
-					data={[
-						{label: "(µ+λ)", value: "+"},
-						{label: "(µ,λ)", value: ","}
-					]}
-					onChange={setEAType}
-				/>
-				<Button
-					variant="gradient"
-					gradient={{from: "indigo", to: "purple"}}
-					onClick={() => {
-						startEA();
-						navigate("/TSPComputation");
-					}}
-					disabled={!validInput}
-				>
-					Start computation
-				</Button>
-				<Text ta="center">{validityLabel}</Text>
-			</Stack>
-		</MantineProvider>
+		<Stack>
+			<Title order={1}>EA Setup</Title>
+			<FilePicker
+				buttonText="Choose Problem"
+				setFilePath={setFilePath}
+				setProblem={setProblem}
+				defaultFilePath={defaultFilePath}
+			/>
+			<Grid>
+				<Grid.Col md={6}>
+					<NumberInput
+						hideControls
+						label="Generation count"
+						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
+						withAsterisk
+						min={0}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultGenCount;
+							setGenCount(val);
+						}}
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<TextInput
+						label="Time limit"
+						placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
+						min={1}
+						onChange={(event) => {
+							const val = event.currentTarget.value;
+							let timeLimit: number;
+							if (val === "") timeLimit = defaultTimeLimit;
+							else timeLimit = convertTimeLimit(val);
+							setTimeLimit(timeLimit);
+						}}
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						hideControls
+						label="Desired fitness value"
+						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
+						min={0}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultFitnessLimit;
+							setFitnessLimit(val);
+						}}
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						hideControls
+						label="Limit without change"
+						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
+						min={0}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultChangeLimit;
+							setChangeLimit(val);
+						}}
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						hideControls
+						label="Population size ('µ' or 'mu')"
+						placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
+						withAsterisk
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMu;
+							setMu(val);
+						}}
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						hideControls
+						label="Offspring count ('λ' or 'lambda')"
+						placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
+						withAsterisk
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultLambda;
+							setLambda(val);
+						}}
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						label="Mutation method"
+						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
+						data={[
+							{value: "none", label: "None"},
+							{value: "2-opt", label: "2-opt"},
+							{value: "exchange", label: "Exchange"},
+							{value: "jump", label: "Jump"}
+						]}
+						onChange={(val: string) => {
+							if (val === undefined) val = defaultMutateMethod;
+							setMutateMethod(val);
+						}}
+						searchable
+						nothingFound="That method was not found"
+						withAsterisk
+						classNames={classes}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						label="Crossover method"
+						placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
+						data={[
+							{value: "none", label: "None (clone an individual)"},
+							{value: "order", label: "Order crossover"},
+							{value: "position", label: "Position based crossover"}
+						]}
+						onChange={(val: string) => {
+							if (val === undefined) val = defaultCrossoverMethod;
+							setCrossMethod(val);
+						}}
+						searchable
+						nothingFound="That method was not found"
+						withAsterisk
+						classNames={classes}
+					/>
+				</Grid.Col>
+			</Grid>
+			<SegmentedControl
+				data={[
+					{label: "(µ+λ)", value: "+"},
+					{label: "(µ,λ)", value: ","}
+				]}
+				onChange={setEAType}
+			/>
+			<Button
+				variant="gradient"
+				gradient={{from: "indigo", to: "purple"}}
+				onClick={() => {
+					startEA();
+					navigate("/TSPComputation");
+				}}
+				disabled={!validInput}
+			>
+				Start computation
+			</Button>
+			<Text ta="center">{validityLabel}</Text>
+		</Stack>
 	);
 }
