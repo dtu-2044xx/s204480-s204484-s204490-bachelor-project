@@ -1,7 +1,7 @@
 use super::enumerators::MutateFunction;
 use super::helper_functions::HelperFunctions;
 use crate::new::tsp_solution::TSPSolution;
-use crate::tsp_parser::{tsp_parser, TSPInstance};
+use crate::tsp_parser::{tsp_parser, Node, TSPInstance};
 use rand::Rng;
 
 #[derive(Clone, Debug)]
@@ -138,6 +138,10 @@ impl TSPSolutionPerm {
 
     pub fn set_solution_index(&mut self, index: usize, elem: usize) {
         self.solution[index] = elem;
+    }
+
+    pub fn get_tsp_instance_nodes(self) -> Vec<Node> {
+        self.tsp_instance.nodes.clone()
     }
 }
 

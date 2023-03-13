@@ -14,6 +14,8 @@ pub mod new;
 
 use bit_vec::BitVec;
 use ea_bit::ea_computation::EABitData;
+use new::computation::Computation;
+use new::computation_ea_perm::EAPermData;
 use rand::Rng;
 use sa_bit::sa_computation::SAComputation;
 use std::sync::{Arc, Mutex};
@@ -21,6 +23,8 @@ use tauri::{State, Window};
 use ts_rs::TS;
 
 struct EABitState(Arc<Mutex<EABitData>>);
+struct EAPermState(Arc<Mutex<EAPermData>>);
+
 /// 1. p = 1/n
 /// 2. Create random bit string x
 /// 3. Repeat:
@@ -118,6 +122,58 @@ fn setup_ea(window: Window, setup: SetupObj) {
 }
 
 #[tauri::command]
+fn setup_perm_ea(arc: State<EAPermState>, setup: SetupObj) {
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_perm: EAPermData = EAPermData {
+            fitnesses: vec![],
+            generations: vec![],
+            done: false,
+            genes: vec![],
+            solution: vec![],
+        };
+        *guard = init_perm;
+    }
+    
+    {
+        let output: Arc<Mutex<EAPermData>> = arc.0.clone();
+        std::thread::spawn(move || {
+            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+            if setup.gen_count != 0 {
+                bit_vec.set(0, true);
+            }
+            if setup.time_limit != 0 {
+                bit_vec.set(1, true);
+            }
+            if setup.fitness_limit != 0 {
+                bit_vec.set(2, true);
+            }
+            if setup.change_limit != 0 {
+                bit_vec.set(3, true);
+            }
+            let end_conditions = new::end_conditions_ea::EndConditions::new(
+                bit_vec,
+                setup.gen_count,
+                setup.time_limit,
+                setup.fitness_limit,
+                setup.change_limit,
+                true,
+            );
+            let mut ea_c = new::computation_ea_perm::ComputationEAPerm::new(
+                setup.mu,
+                setup.lambda,
+                setup.mutate_method,
+                setup.cross_method,
+                true,
+                end_conditions,
+                setup.file_path,
+            );
+            ea_c.run(&output);
+        });
+    }
+}
+
+#[tauri::command]
 fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
@@ -152,6 +208,11 @@ fn get_bit_ea(arc: State<EABitState>) -> EABitData {
     arc.0.lock().unwrap().clone()
 }
 
+#[tauri::command]
+fn get_perm_ea(arc: State<EAPermState>) -> EAPermData {
+    arc.0.lock().unwrap().clone()
+}
+
 fn main() {
     let init_dat: EABitData = EABitData {
         bitstr_size: 0,
@@ -162,14 +223,25 @@ fn main() {
         done: false,
     };
 
+     let init_perm: EAPermData = EAPermData {
+            fitnesses: vec![],
+            generations: vec![],
+            done: false,
+            genes: vec![],
+            solution: vec![],
+        };
+
     tauri::Builder::default()
         .manage(EABitState(Arc::new(Mutex::new(init_dat))))
+        .manage(EAPermState(Arc::new(Mutex::new(init_perm))))
         .invoke_handler(tauri::generate_handler![
             one_max,
             greet,
             setup_ea,
             setup_bit_ea,
-            get_bit_ea
+            get_bit_ea,
+            setup_perm_ea,
+            get_perm_ea
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

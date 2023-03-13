@@ -3,10 +3,9 @@ import {useEffect, useState} from "react";
 import FitnessPlot from "../components/FitnessPlot";
 import SolutionGraph from "../components/SolutionGraph";
 import {useNavigate} from "react-router";
-import type {data_point, gene} from "../interfaces";
-import {once} from "@tauri-apps/api/event";
-import type {UnlistenFn} from "@tauri-apps/api/event";
-import type {EAData} from "../RustTypes";
+import type {data_point} from "../interfaces";
+import type {Node, EAPermData} from "../RustTypes";
+import {invoke} from "@tauri-apps/api/tauri";
 
 export default function TSPCompute(): JSX.Element {
 	/* The best-so-far fitness value */
@@ -20,79 +19,48 @@ export default function TSPCompute(): JSX.Element {
 		/* Used to change the page to render */
 		navigate = useNavigate(),
 		[done, setDone] = useState<boolean>(false),
-		[genes, setGenes] = useState<gene[]>([]),
-		[drawGenes, setDrawGenes] = useState<gene[]>([]),
-		[genesScaled, setGenesScaled] = useState<boolean>(false);
+		[genes, setGenes] = useState<Node[]>([]),
+		[requester, setRequester] = useState<NodeJS.Timer>();
+	let doneRequesting = false;
 
-	function scaleGenes(): void {
-		let lowestGeneX = Number.POSITIVE_INFINITY,
-			highestGeneX = Number.NEGATIVE_INFINITY,
-			lowestGeneY = Number.POSITIVE_INFINITY,
-			highestGeneY = Number.NEGATIVE_INFINITY,
-			tmp;
-		for (let i = genes.length - 1; i >= 0; i--) {
-			tmp = genes[i].x;
-			if (tmp < lowestGeneX) lowestGeneX = tmp;
-			if (tmp > highestGeneX) highestGeneX = tmp;
-			tmp = genes[i].y;
-			if (tmp < lowestGeneY) lowestGeneY = tmp;
-			if (tmp > highestGeneY) highestGeneY = tmp;
+	function getEAPerm(): void {
+		if (doneRequesting) {
+			clearInterval(requester);
+		} else {
+			invoke<EAPermData>("get_perm_ea")
+				.then((data) => {
+					// console.log(data);
+					setDone(data.done);
+					doneRequesting = data.done;
+					setSolution(data.solution);
+					const tmpArr = [];
+					for (let i = 0; i < data.generations.length; i++) {
+						tmpArr.push({
+							genS: data.generations.at(i)?.toString() ?? "0",
+							fitness: data.fitnesses.at(i) ?? 0
+						});
+					}
+					setData(tmpArr);
+					setGeneration(data.generations.at(-1) ?? 0);
+					setBestFitness(data.fitnesses.at(-1) ?? 0);
+					setGenes(data.genes);
+				})
+				.catch(() => {
+					console.log("Failed to send EA request to backend.");
+				});
 		}
-		const scaleX = 480 / (highestGeneX - lowestGeneX),
-			scaleY = 480 / (highestGeneY - lowestGeneY);
-
-		let scaledGenes: gene[] = [];
-		genes.forEach((gene) => {
-			const scaledGene: gene = {
-				index: gene.index,
-				x: (gene.x - lowestGeneX) * scaleX + 10,
-				y: (gene.y - lowestGeneY) * scaleY + 10
-			};
-			scaledGenes = [...scaledGenes, scaledGene];
-		});
-		if (scaledGenes.length !== 0) setGenesScaled(true);
-		setDrawGenes(scaledGenes);
 	}
 
-	/* Run Call function immediately after rendering the component */
 	useEffect(() => {
-		let unlisten: UnlistenFn;
-		/* Call the following function every 100 ms */
-		const interval = setInterval(async () => {
-			if (!done) {
-				/* Listen after data being sent from the backend */
-				unlisten = await once<EAData>("eaData", (event) => {
-					/* Process data and update state variables */
-					setBestFitness(event.payload.bestFitness);
-					setGeneration(event.payload.generation);
-					setDone(event.payload.done);
-					setData((prev) => [
-						...prev,
-						{
-							genS: event.payload.generation.toString(),
-							fitness: event.payload.bestFitness
-						}
-					]);
-					setGenes(event.payload.genes);
-					if (!genesScaled) scaleGenes();
-					setSolution(event.payload.solution);
-				});
-			} else {
-				unlisten();
-				clearInterval(interval);
-			}
-		}, 100);
-		return () => {
-			clearInterval(interval);
-		};
-	});
+		setRequester(setInterval(getEAPerm, 1000));
+	}, []);
 
 	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Grid style={{paddingLeft: 30, paddingRight: 30}} columns={5} grow>
 				<Grid.Col span={4}>
-					<SolutionGraph genes={drawGenes} solution={solution} done={done} />
+					<SolutionGraph genes={genes} solution={solution} done={done} />
 				</Grid.Col>
 				<Grid.Col span={1}>
 					<Text>Best-so-far fitness: {bestFitness}</Text>

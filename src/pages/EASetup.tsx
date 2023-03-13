@@ -117,6 +117,16 @@ export default function EASetup(): JSX.Element {
 			});
 	}
 
+	function startPermEA(): void {
+		invoke("setup_perm_ea", {setup: setupObj})
+			.then(() => {
+				console.log("Successfully started perm EA");
+			})
+			.catch(() => {
+				console.log("Failed to start perm EA");
+			});
+	}
+
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
 		if (setupObj.genCount === 0 && setupObj.timeLimit === 0 && setupObj.changeLimit === 0) {
@@ -315,6 +325,7 @@ export default function EASetup(): JSX.Element {
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
 						startEA();
+						startPermEA();
 						navigate("/TSPComputation");
 					}}
 					disabled={!validInput}
