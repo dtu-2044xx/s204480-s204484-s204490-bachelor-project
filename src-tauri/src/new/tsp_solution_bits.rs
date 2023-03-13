@@ -56,7 +56,7 @@ impl TSPSolution<BitVec> for TSPSolutionBits {
             MutateFunction::EqualDistFlip => {
                 for i in 0..self.solution.len() {
                     let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-                    if r <= (1 / self.solution.len()) as f64 {
+                    if r <= (1.0 / self.solution.len() as f64) {
                         let val = !self.solution[i].clone();
                         self.solution.set(i, val);
                     }
