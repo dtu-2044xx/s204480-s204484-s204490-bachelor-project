@@ -1,4 +1,9 @@
 use rand::Rng;
+
+use super::{
+    computation_sa_bits::CoolingSchedule,
+    enumerators::{FitnessFunction, MutateFunction},
+};
 pub struct HelperFunctions {}
 
 impl HelperFunctions {
@@ -27,6 +32,44 @@ impl HelperFunctions {
         }
         numbers.sort();
         numbers
+    }
+
+    pub fn string_to_fitness_enum(string: String) -> FitnessFunction {
+        match string.as_str() {
+            "OneMax" => {
+                return FitnessFunction::OneMax;
+            }
+            "LeadingOnes" => {
+                return FitnessFunction::LeadingOnes;
+            }
+            _ => {
+                return FitnessFunction::OneMax;
+            }
+        }
+    }
+    pub fn string_to_mutate_enum(string: String) -> MutateFunction {
+        match string.as_str() {
+            "EqualDistFlip" => return MutateFunction::EqualDistFlip,
+
+            "exchange" => return MutateFunction::Exchange,
+            "jump" => return MutateFunction::Jump,
+            "2-opt" => return MutateFunction::TwoOpt,
+            "none" => return MutateFunction::None,
+            _ => return MutateFunction::None,
+        }
+    }
+    pub fn string_to_cooling_enum(string: String) -> CoolingSchedule {
+        match string.as_str() {
+            "linear" => {
+                return CoolingSchedule::Linear;
+            }
+            "exponential" => {
+                return CoolingSchedule::Exponential;
+            }
+            _ => {
+                return CoolingSchedule::Linear;
+            }
+        }
     }
 }
 

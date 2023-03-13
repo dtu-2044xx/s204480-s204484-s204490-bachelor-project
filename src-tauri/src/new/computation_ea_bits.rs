@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use super::{
     enumerators::{EATypes, FitnessFunction, MutateFunction},
+    helper_functions::HelperFunctions,
     population_tsp_bits::PopulationTSPBits,
     traits::*,
     tsp_solution_bits::TSPSolutionBits,
@@ -93,20 +94,7 @@ impl ComputationEABits {
         bitstr_size: usize,
         fitness_func_str: String,
     ) -> Self {
-        let mutate_func: MutateFunction;
         let ea_type: EATypes;
-        let fitness_func: FitnessFunction;
-        let optimal_fitness: usize;
-        let optimal_solution: BitVec;
-
-        match mutation_str.as_str() {
-            "EqualDistFlip" => {
-                mutate_func = MutateFunction::EqualDistFlip;
-            }
-            _ => {
-                mutate_func = MutateFunction::EqualDistFlip;
-            }
-        }
         match ea_type_str.as_str() {
             "Plus" => {
                 ea_type = EATypes::Plus;
@@ -115,24 +103,9 @@ impl ComputationEABits {
                 ea_type = EATypes::Plus;
             }
         }
-        match fitness_func_str.as_str() {
-            "OneMax" => {
-                fitness_func = FitnessFunction::OneMax;
-                optimal_fitness = bitstr_size;
-                optimal_solution = BitVec::from_elem(bitstr_size, true);
-            }
-            "LeadingOnes" => {
-                fitness_func = FitnessFunction::LeadingOnes;
-                optimal_fitness = bitstr_size;
-                optimal_solution = BitVec::from_elem(bitstr_size, true);
-            }
-            _ => {
-                fitness_func = FitnessFunction::OneMax;
-                optimal_fitness = bitstr_size;
-                optimal_solution = BitVec::from_elem(bitstr_size, true);
-            }
-        }
-
+        let fitness_func: FitnessFunction =
+            HelperFunctions::string_to_fitness_enum(fitness_func_str);
+        let mutate_func: MutateFunction = HelperFunctions::string_to_mutate_enum(mutation_str);
         Self {
             current_generation: 0,
             mu,
@@ -142,8 +115,8 @@ impl ComputationEABits {
             mut_prob,
             ea_type,
             population: PopulationTSPBits::new(mu, bitstr_size, fitness_func, mutate_func),
-            optimal_fitness,
-            optimal_solution,
+            optimal_fitness: bitstr_size,
+            optimal_solution: BitVec::from_elem(bitstr_size, true),
         }
     }
 }

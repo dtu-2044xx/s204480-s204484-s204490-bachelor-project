@@ -115,15 +115,6 @@ impl ComputationEAPerm {
         end_conditions: EndConditions,
         path: String,
     ) -> Self {
-        let mutate_method: MutateFunction;
-        match mutate_method_str.as_str() {
-            "EqualDistFlip" => mutate_method = MutateFunction::EqualDistFlip,
-            "exchange" => mutate_method = MutateFunction::Exchange,
-            "jump" => mutate_method = MutateFunction::Jump,
-            "2-opt" => mutate_method = MutateFunction::TwoOpt,
-            "none" => mutate_method = MutateFunction::None,
-            _ => mutate_method = MutateFunction::None,
-        };
         let crossover_method: CrossOverFunction;
         match crossover_method_str.as_str() {
             "order" => crossover_method = CrossOverFunction::Order,
@@ -134,7 +125,7 @@ impl ComputationEAPerm {
             generation_count: 0,
             mu,
             lambda,
-            mutate_method,
+            mutate_method: HelperFunctions::string_to_mutate_enum(mutate_method_str),
             crossover_method,
             minimize,
             end_conditions,
