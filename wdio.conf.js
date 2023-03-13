@@ -25,7 +25,7 @@ const releaseApp = resolve(
 let tauriDriver;
 
 export const config = {
-	specs: ["./test/specs/**/*.js"],
+	specs: ["./test/e2e/**/*.js"],
 	maxInstances: 1,
 	capabilities: [
 		{
