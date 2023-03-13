@@ -3,21 +3,14 @@
     windows_subsystem = "windows"
 )]
 
-pub mod ea_bit;
-pub mod ea_computation;
-pub mod end_conditions;
-pub mod population;
-pub mod sa_bit;
-pub mod tsp_parser;
-pub mod tsp_solution;
-
 pub mod new;
+pub mod tsp_parser;
 
 use bit_vec::BitVec;
-use ea_bit::ea_computation::EABitData;
+use new::computation_ea_bits::ComputationEABits;
+use new::computation_ea_bits::EABitData;
 use new::computation_ea_perm::EAPermData;
 use new::traits::Computation;
-use sa_bit::sa_computation::SAComputation;
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use ts_rs::TS;
@@ -121,15 +114,16 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
     {
         let arc: Arc<Mutex<EABitData>> = arc.0.clone();
         std::thread::spawn(move || {
-            let mut sa_b: SAComputation = sa_bit::sa_computation::SAComputation::new(
-                20000,
-                "linear".to_string(),
+            let mut ea: ComputationEABits = ComputationEABits::new(
+                setup.mu,
+                setup.lambda,
                 setup.mutation_func,
                 0.05,
-                8,
+                "Plus".to_string(),
+                setup.bitstr_size,
                 setup.fitness_func,
             );
-            sa_b.run(&arc);
+            ea.run(&arc);
         });
     }
 }
