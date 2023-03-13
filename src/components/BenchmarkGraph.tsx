@@ -15,7 +15,7 @@ export default function BenchmarkGraph({
 	done
 }: props): JSX.Element {
 	/** Calculates the y coordinate of the given bitstring */
-	function calcY(b: number[]): number {
+	function calcX(b: number[]): number {
 		let sum: number = 0;
 		b.forEach((bit) => {
 			if (bit === 1) sum += 1;
@@ -24,7 +24,7 @@ export default function BenchmarkGraph({
 	}
 
 	/** Calculates the x coordinate of the given bitstring */
-	function calcX(b: number[]): number {
+	function calcY(b: number[]): number {
 		let sumL: number = 0;
 		for (let index = 0; index < Math.floor(b.length / 2); index++) {
 			if (b[index] === 1) sumL += 1 * (index + 1);
@@ -33,7 +33,7 @@ export default function BenchmarkGraph({
 		for (let index = Math.floor(b.length / 2); index < b.length; index++) {
 			if (b[index] === 1) sumR += 1 * (index + 1 - Math.floor(b.length / 2));
 		}
-		return sumR - sumL;
+		return sumL - sumR;
 	}
 
 	/** Maps a value from range [x1;y1] to range [x2;y2] */
@@ -42,71 +42,60 @@ export default function BenchmarkGraph({
 	}
 
 	// Calculate the highest and lowest values of the x- and y-ranges.
-	const lowY = 0,
-		highY = bitstrSize,
+	const lowX = 0,
+		highX = bitstrSize,
 		R = Array<number>(bitstrSize).fill(0);
 	R.fill(1, Math.floor(R.length / 2));
 	const L = Array<number>(bitstrSize).fill(0);
 	L.fill(1, 0, Math.floor(L.length / 2));
-	const highX = calcX(R),
-		lowX = calcX(L),
+	const lowY = calcY(R),
+		highY = calcY(L),
 		setup = (p5: p5Types, canvasParentRef: Element): void => {
 			p5.createCanvas(500, 500).parent(canvasParentRef);
 			p5.background(255);
 		},
 		draw = (p5: p5Types): void => {
+			console.log(lowX, highX, lowY, highY);
 			if (done) p5.noLoop();
 			p5.clear();
 			p5.fill(0, 0, 0);
-			// Draw the all zeros bitstring.
-			const b: number[] = Array<number>(bitstrSize).fill(0);
-			p5.ellipse(map(calcX(b), -10, 10, 10, 490), 500 - map(calcY(b), 0, 8, 10, 490), 10);
-			// Draw the left half of the hypercube.
-			for (let i = 0; i < b.length; i++) {
-				b[i] = 1;
+
+			// Rotate 270 degrees around center of canvas
+			p5.translate(250, 250);
+			p5.rotate(p5.HALF_PI * 3);
+			p5.translate(-250, -250);
+
+			// Draw the hypercube
+			for (let x = 0; x < highX; x += 0.001) {
+				// Left half (top half before rotation)
 				p5.ellipse(
-					map(calcX(b), lowX, highX, 10, 490),
-					500 - map(calcY(b), lowY, highY, 10, 490),
-					10
+					map(x, lowX, highX, 10, 490),
+					map(highY * p5.sin(x * p5.PI * (1 / highX)), 0, highY, 245, 10),
+					5
+				);
+				// Right half (bottom half before rotation)
+				p5.ellipse(
+					map(x, lowX, highX, 10, 490),
+					map(highY * p5.sin(x * p5.PI * (1 / highX)), 0, highY, 245, 490),
+					5
 				);
 			}
-			// Draw the right half of the hypercube.
-			b.fill(0);
-			for (let i = b.length - 1; i >= 0; i--) {
-				b[i] = 1;
-				p5.ellipse(
-					map(calcX(b), lowX, highX, 10, 490),
-					500 - map(calcY(b), lowY, highY, 10, 490),
-					10
-				);
-			}
-			// Draw the x- and y-axes.
-			p5.line(
-				map(lowX, lowX, highX, 10, 490),
-				map(Math.floor(bitstrSize / 2), lowY, highY, 10, 490),
-				map(highX, lowX, highX, 10, 490),
-				map(Math.floor(bitstrSize / 2), lowY, highY, 10, 490)
-			);
-			p5.line(
-				map(0, lowX, highX, 10, 490),
-				map(lowY, lowY, highY, 10, 490),
-				map(0, lowX, highX, 10, 490),
-				map(highY, lowY, highY, 10, 490)
-			);
+
 			// Draw all the solutions in blue.
 			p5.fill(0, 0, 255);
 			solutions.forEach((solution) => {
 				p5.ellipse(
 					map(calcX(solution), lowX, highX, 10, 490),
-					500 - map(calcY(solution), lowY, highY, 10, 490),
+					map(calcY(solution), lowY, highY, 490, 10),
 					10
 				);
 			});
-			// Draw the optimal solution in red.
+
+			// Draw all the solutions in blue.
 			p5.fill(255, 0, 0);
 			p5.ellipse(
 				map(calcX(optimalSol), lowX, highX, 10, 490),
-				500 - map(calcY(optimalSol), lowY, highY, 10, 490),
+				map(calcY(optimalSol), lowY, highY, 490, 10),
 				10
 			);
 		};
