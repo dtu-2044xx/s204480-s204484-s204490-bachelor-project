@@ -1,0 +1,29 @@
+/// Represents the different fitness functions.
+#[derive(Debug, PartialEq, Clone)]
+pub enum FitnessFunction {
+    OneMax,
+    LeadingOnes,
+}
+
+/// Represents the different mutation functions.
+#[derive(Debug, PartialEq, Clone)]
+pub enum MutateFunction {
+    EqualDistFlip,
+    Exchange,
+    Jump,
+    TwoOpt,
+    None,
+}
+
+/// Represents the different cross-over functions.
+#[derive(Debug, PartialEq, Clone)]
+pub enum CrossOverFunction {
+    Order,
+    None,
+}
+
+/// Types of EA
+#[derive(Debug, PartialEq, Clone)]
+pub enum EATypes {
+    Plus,
+}
