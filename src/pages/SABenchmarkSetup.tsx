@@ -4,7 +4,7 @@ import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import type {SABenchSetup} from "../RustTypes";
 
-export default function BenchmarkSetup(): JSX.Element {
+export default function SABenchmarkSetup(): JSX.Element {
 	const defaultStartTemperature = 2000,
 		defaultCoolingSchedule = "linear",
 		defaultBitstrSize = 24,

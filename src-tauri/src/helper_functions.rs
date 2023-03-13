@@ -1,9 +1,8 @@
 use rand::Rng;
 
-use super::{
-    computation_sa_bits::CoolingSchedule,
-    enumerators::{FitnessFunction, MutateFunction},
-};
+use crate::sa::computation_sa_bits::CoolingSchedule;
+
+use super::enumerators::{FitnessFunction, MutateFunction};
 pub struct HelperFunctions {}
 
 impl HelperFunctions {

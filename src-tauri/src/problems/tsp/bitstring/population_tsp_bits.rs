@@ -1,9 +1,11 @@
-use super::{
+use rand::seq::SliceRandom;
+
+use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     traits::{Population, TSPSolution},
-    tsp_solution_bits::TSPSolutionBits,
 };
-use rand::seq::SliceRandom;
+
+use super::tsp_solution_bits::TSPSolutionBits;
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct PopulationTSPBits {

@@ -3,17 +3,25 @@
     windows_subsystem = "windows"
 )]
 
-pub mod new;
+pub mod aco;
+pub mod ea;
+pub mod enumerators;
+pub mod helper_functions;
+pub mod problems;
+pub mod sa;
+pub mod traits;
 pub mod tsp_parser;
 
 use bit_vec::BitVec;
-use new::computation_ea_bits::ComputationEABits;
-use new::computation_ea_bits::EABitData;
-use new::computation_ea_perm::EAPermData;
-use new::computation_sa_bits::ComputationSABits;
-use new::traits::Computation;
+use ea::{
+    computation_ea_bits::{ComputationEABits, EABitData},
+    computation_ea_perm::{self, EAPermData},
+    end_conditions_ea,
+};
+use sa::computation_sa_bits::ComputationSABits;
 use std::sync::{Arc, Mutex};
 use tauri::State;
+use traits::*;
 use ts_rs::TS;
 
 struct EABitState(Arc<Mutex<EABitData>>);
@@ -88,7 +96,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
             if setup.change_limit != 0 {
                 bit_vec.set(3, true);
             }
-            let end_conditions = new::end_conditions_ea::EndConditions::new(
+            let end_conditions = end_conditions_ea::EndConditions::new(
                 bit_vec,
                 setup.gen_count,
                 setup.time_limit,
@@ -96,7 +104,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 setup.change_limit,
                 true,
             );
-            let mut ea = new::computation_ea_perm::ComputationEAPerm::new(
+            let mut ea = computation_ea_perm::ComputationEAPerm::new(
                 setup.mu,
                 setup.lambda,
                 setup.mutate_method,

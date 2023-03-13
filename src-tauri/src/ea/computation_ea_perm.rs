@@ -1,15 +1,17 @@
 use std::sync::{Arc, Mutex};
+use ts_rs::TS;
 
-use super::{
-    end_conditions_ea::EndConditions,
+use super::end_conditions_ea::EndConditions;
+use crate::traits::{Population, TSPSolution};
+use crate::{
     enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::HelperFunctions,
-    population_tsp_perm::PopulationTSPPerm,
-    traits::*,
-    tsp_solution_perm::TSPSolutionPerm,
+    problems::tsp::permutation::{
+        population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm,
+    },
+    traits::Computation,
+    tsp_parser::Node,
 };
-use crate::tsp_parser::Node;
-use ts_rs::TS;
 
 #[derive(Clone, serde::Serialize, TS)]
 #[serde(rename_all = "camelCase")]

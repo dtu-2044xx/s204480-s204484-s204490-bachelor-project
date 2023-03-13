@@ -1,7 +1,9 @@
-use super::enumerators::MutateFunction;
-use super::helper_functions::HelperFunctions;
-use super::traits::TSPSolution;
-use crate::tsp_parser::{tsp_parser, Node, TSPInstance};
+use crate::{
+    enumerators::MutateFunction,
+    helper_functions::HelperFunctions,
+    traits::TSPSolution,
+    tsp_parser::{tsp_parser, Node, TSPInstance},
+};
 use rand::Rng;
 
 #[derive(Clone, Debug)]

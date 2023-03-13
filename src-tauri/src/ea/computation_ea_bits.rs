@@ -3,13 +3,12 @@ use std::sync::{Arc, Mutex};
 use bit_vec::BitVec;
 use ts_rs::TS;
 
-use super::{
-    enumerators::{EATypes, FitnessFunction, MutateFunction},
-    helper_functions::HelperFunctions,
-    population_tsp_bits::PopulationTSPBits,
-    traits::*,
-    tsp_solution_bits::TSPSolutionBits,
-};
+use crate::enumerators::{EATypes, FitnessFunction, MutateFunction};
+use crate::helper_functions::HelperFunctions;
+use crate::problems::tsp::bitstring::population_tsp_bits::PopulationTSPBits;
+use crate::problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits;
+use crate::traits::Computation;
+use crate::traits::{Population, TSPSolution};
 
 /// Data payload sent from backend to frontend
 #[derive(Debug, Clone, serde::Serialize, TS)]

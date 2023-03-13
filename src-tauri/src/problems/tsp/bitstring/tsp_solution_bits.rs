@@ -1,7 +1,7 @@
 use bit_vec::BitVec;
 use rand::Rng;
 
-use super::{
+use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     traits::TSPSolution,
 };

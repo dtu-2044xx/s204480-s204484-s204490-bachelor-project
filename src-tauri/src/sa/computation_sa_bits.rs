@@ -2,12 +2,13 @@ use bit_vec::BitVec;
 use rand::Rng;
 use std::sync::{Arc, Mutex};
 
-use super::{
-    computation_ea_bits::EABitData,
+use crate::traits::TSPSolution;
+use crate::{
+    ea::computation_ea_bits::EABitData,
     enumerators::{FitnessFunction, MutateFunction},
     helper_functions::HelperFunctions,
-    traits::*,
-    tsp_solution_bits::TSPSolutionBits,
+    problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
+    traits::Computation,
 };
 #[derive(Debug, PartialEq, Clone)]
 pub enum CoolingSchedule {

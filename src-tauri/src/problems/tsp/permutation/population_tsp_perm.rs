@@ -1,9 +1,10 @@
-use super::{
+use crate::{
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
     traits::{Population, TSPSolution},
-    tsp_solution_perm::TSPSolutionPerm,
 };
+
+use super::tsp_solution_perm::TSPSolutionPerm;
 
 pub struct PopulationTSPPerm {
     population: Vec<TSPSolutionPerm>,
