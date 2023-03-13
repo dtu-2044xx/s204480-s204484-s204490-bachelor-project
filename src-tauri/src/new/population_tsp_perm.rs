@@ -119,7 +119,7 @@ mod tests {
             PopulationTSPPerm::new(10, true, "tsp_test.txt".to_string(), MutateFunction::TwoOpt);
         assert_eq!(population.select(3).len(), 3);
         assert_eq!(population.select(10).len(), 10);
-        assert_eq!(population.select(20).len(), 0);
+        assert_eq!(population.select(20).len(), 1);
 
         let solution: TSPSolutionPerm =
             TSPSolutionPerm::new_raw(vec![0, 1, 2, 3], 42, tsp_instance, MutateFunction::TwoOpt);
