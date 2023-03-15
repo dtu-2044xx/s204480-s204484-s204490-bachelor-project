@@ -41,8 +41,7 @@ class SetupPermutationEA {
 	}
 
 	async open() {
-		const btn = await $("#EAPermSetup");
-		await btn.click();
+		await $("#EAPermSetup").click();
 	}
 }
 
@@ -61,13 +60,10 @@ describe("EA permutation setup page", () => {
 	});
 
 	it("Should be able to start the computation with default values", async () => {
-		let validityText = await page.validity.getText();
-		expect(validityText).to.have.string("");
-		let canStart = await page.startBtn.isClickable();
-		expect(canStart).to.be.true;
+		expect(await page.validity.getText()).to.have.string("");
+		expect(await page.startBtn.isClickable()).to.be.true;
 		page.startBtn.click();
-		const backBtn = await $("#backBtn");
-		backBtn.click();
+		await $("#backBtn").click();
 	});
 	it("Should not accept negative numbers as input", async () => {
 		await page.genCount.setValue(-1);
@@ -97,62 +93,52 @@ describe("EA permutation setup page", () => {
 			await page.timeLimit.setValue(0);
 			await page.changeLimit.setValue(0);
 			await page.fitnessLimit.setValue(1);
-			const validityText = await page.validity.getText();
-			expect(validityText).to.have.string(
+			expect(await page.validity.getText()).to.have.string(
 				"Desired fitness cannot be the only end condition as it might not be possible to reach."
 			);
-			const canStart = await page.startBtn.isClickable();
-			expect(canStart).to.be.false;
+			expect(await page.startBtn.isClickable()).to.be.false;
 		});
 		it("No end condition chosen", async () => {
 			await page.fitnessLimit.setValue(0);
-			const validityText = await page.validity.getText();
-			expect(validityText).to.have.string("An end condition has to be chosen.");
-			const canStart = await page.startBtn.isClickable();
-			expect(canStart).to.be.false;
+			expect(await page.validity.getText()).to.have.string(
+				"An end condition has to be chosen."
+			);
+			expect(await page.startBtn.isClickable()).to.be.false;
 		});
 		it("A population of less than 2 if cross-over is to be used", async () => {
 			await page.genCount.setValue(1);
 			await page.mu.setValue(1);
 			await changeSelect(page.crossoverMethod, "Order crossover");
-			const validityText = await page.validity.getText();
-			expect(validityText).to.have.string(
+			expect(await page.validity.getText()).to.have.string(
 				"To use crossover, a population size of at least 2 is required."
 			);
-			const canStart = await page.startBtn.isClickable();
-			expect(canStart).to.be.false;
+			expect(await page.startBtn.isClickable()).to.be.false;
 		});
 		it("Position based cross-over chosen", async () => {
 			await page.mu.setValue(2);
 			await changeSelect(page.crossoverMethod, "Position based crossover");
-			const validityText = await page.validity.getText();
-			expect(validityText).to.have.string(
+			expect(await page.validity.getText()).to.have.string(
 				"Position based crossover has not been implemented yet, so please choose another crossover method."
 			);
-			const canStart = await page.startBtn.isClickable();
-			expect(canStart).to.be.false;
+			expect(await page.startBtn.isClickable()).to.be.false;
 		});
 		it("(mu,lambda) chosen", async () => {
 			await page.crossoverMethod.setValue("");
 			await browser.keys([Key.Tab, Key.ArrowRight]);
-			const validityText = await page.validity.getText();
-			expect(validityText).to.have.string(
+			expect(await page.validity.getText()).to.have.string(
 				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
 			);
-			const canStart = await page.startBtn.isClickable();
-			expect(canStart).to.be.false;
+			expect(await page.startBtn.isClickable()).to.be.false;
 		});
 		it("Mutate and cross-over method both set to None", async () => {
 			await page.crossoverMethod.setValue("");
 			await browser.keys([Key.Tab, Key.ArrowLeft]);
 			await changeSelect(page.crossoverMethod, "None (clone an individual)");
 			await changeSelect(page.mutateMethod, "None");
-			const validityText = await page.validity.getText();
-			expect(validityText).to.have.string(
+			expect(await page.validity.getText()).to.have.string(
 				"Method for mutation and crossover cannot both be none."
 			);
-			const canStart = await page.startBtn.isClickable();
-			expect(canStart).to.be.false;
+			expect(await page.startBtn.isClickable()).to.be.false;
 		});
 	});
 });
