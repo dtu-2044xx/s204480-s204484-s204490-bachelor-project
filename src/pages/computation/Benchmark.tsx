@@ -1,10 +1,10 @@
 import {Grid, MantineProvider} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import BenchmarkGraph from "../components/BenchmarkGraph";
-import FitnessPlot from "../components/FitnessPlot";
-import {strToBits} from "../functions";
-import type {data_point} from "../interfaces";
+import BenchmarkGraph from "../../components/BenchmarkGraph";
+import FitnessPlot from "../../components/FitnessPlot";
+import type {data_point} from "../../interfaces";
+import {strToBits} from "../../functions";
 
 interface EABitData {
 	bitstrSize: number;
@@ -15,7 +15,7 @@ interface EABitData {
 	solutions: number[][];
 }
 
-export default function BenchmarkCompute(): JSX.Element {
+export default function ComputationBenchmark(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false),
 		[bitstrSize, setBitstrSize] = useState<number>(0),
 		[solutions, setSolutions] = useState<number[][]>([[]]),

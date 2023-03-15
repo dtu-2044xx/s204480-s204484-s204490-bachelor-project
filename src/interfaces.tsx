@@ -35,6 +35,18 @@ export interface EASetupObj {
 	change_limit: number;
 }
 
+/* Inteface for the data the backend needs to start an SA computation */
+export interface SASetupObj {
+	/* Path to TSP file */
+	file_path: string | undefined;
+	/* Start Temperature */
+	start_temperature: number;
+	/* Cooling Schedule */
+	cooling_schedule: string | null | undefined;
+	/* Mutate Method */
+	mutation_method: string | null | undefined;
+}
+
 /* Data structure of the EA data sent from the backend to frontend. */
 export interface EAData {
 	best_fitness: number;
