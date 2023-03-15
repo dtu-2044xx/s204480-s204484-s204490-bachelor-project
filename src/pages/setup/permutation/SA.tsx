@@ -99,7 +99,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				gradient={{from: "indigo", to: "purple"}}
 				onClick={() => {
 					startSA();
-					navigate("/TSPComutation");
+					navigate("/ComutationTSP");
 				}}
 			>
 				Start Computation

@@ -99,7 +99,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				gradient={{from: "indigo", to: "purple"}}
 				onClick={() => {
 					startEA();
-					navigate("/BenchmarkCompute");
+					navigate("/ComputationBenchmark");
 				}}
 			/>
 		</Stack>

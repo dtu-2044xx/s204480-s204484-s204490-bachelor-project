@@ -29,7 +29,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 				<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
 				<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
 				<Route path="/ComputationTSP" element={<ComputationTSP />} />
-				<Route path="/ComputeBenchmark" element={<ComputationBenchmark />} />
+				<Route path="/ComputationBenchmark" element={<ComputationBenchmark />} />
 			</Routes>
 		</MemoryRouter>
 	</React.StrictMode>

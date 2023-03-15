@@ -296,7 +296,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				gradient={{from: "indigo", to: "purple"}}
 				onClick={() => {
 					startEA();
-					navigate("/TSPComputation");
+					navigate("/ComputationTSP");
 				}}
 				disabled={!validInput}
 			>
