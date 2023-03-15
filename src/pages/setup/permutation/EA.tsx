@@ -62,6 +62,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		/* Used to change the page to render */
 		navigate = useNavigate(),
 		[filePath, setFilePath] = useState<string>(defaultFilePath),
+		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		[problem, setProblem] = useState<string>(),
 		{classes} = useStyles(),
 		/* Object for containing all of the user's parameters */

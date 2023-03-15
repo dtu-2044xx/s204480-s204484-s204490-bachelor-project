@@ -5,10 +5,8 @@ import {
 	Navbar,
 	Header,
 	Text,
-	MediaQuery,
 	Burger,
 	MantineProvider,
-	NumberInput,
 	Stack
 } from "@mantine/core";
 import SetupPermutationSA from "./setup/permutation/SA";
@@ -20,8 +18,7 @@ import SetupBencmarkACO from "./setup/bencmark/ACO";
 
 export default function Home(): JSX.Element {
 	const [opened, setOpened] = useState(true),
-		[page, setPage] = useState<JSX.Element>(<SetupPermutationSA />),
-		[test, setTest] = useState<number>(180);
+		[page, setPage] = useState<JSX.Element>(<SetupPermutationSA />);
 
 	return (
 		<MantineProvider withCSSVariables withGlobalStyles withNormalizeCSS>

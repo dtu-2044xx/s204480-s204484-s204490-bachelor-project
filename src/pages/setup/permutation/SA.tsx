@@ -19,6 +19,7 @@ export default function SetupPermutationSA(): JSX.Element {
 		[startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature),
 		[coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule),
 		[mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod),
+		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		[problem, setProblem] = useState<string>(),
 		//
 		// Object with user's parameters
