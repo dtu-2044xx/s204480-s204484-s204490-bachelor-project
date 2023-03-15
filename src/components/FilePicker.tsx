@@ -10,9 +10,13 @@ interface filePickerProps {
 	defaultFilePath: string;
 }
 
-export default function FilePicker({buttonText, setFilePath, setProblem, defaultFilePath}: filePickerProps): JSX.Element {
-	const
-		// Set values
+export default function FilePicker({
+	buttonText,
+	setFilePath,
+	setProblem,
+	defaultFilePath
+}: filePickerProps): JSX.Element {
+	const // Set values
 		[text, setText] = useState<string>(buttonText),
 		[AlertObj, setAlertObj] = useState<JSX.Element>(<></>),
 		// File picker
@@ -24,8 +28,8 @@ export default function FilePicker({buttonText, setFilePath, setProblem, default
 				});
 				console.log(selectedPath);
 				if (selectedPath === null) return;
-				const path = selectedPath as string;
-				const fileName = path.replace(/^.*[\\/]/, "");
+				const path = selectedPath as string,
+					fileName = path.replace(/^.*[\\/]/, "");
 				setFilePath(path);
 				setText(determineProblem(fileName, false));
 			} catch (err) {
@@ -45,7 +49,6 @@ export default function FilePicker({buttonText, setFilePath, setProblem, default
 				setProblem("nsk");
 				return fileName + " (Napsack Problem)";
 			default:
-
 				if (defaultFile) {
 					return "ERROR";
 				}

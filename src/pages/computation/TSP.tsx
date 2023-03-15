@@ -97,6 +97,7 @@ export default function ComputationTSP(): JSX.Element {
 					<Text>Best-so-far fitness: {bestFitness}</Text>
 					<Text>Current generation: {generation}</Text>
 					<Button
+						id="backBtn"
 						variant="gradient"
 						gradient={{from: "indigo", to: "purple"}}
 						onClick={() => {

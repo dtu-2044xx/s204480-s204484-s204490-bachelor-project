@@ -1,5 +1,16 @@
 import {useState} from "react";
-import {AppShell, NavLink, Navbar, Header, Text, MediaQuery, Burger, MantineProvider, NumberInput, Stack} from "@mantine/core";
+import {
+	AppShell,
+	NavLink,
+	Navbar,
+	Header,
+	Text,
+	MediaQuery,
+	Burger,
+	MantineProvider,
+	NumberInput,
+	Stack
+} from "@mantine/core";
 import SetupPermutationSA from "./setup/permutation/SA";
 import SetupPermutationEA from "./setup/permutation/EA";
 import SetupPermutationACO from "./setup/permutation/ACO";
@@ -8,8 +19,7 @@ import SetupBenchmarkSA from "./setup/bencmark/SA";
 import SetupBencmarkACO from "./setup/bencmark/ACO";
 
 export default function Home(): JSX.Element {
-	const 
-		[opened, setOpened] = useState(true),
+	const [opened, setOpened] = useState(true),
 		[page, setPage] = useState<JSX.Element>(<SetupPermutationSA />),
 		[test, setTest] = useState<number>(180);
 
@@ -17,12 +27,12 @@ export default function Home(): JSX.Element {
 		<MantineProvider withCSSVariables withGlobalStyles withNormalizeCSS>
 			<Stack style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}>
 				<AppShell
-					//hidden
+					// hidden
 					navbar={
 						<Navbar
 							style={{paddingLeft: 0, paddingRight: 0}}
 							p="md"
-							//hidden
+							// hidden
 							hidden={!opened}
 							width={{base: 180}}
 						>
@@ -33,6 +43,7 @@ export default function Home(): JSX.Element {
 								style={{borderRadius: 0}}
 							>
 								<NavLink
+									id="EAPermSetup"
 									label="EA Permutation"
 									style={{borderRadius: 0}}
 									onClick={() => {

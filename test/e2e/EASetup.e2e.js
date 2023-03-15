@@ -11,7 +11,6 @@ async function changeSelect(selectElem, value) {
 
 describe("EA Setup page", () => {
 	let title;
-	let fileBtn;
 	let genCount;
 	let timeLimit;
 	let fitnessLimit;
@@ -25,8 +24,9 @@ describe("EA Setup page", () => {
 	let validity;
 
 	beforeEach(async () => {
+		let t = await $("#EAPermSetup");
+		await t.click();
 		title = await $("#title");
-		fileBtn = await $("#fileBtn");
 		genCount = await $("#genCount");
 		timeLimit = await $("#timeLimit");
 		fitnessLimit = await $("#fitnessLimit");
@@ -44,7 +44,7 @@ describe("EA Setup page", () => {
 		let canStart = await startBtn.isClickable();
 		expect(canStart).to.be.true;
 		startBtn.click();
-		const backBtn = await $("button=Back to setup");
+		const backBtn = await $("#backBtn");
 		backBtn.click();
 	});
 
