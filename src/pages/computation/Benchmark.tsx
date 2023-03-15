@@ -5,15 +5,7 @@ import BenchmarkGraph from "../../components/BenchmarkGraph";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
-
-interface EABitData {
-	bitstrSize: number;
-	done: boolean;
-	fitnesses: number[];
-	optimalFit: number;
-	optimalSol: number[];
-	solutions: number[][];
-}
+import type {EABitData} from "../../RustTypes";
 
 export default function ComputationBenchmark(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false),

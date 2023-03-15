@@ -22,7 +22,11 @@
 		"lint:fix": "eslint --fix .",
 		"prepare": "husky install",
 		"test:e2e": "wdio run wdio.conf.js",
-		"test:specs": "jest"
+		"test:specs": "jest",
+		"genTypes": "run-script-os",
+		"genTypes:windows": ".\\genTypes.bat",
+		"genTypes:macos": "./genTypes.sh",
+		"genTypes:default": "echo 'No type generating script is supported on this platform.'"
 	},
 	"dependencies": {
 		"@emotion/react": "^11.10.5",
@@ -62,6 +66,7 @@
 		"prettier": "^2.8.4",
 		"react-p5": "^1.3.33",
 		"ts-jest": "^29.0.5",
+		"run-script-os": "^1.1.6",
 		"typescript": "^4.9.5",
 		"vite": "^4.0.0"
 	}

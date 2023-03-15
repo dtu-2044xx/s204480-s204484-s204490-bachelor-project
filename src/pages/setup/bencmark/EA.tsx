@@ -2,7 +2,7 @@ import {Title, Stack, NumberInput, Select, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
-import type {EABenchSetup} from "../../../interfaces";
+import type {EABenchSetup} from "../../../RustTypes";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const [setupObj, setSetupObj] = useState<EABenchSetup>({
@@ -101,7 +101,9 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					startEA();
 					navigate("/ComputationBenchmark");
 				}}
-			/>
+			>
+				Start computation
+			</Button>
 		</Stack>
 	);
 }

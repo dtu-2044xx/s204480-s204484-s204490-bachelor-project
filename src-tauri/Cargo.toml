@@ -19,6 +19,7 @@ tauri = { version = "1.2", features = ["api-all"] }
 rand = "0.8.5"
 bit-vec = "0.6.3"
 regex = "1.5.4"
+ts-rs = "6.2.1"
 
 [features]
 # by default Tauri runs in production mode
