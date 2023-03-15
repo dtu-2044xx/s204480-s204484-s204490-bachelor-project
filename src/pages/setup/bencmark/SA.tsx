@@ -37,8 +37,11 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
 			<Stack>
-				<Title order={1}>Benchmark Setup</Title>
+				<Title id="title" order={1}>
+					SA Benchmark Setup
+				</Title>
 				<NumberInput
+					id="temp"
 					label="Start Temperature"
 					placeholder={`Default is ${defaultStartTemperature}.`}
 					min={1}
@@ -49,6 +52,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					hideControls
 				/>
 				<Select
+					id="cooling"
 					label="Cooling Schedule"
 					placeholder={`Method used for decreasing the temperature. Default is ${defaultCoolingSchedule}.`}
 					data={[
@@ -68,6 +72,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					nothingFound="That method was not found"
 				/>
 				<NumberInput
+					id="bitStrSize"
 					label="Bitstring size"
 					placeholder="The amount of bits solutions consist of"
 					min={1}
@@ -78,6 +83,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					hideControls
 				/>
 				<Select
+					id="fitnessFunc"
 					label="Fitness function"
 					placeholder="Function used to determine the fitness of solutions"
 					data={[
@@ -97,6 +103,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					nothingFound="That method was not found"
 				/>
 				<Select
+					id="mutateMethod"
 					label="Mutation method"
 					placeholder={`Method used for mutating offspring. Default is ${defaultMutationFunction}.`}
 					data={[
@@ -112,6 +119,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					nothingFound="That method was not found"
 				/>
 				<NumberInput
+					id="mutateProb"
 					label="Mutation Probability"
 					placeholder="Probability of flipping each bit. Default is 1 / bitstring-size. 0 sets it to default."
 					min={0}
@@ -122,6 +130,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					hideControls
 				/>
 				<Button
+					id="startBtn"
 					variant="gradient"
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
