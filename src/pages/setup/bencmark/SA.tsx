@@ -2,9 +2,9 @@ import {MantineProvider, Title, Stack, NumberInput, Select, Button} from "@manti
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
-import type {SABenchSetup} from "../RustTypes";
+import type {SABenchSetup} from "../../../RustTypes";
 
-export default function SABenchmarkSetup(): JSX.Element {
+export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultStartTemperature = 2000,
 		defaultCoolingSchedule = "linear",
 		defaultBitstrSize = 24,
@@ -126,7 +126,7 @@ export default function SABenchmarkSetup(): JSX.Element {
 					gradient={{from: "indigo", to: "purple"}}
 					onClick={() => {
 						startSA();
-						navigate("/BenchmarkCompute");
+						navigate("/ComputationBenchmark");
 					}}
 				>
 					Start Computation

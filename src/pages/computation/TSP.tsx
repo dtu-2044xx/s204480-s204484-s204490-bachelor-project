@@ -1,13 +1,13 @@
 import {MantineProvider, Grid, Text, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
-import FitnessPlot from "../components/FitnessPlot";
-import SolutionGraph from "../components/SolutionGraph";
+import FitnessPlot from "../../components/FitnessPlot";
+import SolutionGraph from "../../components/SolutionGraph";
 import {useNavigate} from "react-router";
-import type {data_point} from "../interfaces";
-import type {Node, EAPermData} from "../RustTypes";
+import type {data_point} from "../../interfaces";
+import type {Node, EAPermData} from "../../RustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 
-export default function TSPCompute(): JSX.Element {
+export default function ComputationTSP(): JSX.Element {
 	/* The best-so-far fitness value */
 	const [bestFitness, setBestFitness] = useState<number>(0),
 		/* The current generation number */
@@ -72,6 +72,7 @@ export default function TSPCompute(): JSX.Element {
 					<Text>Best-so-far fitness: {bestFitness}</Text>
 					<Text>Current generation: {generation}</Text>
 					<Button
+						id="backBtn"
 						variant="gradient"
 						gradient={{from: "indigo", to: "purple"}}
 						onClick={() => {
