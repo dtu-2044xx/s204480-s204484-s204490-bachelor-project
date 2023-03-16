@@ -30,13 +30,6 @@ class SetupBenchmarkEA {
 	}
 }
 
-async function changeSelect(selectElem, value) {
-	await selectElem.setValue("");
-	await browser.keys([Key.Ctrl, "a", Key.Backspace]);
-	await selectElem.setValue(value);
-	await browser.keys([Key.ArrowDown, Key.Enter]);
-}
-
 describe("EA benchmark setup page", () => {
 	const page = new SetupBenchmarkEA();
 

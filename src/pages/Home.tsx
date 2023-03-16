@@ -77,6 +77,7 @@ export default function Home(): JSX.Element {
 									}}
 								/>
 								<NavLink
+									id="SetupBenchmarkSA"
 									label="SA Benchmark"
 									style={{borderRadius: 0}}
 									onClick={() => {
