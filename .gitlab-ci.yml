@@ -4,6 +4,8 @@ stages:
   - "Build"
 
 Eslint:
+  only:
+    - main
   stage: "Format and lint"
   image: node:lts-alpine3.17
   cache:
@@ -14,6 +16,8 @@ Eslint:
     - npm run lint
 
 Cargo:
+  only:
+    - main
   stage: "Format and lint"
   image: rust:latest
   cache:
@@ -31,6 +35,8 @@ Cargo:
     - cargo check
 
 Backend:
+  only:
+    - main
   stage: "Test"
   image: rust:latest
   script:
@@ -40,6 +46,8 @@ Backend:
     - cargo test
 
 Frontend:
+  only:
+    - main
   stage: "Test"
   image: node:lts-alpine3.17
   script:
@@ -56,4 +64,7 @@ E2E:
     - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
     - npm install
     - cargo install tauri-driver
+    - pwd
+    - ls
+    - ls /root/.cargo/bin/
     - xvfb-run npm run test:e2e
