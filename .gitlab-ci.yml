@@ -55,6 +55,7 @@ Frontend:
 
 E2E:
   stage: "Test"
+  needs: ["Backend", "Frontend"]
   image: rust
   cache:
     paths:
