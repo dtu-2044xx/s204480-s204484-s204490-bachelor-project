@@ -6,6 +6,9 @@ stages:
 Eslint:
   stage: "Format and lint"
   image: node:lts-alpine3.17
+  cache:
+    paths:
+      - node_modules
   script:
     - npm install
     - npm run lint
@@ -13,9 +16,15 @@ Eslint:
 Cargo:
   stage: "Format and lint"
   image: rust:latest
-  script:
+  cache:
+    paths:
+      - ./src-tauri/target
+      - .apt
+  before_script:
+    - mkdir .apt && mkdir /var/cache/apt/archives && mount --bind .apt /var/cache/apt/archives/
     - apt-get update
     - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
+  script:
     - rustup component add rustfmt
     - cd ./src-tauri/
     - cargo fmt --check

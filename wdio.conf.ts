@@ -48,11 +48,12 @@ export const config = {
 	onPrepare: () => {
 		// ensure the frontend has been built
 		console.log("Building frontend");
-		const frontendBuildResult = spawnSync("npm.cmd", ["run", "build"], {
-			cwd: projectRoot,
-			stdio: "pipe",
-			encoding: "utf-8"
-		});
+		const npmCMD = onWindows ? "npm.cmd" : "npm",
+			frontendBuildResult = spawnSync(npmCMD, ["run", "build"], {
+				cwd: projectRoot,
+				stdio: "pipe",
+				encoding: "utf-8"
+			});
 		console.log(frontendBuildResult.stderr);
 		console.log("Front end built");
 
