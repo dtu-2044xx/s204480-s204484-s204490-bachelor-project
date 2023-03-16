@@ -59,7 +59,7 @@ async function changeSelect(
 	selectElem: ChainablePromiseElement<WebdriverIO.Element>,
 	value: string
 ): Promise<void> {
-	await selectElem.setValue("");
+	await selectElem.setValue("a");
 	await browser.keys([Key.Ctrl, "a", Key.Backspace]);
 	await selectElem.setValue(value);
 	await browser.keys([Key.ArrowDown, Key.Enter]);

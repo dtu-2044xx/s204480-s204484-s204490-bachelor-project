@@ -58,7 +58,6 @@ E2E:
   stage: "Test"
   image: rust
   script:
-    - echo "Registry-'$CI_REGISTRY' image-'$CI_REGISTRY_IMAGE' slug-'$CI_COMMIT_REF_SLUG' user-'$CI_REGISTRY_USER' pw-'$CI_REGISTRY_PASSWORD' tag-'$IMAGE_TAG'"
     - apt-get update
     - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb
     - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
