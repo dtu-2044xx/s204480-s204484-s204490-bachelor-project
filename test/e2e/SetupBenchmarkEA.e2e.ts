@@ -1,4 +1,3 @@
-import {expect} from "chai";
 import {beforeEach} from "mocha";
 import {Key} from "webdriverio";
 
@@ -38,7 +37,7 @@ describe("EA benchmark setup page", () => {
 	});
 
 	it("Should be able to start the computation with default values", async () => {
-		expect(await page.startBtn.isClickable()).to.be.true;
+		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		await $("#backBtn").click();
 	});
@@ -47,15 +46,15 @@ describe("EA benchmark setup page", () => {
 		await page.lambda.setValue(0);
 		await page.bitStrSize.setValue(0);
 		await browser.keys([Key.Tab]);
-		expect(await page.mu.getValue()).to.be.equal("1");
-		expect(await page.lambda.getValue()).to.be.equal("1");
-		expect(await page.bitStrSize.getValue()).to.be.equal("1");
+		await expect(page.mu).toHaveValue("1");
+		await expect(page.lambda).toHaveValue("1");
+		await expect(page.bitStrSize).toHaveValue("1");
 		await page.mu.setValue(-1);
 		await page.lambda.setValue(-1);
 		await page.bitStrSize.setValue(-1);
 		await browser.keys([Key.Tab]);
-		expect(await page.mu.getValue()).to.be.equal("1");
-		expect(await page.lambda.getValue()).to.be.equal("1");
-		expect(await page.bitStrSize.getValue()).to.be.equal("1");
+		await expect(page.mu).toHaveValue("1");
+		await expect(page.lambda).toHaveValue("1");
+		await expect(page.bitStrSize).toHaveValue("1");
 	});
 });

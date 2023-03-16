@@ -21,7 +21,6 @@
 		"public/*",
 		"vite-env.d.ts",
 		"vite.config.ts",
-		"wdio.conf.js",
 		"jest.config.cjs",
 		"test/*"
 	],
