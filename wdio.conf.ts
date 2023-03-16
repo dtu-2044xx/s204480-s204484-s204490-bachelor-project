@@ -69,10 +69,12 @@ export const config = {
 	},
 
 	// ensure we are running `tauri-driver` before the session starts so that we can proxy the webdriver requests
-	beforeSession: () =>
-		(tauriDriver = spawn(resolve(homedir(), ".cargo", "bin", "tauri-driver"), [], {
+	beforeSession: () => {
+		const dir = onWindows ? homedir() + "\\.cargo" : "/usr/local/cargo/";
+		tauriDriver = spawn(resolve(dir, "bin", "tauri-driver"), [], {
 			stdio: [null, process.stdout, process.stderr]
-		})),
+		});
+	},
 
 	// clean up the `tauri-driver` process we spawned at the start of the session
 	afterSession: () => tauriDriver.kill()
