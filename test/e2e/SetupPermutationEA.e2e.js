@@ -41,7 +41,7 @@ class SetupPermutationEA {
 	}
 
 	async open() {
-		await $("#EAPermSetup").click();
+		await $("#SetupPermutationEA").click();
 	}
 }
 
@@ -62,7 +62,7 @@ describe("EA permutation setup page", () => {
 	it("Should be able to start the computation with default values", async () => {
 		expect(await page.validity.getText()).to.have.string("");
 		expect(await page.startBtn.isClickable()).to.be.true;
-		page.startBtn.click();
+		await page.startBtn.click();
 		await $("#backBtn").click();
 	});
 	it("Should not accept negative numbers as input", async () => {
