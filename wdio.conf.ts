@@ -36,7 +36,18 @@ export const config = {
 			}
 		}
 	],
-	reporters: ["spec"],
+	reporters: [
+		"spec",
+		[
+			"junit",
+			{
+				outputDir: "./junitReports",
+				outputFileFormat: function (options: {cid: string; capabilities: string}) {
+					return `report-${options.cid}.xml`;
+				}
+			}
+		]
+	],
 	framework: "mocha",
 	mochaOpts: {
 		ui: "bdd",

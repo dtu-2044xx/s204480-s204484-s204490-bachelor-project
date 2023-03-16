@@ -134,7 +134,7 @@ describe("EA permutation setup page", () => {
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("(mu,lambda) chosen", async () => {
-			await page.crossoverMethod.setValue("");
+			await page.crossoverMethod.setValue("a");
 			await browser.keys([Key.Tab, Key.ArrowRight]);
 			await expect(page.validity).toHaveText(
 				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
@@ -142,7 +142,7 @@ describe("EA permutation setup page", () => {
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("Mutate and cross-over method both set to None", async () => {
-			await page.crossoverMethod.setValue("");
+			await page.crossoverMethod.setValue("a");
 			await browser.keys([Key.Tab, Key.ArrowLeft]);
 			await changeSelect(page.crossoverMethod, "None (clone an individual)");
 			await changeSelect(page.mutateMethod, "None");
