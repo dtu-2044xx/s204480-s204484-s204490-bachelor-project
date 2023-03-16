@@ -4,8 +4,6 @@ stages:
   - "Build"
 
 Eslint:
-  only:
-    - main
   stage: "Format and lint"
   image: node:lts-alpine3.17
   cache:
@@ -16,8 +14,6 @@ Eslint:
     - npm run lint
 
 Cargo:
-  only:
-    - main
   stage: "Format and lint"
   image: rust:latest
   cache:
@@ -35,10 +31,12 @@ Cargo:
     - cargo check
 
 Backend:
-  only:
-    - main
   stage: "Test"
   image: rust:latest
+  cache:
+    paths:
+      - ./src-tauri/target
+      - .apt
   script:
     - apt-get update
     - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
@@ -46,10 +44,11 @@ Backend:
     - cargo test
 
 Frontend:
-  only:
-    - main
   stage: "Test"
   image: node:lts-alpine3.17
+  cache:
+    paths:
+      - node_modules
   script:
     - npm install
     - npm run test:specs
@@ -57,6 +56,11 @@ Frontend:
 E2E:
   stage: "Test"
   image: rust
+  cache:
+    paths:
+      - ./src-tauri/target
+      - .apt
+      - node_modules
   script:
     - apt-get update
     - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb
