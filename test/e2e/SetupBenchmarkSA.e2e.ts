@@ -1,33 +1,40 @@
 import {beforeEach} from "mocha";
-import {Key} from "webdriverio";
+import {Key, type ChainablePromiseElement} from "webdriverio";
 
 class SetupBenchmarkSA {
-	get title() {
+	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
-	get temp() {
+
+	get temp(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#temp");
 	}
-	get cooling() {
+
+	get cooling(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#cooling");
 	}
-	get bitStrSize() {
+
+	get bitStrSize(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#bitStrSize");
 	}
-	get fitnessFunc() {
+
+	get fitnessFunc(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#fitnessFunc");
 	}
-	get mutateMethod() {
+
+	get mutateMethod(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mutateMethod");
 	}
-	get mutateProb() {
+
+	get mutateProb(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mutateProb");
 	}
-	get startBtn() {
+
+	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
 
-	async open() {
+	async open(): Promise<void> {
 		await $("#SetupBenchmarkSA").click();
 	}
 }
@@ -40,7 +47,6 @@ describe("SA benchmark setup page", () => {
 	});
 
 	it("Should be able to start the computation with default values", async () => {
-		// expect(await page.startBtn.isClickable()).to.be.true;
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		await $("#backBtn").click();
@@ -49,22 +55,17 @@ describe("SA benchmark setup page", () => {
 		await page.temp.setValue(0);
 		await page.bitStrSize.setValue(0);
 		await browser.keys([Key.Tab]);
-		// expect(await page.temp.getValue()).to.be.equal("1");
-		// expect(await page.bitStrSize.getValue()).to.be.equal("1");
 		await expect(page.temp).toHaveValue("1");
 		await expect(page.bitStrSize).toHaveValue("1");
 		await page.temp.setValue(-1);
 		await page.bitStrSize.setValue(-1);
 		await browser.keys([Key.Tab]);
-		// expect(await page.temp.getValue()).to.be.equal("1");
-		// expect(await page.bitStrSize.getValue()).to.be.equal("1");
 		await expect(page.temp).toHaveValue("1");
 		await expect(page.bitStrSize).toHaveValue("1");
 	});
 	it("Should not allow mutation probability to be negative", async () => {
 		await page.mutateProb.setValue(-1);
 		await browser.keys([Key.Tab]);
-		// expect(await page.mutateProb.getValue()).to.be.equal("0");
 		await expect(page.mutateProb).toHaveValue("0");
 	});
 });

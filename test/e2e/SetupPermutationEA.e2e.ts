@@ -1,45 +1,56 @@
 import {beforeEach} from "mocha";
-import {Key, ChainablePromiseElement} from "webdriverio";
+import {Key, type ChainablePromiseElement} from "webdriverio";
 
 class SetupPermutationEA {
-	get title() {
+	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
-	get genCount() {
+
+	get genCount(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#genCount");
 	}
-	get timeLimit() {
+
+	get timeLimit(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#timeLimit");
 	}
-	get fitnessLimit() {
+
+	get fitnessLimit(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#fitnessLimit");
 	}
-	get changeLimit() {
+
+	get changeLimit(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#changeLimit");
 	}
-	get mu() {
+
+	get mu(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mu");
 	}
-	get lambda() {
+
+	get lambda(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#lambda");
 	}
-	get mutateMethod() {
+
+	get mutateMethod(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mutateMethod");
 	}
-	get crossoverMethod() {
+
+	get crossoverMethod(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#crossoverMethod");
 	}
-	get eaType() {
+
+	get eaType(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#eaType");
 	}
-	get startBtn() {
+
+	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
-	get validity() {
+
+	get validity(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#validity");
 	}
 
-	async open() {
+	async open(): Promise<void> {
 		await $("#SetupPermutationEA").click();
 	}
 }
@@ -47,7 +58,7 @@ class SetupPermutationEA {
 async function changeSelect(
 	selectElem: ChainablePromiseElement<WebdriverIO.Element>,
 	value: string
-) {
+): Promise<void> {
 	await selectElem.setValue("");
 	await browser.keys([Key.Ctrl, "a", Key.Backspace]);
 	await selectElem.setValue(value);
@@ -62,8 +73,6 @@ describe("EA permutation setup page", () => {
 	});
 
 	it("Should be able to start the computation with default values", async () => {
-		// expect(await page.validity.getText()).to.have.string("");
-		// expect(await page.startBtn.isClickable()).to.be.true;
 		await expect(page.validity).toHaveText("");
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
@@ -74,9 +83,6 @@ describe("EA permutation setup page", () => {
 		await page.fitnessLimit.setValue(-1);
 		await page.changeLimit.setValue(-1);
 		await browser.keys([Key.Tab]);
-		// expect(await page.genCount.getValue()).to.be.equal("0");
-		// expect(await page.fitnessLimit.getValue()).to.be.equal("0");
-		// expect(await page.changeLimit.getValue()).to.be.equal("0");
 		await expect(page.genCount).toHaveValue("0");
 		await expect(page.fitnessLimit).toHaveValue("0");
 		await expect(page.changeLimit).toHaveValue("0");
@@ -85,15 +91,11 @@ describe("EA permutation setup page", () => {
 		await page.mu.setValue(0);
 		await page.lambda.setValue(0);
 		await browser.keys([Key.Tab]);
-		// expect(await page.mu.getValue()).to.be.equal("1");
-		// expect(await page.lambda.getValue()).to.be.equal("1");
 		await expect(page.mu).toHaveValue("1");
 		await expect(page.lambda).toHaveValue("1");
 		await page.mu.setValue(-1);
 		await page.lambda.setValue(-1);
 		await browser.keys([Key.Tab]);
-		// expect(await page.mu.getValue()).to.be.equal("1");
-		// expect(await page.lambda.getValue()).to.be.equal("1");
 		await expect(page.mu).toHaveValue("1");
 		await expect(page.lambda).toHaveValue("1");
 	});
@@ -104,10 +106,6 @@ describe("EA permutation setup page", () => {
 			await page.timeLimit.setValue(0);
 			await page.changeLimit.setValue(0);
 			await page.fitnessLimit.setValue(1);
-			//expect(await page.validity.getText()).to.have.string(
-			//	"Desired fitness cannot be the only end condition as it might not be possible to reach."
-			//);
-			//expect(await page.startBtn.isClickable()).to.be.false;
 			await expect(page.validity).toHaveText(
 				"Desired fitness cannot be the only end condition as it might not be possible to reach."
 			);
@@ -115,10 +113,6 @@ describe("EA permutation setup page", () => {
 		});
 		it("No end condition chosen", async () => {
 			await page.fitnessLimit.setValue(0);
-			// expect(await page.validity.getText()).to.have.string(
-			// 	"An end condition has to be chosen."
-			// );
-			// expect(await page.startBtn.isClickable()).to.be.false;
 			await expect(page.validity).toHaveText("An end condition has to be chosen.");
 			await expect(page.startBtn).not.toBeClickable();
 		});
@@ -126,10 +120,6 @@ describe("EA permutation setup page", () => {
 			await page.genCount.setValue(1);
 			await page.mu.setValue(1);
 			await changeSelect(page.crossoverMethod, "Order crossover");
-			// expect(await page.validity.getText()).to.have.string(
-			// 	"To use crossover, a population size of at least 2 is required."
-			// );
-			// expect(await page.startBtn.isClickable()).to.be.false;
 			await expect(page.validity).toHaveText(
 				"To use crossover, a population size of at least 2 is required."
 			);
@@ -138,10 +128,6 @@ describe("EA permutation setup page", () => {
 		it("Position based cross-over chosen", async () => {
 			await page.mu.setValue(2);
 			await changeSelect(page.crossoverMethod, "Position based crossover");
-			//expect(await page.validity.getText()).to.have.string(
-			//	"Position based crossover has not been implemented yet, so please choose another crossover method."
-			//);
-			//expect(await page.startBtn.isClickable()).to.be.false;
 			await expect(page.validity).toHaveText(
 				"Position based crossover has not been implemented yet, so please choose another crossover method."
 			);
@@ -150,10 +136,6 @@ describe("EA permutation setup page", () => {
 		it("(mu,lambda) chosen", async () => {
 			await page.crossoverMethod.setValue("");
 			await browser.keys([Key.Tab, Key.ArrowRight]);
-			// expect(await page.validity.getText()).to.have.string(
-			// 	"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
-			// );
-			// expect(await page.startBtn.isClickable()).to.be.false;
 			await expect(page.validity).toHaveText(
 				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
 			);
@@ -164,10 +146,6 @@ describe("EA permutation setup page", () => {
 			await browser.keys([Key.Tab, Key.ArrowLeft]);
 			await changeSelect(page.crossoverMethod, "None (clone an individual)");
 			await changeSelect(page.mutateMethod, "None");
-			// expect(await page.validity.getText()).to.have.string(
-			// 	"Method for mutation and crossover cannot both be none."
-			// );
-			// expect(await page.startBtn.isClickable()).to.be.false;
 			await expect(page.validity).toHaveText(
 				"Method for mutation and crossover cannot both be none."
 			);

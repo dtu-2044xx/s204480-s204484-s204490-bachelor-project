@@ -1,30 +1,36 @@
 import {beforeEach} from "mocha";
-import {Key} from "webdriverio";
+import {Key, type ChainablePromiseElement} from "webdriverio";
 
 class SetupBenchmarkEA {
-	get title() {
+	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
-	get mu() {
+
+	get mu(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mu");
 	}
-	get lambda() {
+
+	get lambda(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#lambda");
 	}
-	get bitStrSize() {
+
+	get bitStrSize(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#bitStrSize");
 	}
-	get mutateMethod() {
+
+	get mutateMethod(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mutateMethod");
 	}
-	get fitnessFunc() {
+
+	get fitnessFunc(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#fitnessFunc");
 	}
-	get startBtn() {
+
+	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
 
-	async open() {
+	async open(): Promise<void> {
 		await $("#SetupBenchmarkEA").click();
 	}
 }
