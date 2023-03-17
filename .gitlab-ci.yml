@@ -40,6 +40,7 @@ Backend:
   script:
     - apt-get update
     - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
+    - mkdir junitReports
     - cd ./src-tauri/
     - cargo install cargo2junit
     - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
