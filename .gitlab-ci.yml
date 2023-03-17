@@ -41,7 +41,15 @@ Backend:
     - apt-get update
     - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
     - cd ./src-tauri/
-    - cargo test
+    - cargo install cargo2junit
+    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ..\junitReports\cargo.xml
+  artifacts:
+    when: always
+    paths:
+      - ./junitReports/*.xml
+    reports:
+      junit:
+        - ./junitReports/cargo.xml
 
 Frontend:
   stage: "Test"
@@ -52,6 +60,13 @@ Frontend:
   script:
     - npm install
     - npm run test:specs
+  artifacts:
+    when: always
+    paths:
+      - ./junitReports/*.xml
+    reports:
+      junit:
+        - ./junitReports/unit.xml
 
 E2E:
   stage: "Test"
