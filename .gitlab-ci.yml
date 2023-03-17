@@ -42,7 +42,7 @@ Backend:
     - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
     - cd ./src-tauri/
     - cargo install cargo2junit
-    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ..\junitReports\cargo.xml
+    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
   artifacts:
     when: always
     paths:
