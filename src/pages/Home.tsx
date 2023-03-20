@@ -1,14 +1,16 @@
 import {useState} from "react";
 import {
+	Text,
 	AppShell,
 	NavLink,
 	Navbar,
 	Header,
-	Text,
 	Burger,
 	MantineProvider,
-	Stack
+	ColorSchemeProvider,
+	type ColorScheme
 } from "@mantine/core";
+import {useHotkeys, useLocalStorage} from "@mantine/hooks";
 import SetupPermutationSA from "./setup/permutation/SA";
 import SetupPermutationEA from "./setup/permutation/EA";
 import SetupPermutationACO from "./setup/permutation/ACO";
@@ -17,18 +19,43 @@ import SetupBenchmarkSA from "./setup/bencmark/SA";
 import SetupBencmarkACO from "./setup/bencmark/ACO";
 
 export default function Home(): JSX.Element {
-	const [opened, setOpened] = useState(true),
-		[page, setPage] = useState<JSX.Element>(<SetupPermutationSA />);
+	const 
+		[opened, setOpened] = useState(true),
+		[page, setPage] = useState<JSX.Element>(<SetupPermutationSA />),
+		// Light and Dark mode
+		[colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
+			key: "mantine-color-scheme",
+			defaultValue: "light",
+			getInitialValueInEffect: true
+		}),
+		toggleColorScheme = (value?: ColorScheme) => {
+			setColorScheme(value ?? (colorScheme === "dark" ? "light" : "dark"));
+		};
+
+	useHotkeys([
+		[
+			"mod+J",
+			() => {
+				toggleColorScheme();
+			}
+		]
+	]);
 
 	return (
-		<MantineProvider withCSSVariables withGlobalStyles withNormalizeCSS>
-			<Stack style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}>
+		<ColorSchemeProvider colorScheme={colorScheme} toggleColorScheme={toggleColorScheme}>
+			<MantineProvider
+				withCSSVariables
+				withGlobalStyles
+				withNormalizeCSS
+				theme={{colorScheme, radius: {md: 0, sm: 0}}}
+			>
 				<AppShell
+					style={{paddingLeft: 30, paddingRight: 30, paddingBottom: 20}}
 					// hidden
 					navbar={
 						<Navbar
 							style={{paddingLeft: 0, paddingRight: 0}}
-							p="md"
+							// p="md"
 							// hidden
 							hidden={!opened}
 							width={{base: 180}}
@@ -93,14 +120,20 @@ export default function Home(): JSX.Element {
 						</Navbar>
 					}
 					header={
-						<Header height={{base: 50}} p="md">
-							<div style={{display: "flex", alignItems: "center", height: "100%"}}>
+						<Header height={{base: 50}} p="xm">
+							<div
+								style={{
+									display: "flex",
+									alignItems: "center",
+									height: "100%"
+								}}
+							>
 								<Burger
 									opened={opened}
 									onClick={() => {
 										setOpened((o) => !o);
 									}}
-									size="sm"
+									size="md"
 									mr="xl"
 								/>
 								<Text>Application header</Text>
@@ -110,7 +143,7 @@ export default function Home(): JSX.Element {
 				>
 					{page}
 				</AppShell>
-			</Stack>
-		</MantineProvider>
+			</MantineProvider>
+		</ColorSchemeProvider>
 	);
 }

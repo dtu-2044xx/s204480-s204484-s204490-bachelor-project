@@ -56,7 +56,7 @@ export default function SetupPermutationSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						hideControls
+						className="test"
 						label="Start Temperature"
 						placeholder={`Default is ${defaultStartTemperature}`}
 						min={0}

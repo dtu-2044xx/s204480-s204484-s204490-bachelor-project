@@ -7,7 +7,6 @@ import {
 	Text,
 	Stack,
 	TextInput,
-	createStyles,
 	Grid
 } from "@mantine/core";
 import {useEffect, useState} from "react";
@@ -15,25 +14,6 @@ import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
-
-const useStyles = createStyles((theme) => ({
-	root: {
-		position: "relative"
-	},
-
-	input: {
-		boxShadow: "none",
-		borderRadius: 0
-	},
-
-	label: {
-		pointerEvents: "none",
-		fontSize: theme.fontSizes.sm,
-		paddingLeft: 4,
-		paddingBottom: 4,
-		zIndex: 1
-	}
-}));
 
 export default function SetupPermutationEA(): JSX.Element {
 	const defaultGenCount = 2_000,
@@ -64,7 +44,6 @@ export default function SetupPermutationEA(): JSX.Element {
 		[filePath, setFilePath] = useState<string>(defaultFilePath),
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		[problem, setProblem] = useState<string>(),
-		{classes} = useStyles(),
 		/* Object for containing all of the user's parameters */
 		setupObj: EAPermSetup = {
 			filePath,
@@ -165,7 +144,6 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						hideControls
 						label="Generation count"
 						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
 						withAsterisk
@@ -174,7 +152,6 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultGenCount;
 							setGenCount(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -190,13 +167,11 @@ export default function SetupPermutationEA(): JSX.Element {
 							else timeLimit = convertTimeLimit(val);
 							setTimeLimit(timeLimit);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						hideControls
 						label="Desired fitness value"
 						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
 						min={0}
@@ -204,13 +179,11 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultFitnessLimit;
 							setFitnessLimit(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						hideControls
 						label="Limit without change"
 						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
 						min={0}
@@ -218,13 +191,11 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultChangeLimit;
 							setChangeLimit(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						hideControls
 						label="Population size ('µ' or 'mu')"
 						placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
 						withAsterisk
@@ -233,13 +204,11 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultMu;
 							setMu(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						hideControls
 						label="Offspring count ('λ' or 'lambda')"
 						placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
 						withAsterisk
@@ -248,7 +217,6 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultLambda;
 							setLambda(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -269,7 +237,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						searchable
 						nothingFound="That method was not found"
 						withAsterisk
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -289,7 +256,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						searchable
 						nothingFound="That method was not found"
 						withAsterisk
-						classNames={classes}
 					/>
 				</Grid.Col>
 			</Grid>

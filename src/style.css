@@ -21,6 +21,7 @@
 	flex-direction: column;
 	justify-content: center;
 	text-align: center;
+
 }
 
 .logo {
@@ -98,3 +99,23 @@ button:hover {
 		
 	}
 }
+
+  
+.mantine-Button-root {
+	border-radius: 0;
+}
+
+.mantine-NumberInput-root {
+	border-radius: 0;	
+	box-shadow: none;
+}
+
+.mantine-Input-rightSection {
+	display: none;
+}
+
+.mantine-Navbar-root {
+	visibility: visible
+}
+
+

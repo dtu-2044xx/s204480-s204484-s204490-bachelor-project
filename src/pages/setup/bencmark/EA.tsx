@@ -29,9 +29,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title order={1}>Benchmark Setup</Title>
+			<Title>EA Benchmark Setup</Title>
 			<NumberInput
-				hideControls
 				label="µ (mu)"
 				placeholder="Population size"
 				withAsterisk
