@@ -3,6 +3,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
 import type {EABenchSetup} from "../../../RustTypes";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const [setupObj, setSetupObj] = useState<EABenchSetup>({
@@ -14,6 +15,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		}),
 		/* Used to change the page to render */
 		navigate = useNavigate();
+
+	appShellPropsSetter({headerText: "EA Benchmark Setup", backTo: "/SetUpBenchmarkEA"});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
@@ -29,7 +32,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title>EA Benchmark Setup</Title>
 			<NumberInput
 				label="µ (mu)"
 				placeholder="Population size"

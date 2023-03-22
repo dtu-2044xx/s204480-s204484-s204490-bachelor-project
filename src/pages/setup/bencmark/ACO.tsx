@@ -1,9 +1,7 @@
-import {Stack, Title} from "@mantine/core";
+import {Stack} from "@mantine/core";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBencmarkACO(): JSX.Element {
-	return (
-		<Stack>
-			<Title>ACO Benchmark Setup</Title>
-		</Stack>
-	);
+	appShellPropsSetter({headerText: "ACO Benchmark Setup", backTo: ""});
+	return <Stack></Stack>;
 }

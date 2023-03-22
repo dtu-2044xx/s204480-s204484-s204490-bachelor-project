@@ -4,6 +4,7 @@ import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SASetupObj} from "../../../interfaces";
 import FilePicker from "../../../components/FilePicker";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationSA(): JSX.Element {
 	const navigate = useNavigate(),
@@ -30,6 +31,11 @@ export default function SetupPermutationSA(): JSX.Element {
 			mutation_method: mutationMethod
 		};
 
+	appShellPropsSetter({
+		headerText: "SA Permutation Setup",
+		backTo: "/SetupPermutationSA"
+	});
+
 	function startSA(): void {
 		invoke("setup_sa", {setup: setupObj})
 			.then(() => {
@@ -46,7 +52,6 @@ export default function SetupPermutationSA(): JSX.Element {
 
 	return (
 		<Stack>
-			<Title>SA Setup</Title>
 			<FilePicker
 				buttonText="hej"
 				setFilePath={setFilePath}

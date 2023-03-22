@@ -1,4 +1,4 @@
-import {Grid, MantineProvider} from "@mantine/core";
+import {Grid} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
@@ -61,20 +61,18 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Grid grow columns={1}>
-				<Grid.Col span={1}>
-					<BenchmarkGraph
-						bitstrSize={bitstrSize}
-						optimalSol={optimalSol}
-						solutions={solutions}
-						done={done}
-					/>
-				</Grid.Col>
-				<Grid.Col span={1}>
-					<FitnessPlot data={fitnesses} />
-				</Grid.Col>
-			</Grid>
-		</MantineProvider>
+		<Grid grow columns={1}>
+			<Grid.Col span={1}>
+				<BenchmarkGraph
+					bitstrSize={bitstrSize}
+					optimalSol={optimalSol}
+					solutions={solutions}
+					done={done}
+				/>
+			</Grid.Col>
+			<Grid.Col span={1}>
+				<FitnessPlot data={fitnesses} />
+			</Grid.Col>
+		</Grid>
 	);
 }

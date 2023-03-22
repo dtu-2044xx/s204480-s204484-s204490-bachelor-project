@@ -2,6 +2,7 @@ import {Title, Stack, NumberInput, Select, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABenchSetup} from "../../../RustTypes";
 
 export default function SetupBenchmarkSA(): JSX.Element {
@@ -22,6 +23,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		/* Used to change the page to render */
 		navigate = useNavigate();
 
+	appShellPropsSetter({headerText: "SA Benchmark Setup", backTo: "/SetupBenchmarkSA"});
+
 	/* When called it starts the EA computation with the user's parameters. */
 	function startSA(): void {
 		invoke("setup_bit_sa", {setup: setupObj})
@@ -36,7 +39,6 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title order={1}>SA Benchmark Setup</Title>
 			<NumberInput
 				label="Start Temperature"
 				placeholder={`Default is ${defaultStartTemperature}.`}

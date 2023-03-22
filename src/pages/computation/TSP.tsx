@@ -1,4 +1,4 @@
-import {MantineProvider, Grid, Text, Button} from "@mantine/core";
+import {Grid, Text, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import SolutionGraph from "../../components/SolutionGraph";
@@ -6,6 +6,7 @@ import {useNavigate} from "react-router";
 import type {data_point} from "../../interfaces";
 import type {Node, EAPermData} from "../../RustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
+import {appShellPropsSetter} from "../../components/AppShellProps";
 
 export default function ComputationTSP(): JSX.Element {
 	/* The best-so-far fitness value */
@@ -27,6 +28,8 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
 
+	appShellPropsSetter({hideNavBar: true});
+
 	/** Retrieves data from the backend */
 	function getEAPerm(): void {
 		if (doneRequesting) {
@@ -41,17 +44,18 @@ export default function ComputationTSP(): JSX.Element {
 					const tmpArr = [];
 					for (let i = 0; i < data.generations.length; i++) {
 						tmpArr.push({
-							genS: data.generations.at(i)?.toString() ?? "0",
-							fitness: data.fitnesses.at(i) ?? 0
+							genS: data.generations[i]?.toString() ?? "0",
+							fitness: data.fitnesses[i] ?? 0
 						});
 					}
 					setData(tmpArr);
-					setGeneration(data.generations.at(-1) ?? 0);
-					setBestFitness(data.fitnesses.at(-1) ?? 0);
+					setGeneration(data.generations[-1] ?? 0);
+					setBestFitness(data.fitnesses[-1] ?? 0);
 					setGenes(data.genes);
 				})
-				.catch(() => {
+				.catch((err) => {
 					console.log("Failed to send EA request to backend.");
+					console.log(err);
 				});
 		}
 	}
@@ -63,28 +67,26 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Grid style={{paddingLeft: 30, paddingRight: 30}} columns={5} grow>
-				<Grid.Col span={4}>
-					<SolutionGraph genes={genes} solution={solution} done={done} />
-				</Grid.Col>
-				<Grid.Col span={1}>
-					<Text>Best-so-far fitness: {bestFitness}</Text>
-					<Text>Current generation: {generation}</Text>
-					<Button
-						id="backBtn"
-						variant="gradient"
-						gradient={{from: "indigo", to: "purple"}}
-						onClick={() => {
-							navigate("/");
-						}}
-					>
-						Back to setup
-					</Button>
-				</Grid.Col>
+		<Grid style={{paddingLeft: 30, paddingRight: 30}} columns={5} grow>
+			<Grid.Col span={4}>
+				<SolutionGraph genes={genes} solution={solution} done={done} />
+			</Grid.Col>
+			<Grid.Col span={1}>
+				<Text>Best-so-far fitness: {bestFitness}</Text>
+				<Text>Current generation: {generation}</Text>
+				<Button
+					id="backBtn"
+					variant="gradient"
+					gradient={{from: "indigo", to: "purple"}}
+					onClick={() => {
+						navigate("/");
+					}}
+				>
+					Back to setup
+				</Button>
+			</Grid.Col>
 
-				<FitnessPlot data={data} />
-			</Grid>
-		</MantineProvider>
+			<FitnessPlot data={data} />
+		</Grid>
 	);
 }

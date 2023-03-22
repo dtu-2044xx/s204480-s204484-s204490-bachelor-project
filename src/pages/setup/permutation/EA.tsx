@@ -14,9 +14,12 @@ import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
+
 
 export default function SetupPermutationEA(): JSX.Element {
-	const defaultGenCount = 2_000,
+	const
+		defaultGenCount = 2_000,
 		defaultMu = 1,
 		defaultLambda = 1,
 		defaultMutateMethod = "2-opt",
@@ -57,6 +60,12 @@ export default function SetupPermutationEA(): JSX.Element {
 			fitnessLimit,
 			changeLimit
 		};
+
+	appShellPropsSetter({
+		headerText: "EA Permutation Setup",
+		footerText: "",
+		backTo: "/SetupPermutationEA"
+	});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startPermEA(): void {
@@ -131,9 +140,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title id="title" order={1}>
-				EA Setup
-			</Title>
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={setFilePath}

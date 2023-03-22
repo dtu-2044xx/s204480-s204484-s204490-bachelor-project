@@ -1,9 +1,7 @@
-import {Stack, Title} from "@mantine/core";
+import {Stack} from "@mantine/core";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationACO(): JSX.Element {
-	return (
-		<Stack>
-			<Title>ACO Setup</Title>
-		</Stack>
-	);
+	appShellPropsSetter({headerText: "ACO Permutation Setup", footerText: "", backTo: ""});
+	return <Stack></Stack>;
 }
