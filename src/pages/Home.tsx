@@ -40,7 +40,7 @@ export default function Home(): JSX.Element {
 								style={{borderRadius: 0}}
 							>
 								<NavLink
-									id="EAPermSetup"
+									id="SetupPermutationEA"
 									label="EA Permutation"
 									style={{borderRadius: 0}}
 									onClick={() => {
@@ -69,6 +69,7 @@ export default function Home(): JSX.Element {
 								style={{borderRadius: 0}}
 							>
 								<NavLink
+									id="SetupBenchmarkEA"
 									label="EA Benchmark"
 									style={{borderRadius: 0}}
 									onClick={() => {
@@ -76,6 +77,7 @@ export default function Home(): JSX.Element {
 									}}
 								/>
 								<NavLink
+									id="SetupBenchmarkSA"
 									label="SA Benchmark"
 									style={{borderRadius: 0}}
 									onClick={() => {

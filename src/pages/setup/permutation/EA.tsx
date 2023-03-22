@@ -153,7 +153,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	return (
 		<Stack>
 			<Title id="title" order={1}>
-				EA Setup
+				EA Permutation Setup
 			</Title>
 			<FilePicker
 				buttonText="Choose Problem"

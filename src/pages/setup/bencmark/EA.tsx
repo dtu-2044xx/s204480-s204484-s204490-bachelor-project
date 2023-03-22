@@ -29,8 +29,11 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title order={1}>Benchmark Setup</Title>
+			<Title id="title" order={1}>
+				EA Benchmark Setup
+			</Title>
 			<NumberInput
+				id="mu"
 				hideControls
 				label="µ (mu)"
 				placeholder="Population size"
@@ -41,6 +44,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				}}
 			/>
 			<NumberInput
+				id="lambda"
 				label="λ (lambda)"
 				placeholder="Offspring size"
 				withAsterisk
@@ -50,6 +54,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				}}
 			/>
 			<NumberInput
+				id="bitStrSize"
 				label="Bitstring size"
 				placeholder="The amount of bits solutions consists of"
 				withAsterisk
@@ -59,6 +64,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				}}
 			/>
 			<Select
+				id="mutateMethod"
 				label="Mutation method"
 				placeholder="Pick which mutation method should be used"
 				data={[
@@ -75,6 +81,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				withAsterisk
 			/>
 			<Select
+				id="fitnessFunc"
 				label="Fitness function"
 				placeholder="Pick which fitness function to use"
 				data={[
@@ -95,6 +102,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				withAsterisk
 			/>
 			<Button
+				id="startBtn"
 				variant="gradient"
 				gradient={{from: "indigo", to: "purple"}}
 				onClick={() => {

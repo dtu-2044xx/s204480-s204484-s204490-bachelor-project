@@ -1,4 +1,4 @@
-import {Grid, MantineProvider} from "@mantine/core";
+import {Button, Grid, MantineProvider} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
@@ -6,6 +6,7 @@ import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
 import type {EABitData} from "../../RustTypes";
+import {useNavigate} from "react-router-dom";
 
 export default function ComputationBenchmark(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false),
@@ -13,7 +14,9 @@ export default function ComputationBenchmark(): JSX.Element {
 		[solutions, setSolutions] = useState<number[][]>([[]]),
 		[optimalSol, setOptimalSol] = useState<number[]>([]),
 		[requester, setRequester] = useState<NodeJS.Timer>(),
-		[fitnesses, setFitnesses] = useState<data_point[]>([]);
+		[fitnesses, setFitnesses] = useState<data_point[]>([]),
+		/* Used to change the page to render */
+		navigate = useNavigate();
 	let doneRequesting = false;
 
 	function getEA(): void {
@@ -62,8 +65,8 @@ export default function ComputationBenchmark(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Grid grow columns={1}>
-				<Grid.Col span={1}>
+			<Grid grow columns={5}>
+				<Grid.Col span={4}>
 					<BenchmarkGraph
 						bitstrSize={bitstrSize}
 						optimalSol={optimalSol}
@@ -72,6 +75,18 @@ export default function ComputationBenchmark(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col span={1}>
+					<Button
+						id="backBtn"
+						variant="gradient"
+						gradient={{from: "indigo", to: "purple"}}
+						onClick={() => {
+							navigate("/");
+						}}
+					>
+						Back to setup
+					</Button>
+				</Grid.Col>
+				<Grid.Col>
 					<FitnessPlot data={fitnesses} />
 				</Grid.Col>
 			</Grid>
