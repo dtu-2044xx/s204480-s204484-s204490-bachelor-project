@@ -157,7 +157,3 @@ mod tests {
         assert_eq!(aco.bitstr_size, 4);
     }
 }
-
-// Make setup function in main
-// Run in main() and test with prints
-// Make frontend part
