@@ -1,89 +1,24 @@
 stages:
-  - "Format and lint"
-  - "Test"
-  - "Build"
-
-Eslint:
-  stage: "Format and lint"
-  image: node:lts-alpine3.17
-  cache:
-    paths:
-      - node_modules
+  - "Pipeline"
+Job:
+  stage: "Pipeline"
+  image: rust
   script:
+    - mkdir junitReports
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
+    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
+    - cargo install cargo2junit
+    - cargo install tauri-driver
+    - rustup component add rustfmt
     - npm install
     - npm run lint
-
-Cargo:
-  stage: "Format and lint"
-  image: rust:latest
-  cache:
-    paths:
-      - ./src-tauri/target
-      - .apt
-  before_script:
-    - mkdir .apt && mkdir /var/cache/apt/archives && mount --bind .apt /var/cache/apt/archives/
-    - apt-get update
-    - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
-  script:
-    - rustup component add rustfmt
+    - npm run test:specs
     - cd ./src-tauri/
     - cargo fmt --check
     - cargo check
-
-Backend:
-  stage: "Test"
-  image: rust:latest
-  cache:
-    paths:
-      - ./src-tauri/target
-      - .apt
-  script:
-    - apt-get update
-    - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
-    - mkdir junitReports
-    - cd ./src-tauri/
-    - cargo install cargo2junit
     - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
-  artifacts:
-    when: always
-    paths:
-      - ./junitReports/*.xml
-    reports:
-      junit:
-        - ./junitReports/cargo.xml
-
-Frontend:
-  stage: "Test"
-  image: node:lts-alpine3.17
-  cache:
-    paths:
-      - node_modules
-  script:
-    - npm install
-    - npm run test:specs
-  artifacts:
-    when: always
-    paths:
-      - ./junitReports/*.xml
-    reports:
-      junit:
-        - ./junitReports/unit.xml
-
-E2E:
-  stage: "Test"
-  needs: ["Backend", "Frontend"]
-  image: rust
-  cache:
-    paths:
-      - ./src-tauri/target
-      - .apt
-      - node_modules
-  script:
-    - apt-get update
-    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb
-    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
-    - npm install
-    - cargo install tauri-driver
+    - cd ..
     - xvfb-run npm run test:e2e
   artifacts:
     when: always
