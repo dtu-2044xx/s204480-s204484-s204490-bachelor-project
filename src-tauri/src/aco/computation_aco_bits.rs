@@ -86,7 +86,6 @@ impl Computation<EABitData> for ComputationACOBits {
     fn run(&mut self, output: &std::sync::Arc<std::sync::Mutex<EABitData>>) {
         let mut best_fitness: usize = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
-            
             // Construct new solution
             let mut probs: Vec<f64> = Vec::with_capacity(self.bitstr_size);
             for i in 0..self.bitstr_size {
@@ -100,7 +99,7 @@ impl Computation<EABitData> for ComputationACOBits {
                 self.fitness_func.clone(),
                 crate::enumerators::MutateFunction::None,
             );
-            new_sol.calculate_fitness();   
+            new_sol.calculate_fitness();
 
             // compare fitness and save best
             match self.mmas_type {
