@@ -85,6 +85,7 @@ export default function Home(): JSX.Element {
 									}}
 								/>
 								<NavLink
+									id="SetupBenchmarkACO"
 									label="ACO Benchmark"
 									style={{borderRadius: 0}}
 									onClick={() => {

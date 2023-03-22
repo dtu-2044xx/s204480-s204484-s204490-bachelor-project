@@ -101,6 +101,27 @@ impl TSPSolutionBits {
             mutate_func,
         }
     }
+
+    // Creates a new TSPSolution object with specific flip probabilities for each bit.
+    pub fn new_probs(
+        probs: Vec<f64>,
+        fitness_func: FitnessFunction,
+        mutate_func: MutateFunction,
+    ) -> Self {
+        let mut solution = BitVec::from_elem(probs.len(), false);
+        for i in 0..solution.len() {
+            let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+            if r <= probs.get(i).unwrap().clone() {
+                solution.set(i, true);
+            }
+        }
+        Self {
+            solution,
+            fitness: 0,
+            fitness_func,
+            mutate_func,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -124,6 +145,17 @@ mod tests {
             .solution
             .eq_vec(&[true, true, false, true, true, false, true, false]));
         assert_eq!(tsp_sol_2.fitness, 0);
+    }
+
+    #[test]
+    fn test_new_probs() {
+        let tsp_sol: TSPSolutionBits = TSPSolutionBits::new_probs(
+            vec![1., 1., 0., 0., 1.],
+            FitnessFunction::OneMax,
+            MutateFunction::None,
+        );
+        assert_eq!(tsp_sol.solution.len(), 5);
+        assert!(tsp_sol.solution.eq_vec(&[true, true, false, false, true]));
     }
 
     #[test]

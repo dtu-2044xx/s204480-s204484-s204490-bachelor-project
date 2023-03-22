@@ -27,3 +27,10 @@ pub enum CrossOverFunction {
 pub enum EATypes {
     Plus,
 }
+
+/// Types of MMAS (ACO)
+#[derive(Debug, PartialEq, Clone)]
+pub enum MMASTypes {
+    NonStar,
+    Star,
+}
