@@ -5,12 +5,19 @@ import {useNavigate} from "react-router-dom";
 import type {EABenchSetup} from "../../../RustTypes";
 
 export default function SetupBenchmarkEA(): JSX.Element {
-	const [setupObj, setSetupObj] = useState<EABenchSetup>({
+	const defaultMu = 1,
+		defaultLambda = 1,
+		defaultBitstrSize = 24,
+		defaultFitnessFunc = "OneMax",
+		defaultMutationFunc = "EqualDistFlip",
+		defaultAmountOfRuns = 1,
+		[setupObj, setSetupObj] = useState<EABenchSetup>({
 			mu: 1,
 			lambda: 1,
 			bitstrSize: 24,
 			fitnessFunc: "OneMax",
-			mutationFunc: "EqualDistFlip"
+			mutationFunc: "EqualDistFlip",
+			amountOfRuns: 1
 		}),
 		/* Used to change the page to render */
 		navigate = useNavigate();
@@ -37,29 +44,31 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				hideControls
 				label="µ (mu)"
 				placeholder="Population size"
-				withAsterisk
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultMu;
 					setSetupObj({...setupObj, mu: val});
 				}}
 			/>
 			<NumberInput
 				id="lambda"
+				hideControls
 				label="λ (lambda)"
 				placeholder="Offspring size"
-				withAsterisk
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultLambda;
 					setSetupObj({...setupObj, lambda: val});
 				}}
 			/>
 			<NumberInput
 				id="bitStrSize"
+				hideControls
 				label="Bitstring size"
 				placeholder="The amount of bits solutions consists of"
-				withAsterisk
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultBitstrSize;
 					setSetupObj({...setupObj, bitstrSize: val});
 				}}
 			/>
@@ -74,11 +83,11 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					}
 				]}
 				onChange={(val: string) => {
+					if (val === undefined) val = defaultMutationFunc;
 					setSetupObj({...setupObj, mutationFunc: val});
 				}}
 				searchable
 				nothingFound="That method was not found"
-				withAsterisk
 			/>
 			<Select
 				id="fitnessFunc"
@@ -95,11 +104,22 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					}
 				]}
 				onChange={(val: string) => {
+					if (val === undefined) val = defaultFitnessFunc;
 					setSetupObj({...setupObj, fitnessFunc: val});
 				}}
 				searchable
 				nothingFound="That method was not found"
-				withAsterisk
+			/>
+			<NumberInput
+				id="numberOfRuns"
+				hideControls
+				label="Amount of Runs"
+				placeholder="The amount of times to run these configurations concurrently"
+				min={1}
+				onChange={(val: number) => {
+					if (val === undefined) val = defaultAmountOfRuns;
+					setSetupObj({...setupObj, amountOfRuns: val});
+				}}
 			/>
 			<Button
 				id="startBtn"
@@ -107,7 +127,11 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				gradient={{from: "indigo", to: "purple"}}
 				onClick={() => {
 					startEA();
-					navigate("/ComputationBenchmark");
+					if (setupObj.amountOfRuns > 1) {
+						navigate("/ComputationBenchmarkMultiple");
+					} else {
+						navigate("/ComputationBenchmark");
+					}
 				}}
 			>
 				Start computation

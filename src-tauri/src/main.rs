@@ -52,6 +52,7 @@ struct EABenchSetup {
     bitstr_size: usize,
     fitness_func: String,
     mutation_func: String,
+    amount_of_runs: usize,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -129,23 +130,30 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![0; setup.amount_of_runs],
+            finished_runs: vec![false; setup.amount_of_runs],
         };
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
-        std::thread::spawn(move || {
-            let mut ea: ComputationEABits = ComputationEABits::new(
-                setup.mu,
-                setup.lambda,
-                setup.mutation_func,
-                0.05,
-                "Plus".to_string(),
-                setup.bitstr_size,
-                setup.fitness_func,
-            );
-            ea.run(&arc);
-        });
+        let mut array_of_runs = vec![];
+        for i in 0..setup.amount_of_runs {
+            let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+            let setup_clone = setup.clone();
+            array_of_runs.push(std::thread::spawn(move || {
+                let mut ea: ComputationEABits = ComputationEABits::new(
+                    setup_clone.mu,
+                    setup_clone.lambda,
+                    setup_clone.mutation_func,
+                    0.05,
+                    "Plus".to_string(),
+                    setup_clone.bitstr_size,
+                    setup_clone.fitness_func,
+                );
+                ea.set_index(i);
+                ea.run(&arc);
+            }));
+        }
     }
 }
 
@@ -160,6 +168,8 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![],
+            finished_runs: vec![],
         };
         *guard = init_dat;
     }
@@ -202,6 +212,8 @@ fn main() {
         optimal_fit: 0,
         fitnesses: vec![],
         done: false,
+        generations: vec![],
+        finished_runs: vec![],
     };
 
     let init_ea_perm_data: EAPermData = EAPermData {

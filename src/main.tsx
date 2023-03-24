@@ -13,6 +13,7 @@ import SetupBenchmarkSA from "./pages/setup/bencmark/SA";
 // Computation pages
 import ComputationBenchmark from "./pages/computation/Benchmark";
 import ComputationTSP from "./pages/computation/TSP";
+import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 	<React.StrictMode>
@@ -27,6 +28,10 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
 				<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
 				<Route path="/ComputationTSP" element={<ComputationTSP />} />
 				<Route path="/ComputationBenchmark" element={<ComputationBenchmark />} />
+				<Route
+					path="/ComputationBenchmarkMultiple"
+					element={<ComputationBenchmarkMultiple />}
+				/>
 			</Routes>
 		</MemoryRouter>
 	</React.StrictMode>

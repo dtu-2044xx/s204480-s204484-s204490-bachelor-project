@@ -21,6 +21,8 @@ pub struct EABitData {
     pub optimal_fit: usize,
     pub fitnesses: Vec<usize>,
     pub done: bool,
+    pub generations: Vec<usize>,
+    pub finished_runs: Vec<bool>,
 }
 
 /// Represents an object that computes EA with bitstrings
@@ -36,6 +38,7 @@ pub struct ComputationEABits {
     fitness_func: FitnessFunction,
     optimal_fitness: usize,
     optimal_solution: BitVec,
+    index: usize,
 }
 
 /// ComputationEABits derives from the Computation interface
@@ -65,7 +68,17 @@ impl Computation<EABitData> for ComputationEABits {
                 if best_fitness != self.optimal_fitness {
                     guard.done = false
                 } else {
-                    guard.done = true;
+                    guard.finished_runs[self.index] = true;
+                    let mut everyone_done = true;
+                    for i in 0..guard.finished_runs.len() {
+                        if guard.finished_runs[i] == false {
+                            everyone_done = false;
+                            break;
+                        }
+                    }
+                    if everyone_done {
+                        guard.done = true;
+                    }
                 }
                 guard.optimal_fit = self.optimal_fitness;
                 let mut solutions: Vec<Vec<u8>> = vec![];
@@ -77,6 +90,7 @@ impl Computation<EABitData> for ComputationEABits {
                 guard.solutions.append(&mut solutions);
                 guard.fitnesses.append(&mut fitnesses);
                 guard.optimal_sol = self.optimal_solution.to_bytes();
+                guard.generations[self.index] = self.current_generation;
             }
         }
     }
@@ -116,7 +130,11 @@ impl ComputationEABits {
             population: PopulationTSPBits::new(mu, bitstr_size, fitness_func, mutate_func),
             optimal_fitness: bitstr_size,
             optimal_solution: BitVec::from_elem(bitstr_size, true),
+            index: 0,
         }
+    }
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }
 
