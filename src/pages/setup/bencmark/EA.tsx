@@ -1,22 +1,24 @@
-import {Title, Stack, NumberInput, Select, Button} from "@mantine/core";
+import {Stack, NumberInput, Select, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import {useNavigate} from "react-router-dom";
 import type {EABenchSetup} from "../../../RustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const [setupObj, setSetupObj] = useState<EABenchSetup>({
-			mu: 1,
-			lambda: 1,
-			bitstrSize: 24,
-			fitnessFunc: "OneMax",
-			mutationFunc: "EqualDistFlip"
-		}),
-		/* Used to change the page to render */
-		navigate = useNavigate();
+		mu: 1,
+		lambda: 1,
+		bitstrSize: 24,
+		fitnessFunc: "OneMax",
+		mutationFunc: "EqualDistFlip"
+	});
 
-	appShellPropsSetter({headerText: "EA Benchmark Setup", backTo: "/SetUpBenchmarkEA"});
+	appShellPropsSetter({
+		headerText: "EA Benchmark Setup",
+		backTo: "/SetUpBenchmarkEA",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput: true, start: startEA, link: "/ComputationBenchmark"}
+	});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
@@ -95,16 +97,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				nothingFound="That method was not found"
 				withAsterisk
 			/>
-			<Button
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startEA();
-					navigate("/ComputationBenchmark");
-				}}
-			>
-				Start computation
-			</Button>
 		</Stack>
 	);
 }

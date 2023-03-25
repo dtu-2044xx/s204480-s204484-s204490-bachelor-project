@@ -1,4 +1,4 @@
-import {Stack, Title, Grid, NumberInput, Button, Select} from "@mantine/core";
+import {Stack, Grid, NumberInput, Button, Select} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
@@ -33,7 +33,9 @@ export default function SetupPermutationSA(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
-		backTo: "/SetupPermutationSA"
+		backTo: "/SetupPermutationSA",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput: false, start: startSA, link: "/ComutationTSP"}
 	});
 
 	function startSA(): void {
@@ -47,13 +49,13 @@ export default function SetupPermutationSA(): JSX.Element {
 	}
 
 	useEffect(() => {
-		console.log(setupObj);
+		// checkInput() <- TODO add check input
 	}, [setupObj]);
 
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="hej"
+				buttonText="Choose Problem"
 				setFilePath={setFilePath}
 				setProblem={setProblem}
 				defaultFilePath={defaultFilePath}
@@ -105,16 +107,6 @@ export default function SetupPermutationSA(): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<Button
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startSA();
-					navigate("/ComutationTSP");
-				}}
-			>
-				Start Computation
-			</Button>
 		</Stack>
 	);
 }

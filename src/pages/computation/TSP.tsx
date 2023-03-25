@@ -28,7 +28,16 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
 
-	appShellPropsSetter({hideNavBar: true});
+	appShellPropsSetter({
+		headerText: "TSP Permutation",
+		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
+		footerText: {
+			data: [
+				{description: "Best-so-far fitness: ", value: bestFitness},
+				{description: "Current generation: ", value: generation}
+			]
+		}
+	});
 
 	/** Retrieves data from the backend */
 	function getEAPerm(): void {
@@ -67,26 +76,18 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
+		<div id="myCanvasContainer">
+			<SolutionGraph genes={genes} solution={solution} done={done} />
+			<FitnessPlot data={data} />
+		</div>
+
+		/*
 		<Grid style={{paddingLeft: 30, paddingRight: 30}} columns={5} grow>
 			<Grid.Col span={4}>
 				<SolutionGraph genes={genes} solution={solution} done={done} />
 			</Grid.Col>
-			<Grid.Col span={1}>
-				<Text>Best-so-far fitness: {bestFitness}</Text>
-				<Text>Current generation: {generation}</Text>
-				<Button
-					id="backBtn"
-					variant="gradient"
-					gradient={{from: "indigo", to: "purple"}}
-					onClick={() => {
-						navigate("/");
-					}}
-				>
-					Back to setup
-				</Button>
-			</Grid.Col>
-
 			<FitnessPlot data={data} />
-		</Grid>
+		</Grid> 
+		*/
 	);
 }

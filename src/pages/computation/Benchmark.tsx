@@ -6,6 +6,7 @@ import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
 import type {EABitData} from "../../RustTypes";
+import {appShellPropsSetter} from "../../components/AppShellProps";
 
 export default function ComputationBenchmark(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false),
@@ -15,6 +16,12 @@ export default function ComputationBenchmark(): JSX.Element {
 		[requester, setRequester] = useState<NodeJS.Timer>(),
 		[fitnesses, setFitnesses] = useState<data_point[]>([]);
 	let doneRequesting = false;
+
+	appShellPropsSetter({
+		headerText: "Benchmark",
+		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
+		footerText: {data: [{description: "Bit-string size: ", value: bitstrSize}]}
+	});
 
 	function getEA(): void {
 		if (doneRequesting) {

@@ -3,7 +3,7 @@ import {useState} from "react";
 import {open} from "@tauri-apps/api/dialog";
 import {IconAlertCircle} from "@tabler/icons-react";
 
-interface filePickerProps {
+interface FilePickerProps {
 	buttonText: string;
 	setFilePath: React.Dispatch<React.SetStateAction<string>>;
 	setProblem: React.Dispatch<React.SetStateAction<string | undefined>>;
@@ -15,7 +15,7 @@ export default function FilePicker({
 	setFilePath,
 	setProblem,
 	defaultFilePath
-}: filePickerProps): JSX.Element {
+}: FilePickerProps): JSX.Element {
 	const // Set values
 		[text, setText] = useState<string>(buttonText),
 		[AlertObj, setAlertObj] = useState<JSX.Element>(<></>),

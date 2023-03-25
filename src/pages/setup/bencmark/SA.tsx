@@ -1,4 +1,4 @@
-import {Title, Stack, NumberInput, Select, Button} from "@mantine/core";
+import {Stack, NumberInput, Select, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {useNavigate} from "react-router-dom";
@@ -23,7 +23,12 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		/* Used to change the page to render */
 		navigate = useNavigate();
 
-	appShellPropsSetter({headerText: "SA Benchmark Setup", backTo: "/SetupBenchmarkSA"});
+	appShellPropsSetter({
+		headerText: "SA Benchmark Setup",
+		backTo: "/SetupBenchmarkSA",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput: true, start: startSA, link: "/ComputationBenchmark"}
+	});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startSA(): void {
@@ -119,16 +124,6 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					setSetupObj({...setupObj, mutationProbability: val});
 				}}
 			/>
-			<Button
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startSA();
-					navigate("/ComputationBenchmark");
-				}}
-			>
-				Start Computation
-			</Button>
 		</Stack>
 	);
 }

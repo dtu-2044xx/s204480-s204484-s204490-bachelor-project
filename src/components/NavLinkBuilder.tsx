@@ -2,44 +2,41 @@ import {NavLink} from "@mantine/core";
 import {useState} from "react";
 import {Link} from "react-router-dom";
 
-interface Algorithm {
-	label: string;
-	linkTo: string;
+export interface INavbar {
+	navSections: Array<{
+		topic: string;
+		pages: Array<{label: string; linkTo: string}>;
+	}>;
 }
 
-export interface Navlink {
-	setup: string;
-	algorithms: Algorithm[];
-}
-
-interface NavLinkBuilderProp {
-	navLinks: Navlink[];
-}
-
-export function NavLinkBuilder({navLinks}: NavLinkBuilderProp): JSX.Element {
-	const [active, setActive] = useState(0);
+export function NavLinkBuilder(input: INavbar): JSX.Element {
+	const [active, setActive] = useState<number>(0);
 	return (
 		<>
-			{navLinks.map((setup, indexOut) => {
+			{input.navSections.map((section, indexOut) => {
 				return (
 					<NavLink
-						key={setup.setup}
-						label={setup.setup}
+						className="Navlink"
+						key={section.topic}
+						label={section.topic}
 						defaultOpened
 						childrenOffset={20}
 					>
-						{setup.algorithms.map((item, indexIn) => {
+						{section.pages.map((page, indexIn) => {
 							return (
 								<NavLink
-									key={item.label}
-									label={item.label}
-									active={navLinks.length * indexIn + indexOut === active}
+									className="Navlink"
+									key={page.label}
+									label={page.label}
+									active={
+										input.navSections.length * indexIn + indexOut === active
+									}
 									variant="filled"
 									onClick={() => {
-										setActive(navLinks.length * indexIn + indexOut);
+										setActive(input.navSections.length * indexIn + indexOut);
 									}}
 									component={Link}
-									to={item.linkTo}
+									to={page.linkTo}
 								/>
 							);
 						})}

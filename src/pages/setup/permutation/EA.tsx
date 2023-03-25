@@ -1,21 +1,9 @@
-import {
-	Button,
-	NumberInput,
-	SegmentedControl,
-	Select,
-	Title,
-	Text,
-	Stack,
-	TextInput,
-	Grid
-} from "@mantine/core";
+import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-
 
 export default function SetupPermutationEA(): JSX.Element {
 	const
@@ -43,7 +31,6 @@ export default function SetupPermutationEA(): JSX.Element {
 		/* A label that says what the user needs to do in order to make their input valid */
 		[validityLabel, setValidityLabel] = useState<string>(""),
 		/* Used to change the page to render */
-		navigate = useNavigate(),
 		[filePath, setFilePath] = useState<string>(defaultFilePath),
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		[problem, setProblem] = useState<string>(),
@@ -63,8 +50,12 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
-		footerText: "",
-		backTo: "/SetupPermutationEA"
+		footerText: {
+			message: [{text: validityLabel}]
+		},
+		backTo: "/SetupPermutationEA",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -115,7 +106,6 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
-		console.log(setupObj);
 		checkInput();
 	}, [setupObj]);
 	/**
@@ -139,7 +129,7 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<Stack>
+		<Stack className="page">
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={setFilePath}
@@ -273,21 +263,6 @@ export default function SetupPermutationEA(): JSX.Element {
 				]}
 				onChange={setEAType}
 			/>
-			<Button
-				id="startBtn"
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startPermEA();
-					navigate("/ComputationTSP");
-				}}
-				disabled={!validInput}
-			>
-				Start computation
-			</Button>
-			<Text id="validity" ta="center">
-				{validityLabel}
-			</Text>
 		</Stack>
 	);
 }

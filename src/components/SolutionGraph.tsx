@@ -9,7 +9,9 @@ interface props {
 }
 
 export default function SolutionGraph({genes, solution, done}: props): JSX.Element {
-	let drawGenes: Node[] = [];
+	let drawGenes: Node[] = [],
+		width: number,
+		height: number;
 
 	function scaleGenes(): Node[] {
 		let lowestGeneX = Number.POSITIVE_INFINITY,
@@ -25,8 +27,8 @@ export default function SolutionGraph({genes, solution, done}: props): JSX.Eleme
 			if (tmp < lowestGeneY) lowestGeneY = tmp;
 			if (tmp > highestGeneY) highestGeneY = tmp;
 		}
-		const scaleX = 480 / (highestGeneX - lowestGeneX),
-			scaleY = 480 / (highestGeneY - lowestGeneY);
+		const scaleX = (width - 20) / (highestGeneX - lowestGeneX),
+			scaleY = (height / 2 - 20) / (highestGeneY - lowestGeneY);
 
 		let scaledGenes: Node[] = [];
 		genes.forEach((gene) => {
@@ -42,8 +44,13 @@ export default function SolutionGraph({genes, solution, done}: props): JSX.Eleme
 
 	const setup = (p5: p5Types, canvasParentRef: Element): void => {
 			if (genes !== undefined) {
-				p5.createCanvas(500, 500).parent(canvasParentRef);
-				p5.background(255);
+				const canvasDiv = document.getElementById("myCanvasContainer");
+				width = canvasDiv?.offsetWidth ?? 500;
+				height = canvasDiv?.offsetHeight ?? 500;
+				p5.createCanvas(width, height / 2).parent("myCanvasContainer");
+				// sketchCanvas.id("myCanvas");
+				// p5.createCanvas(width-40, height / 2).parent(canvasParentRef);
+				// p5.background(255);
 				p5.fill(0);
 				/* Draw all the cities */
 				if (genes.length !== 0) drawGenes = scaleGenes();
