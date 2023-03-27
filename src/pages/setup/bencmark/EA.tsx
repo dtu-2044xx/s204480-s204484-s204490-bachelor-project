@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Button} from "@mantine/core";
+import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import type {EABenchSetup} from "../../../RustTypes";
@@ -44,6 +44,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				}}
 			/>
 			<NumberInput
+				id="lambda"
 				label="λ (lambda)"
 				placeholder="Offspring size"
 				withAsterisk
@@ -53,6 +54,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				}}
 			/>
 			<NumberInput
+				id="bitStrSize"
 				label="Bitstring size"
 				placeholder="The amount of bits solutions consists of"
 				withAsterisk
@@ -62,6 +64,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				}}
 			/>
 			<Select
+				id="mutateMethod"
 				label="Mutation method"
 				placeholder="Pick which mutation method should be used"
 				data={[
@@ -78,6 +81,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				withAsterisk
 			/>
 			<Select
+				id="fitnessFunc"
 				label="Fitness function"
 				placeholder="Pick which fitness function to use"
 				data={[

@@ -12,6 +12,7 @@ pub mod sa;
 pub mod traits;
 pub mod tsp_parser;
 
+use aco::computation_aco_bits::ComputationACOBits;
 use bit_vec::BitVec;
 use ea::{
     computation_ea_bits::{ComputationEABits, EABitData},
@@ -64,6 +65,16 @@ struct SABenchSetup {
     fitness_func: String,
     mutation_func: String,
     mutation_probability: f64,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct ACOBenchSetup {
+    evaporation: f64,
+    bitstr_size: usize,
+    mmas_type_str: String,
+    fitness_func_str: String,
 }
 
 #[tauri::command]
@@ -150,6 +161,34 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
 }
 
 #[tauri::command]
+fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_dat: EABitData = EABitData {
+            bitstr_size: 0,
+            solutions: vec![],
+            optimal_sol: vec![],
+            optimal_fit: 0,
+            fitnesses: vec![],
+            done: false,
+        };
+        *guard = init_dat;
+    }
+    {
+        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        std::thread::spawn(move || {
+            let mut aco: ComputationACOBits = ComputationACOBits::new(
+                setup.evaporation,
+                setup.bitstr_size,
+                setup.mmas_type_str,
+                setup.fitness_func_str,
+            );
+            aco.run(&arc);
+        });
+    }
+}
+
+#[tauri::command]
 fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
@@ -220,7 +259,8 @@ fn main() {
             get_bit_ea,
             setup_perm_ea,
             get_perm_ea,
-            setup_bit_sa
+            setup_bit_sa,
+            setup_bit_aco,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

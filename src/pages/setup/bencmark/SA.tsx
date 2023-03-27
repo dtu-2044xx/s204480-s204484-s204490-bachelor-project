@@ -1,7 +1,6 @@
-import {Stack, NumberInput, Select, Button} from "@mantine/core";
+import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABenchSetup} from "../../../RustTypes";
 
@@ -19,9 +18,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			fitnessFunc: defaultFitnessFunction,
 			mutationFunc: defaultMutationFunction,
 			mutationProbability: defaultMutationProbability
-		}),
-		/* Used to change the page to render */
-		navigate = useNavigate();
+		});
 
 	appShellPropsSetter({
 		headerText: "SA Benchmark Setup",
