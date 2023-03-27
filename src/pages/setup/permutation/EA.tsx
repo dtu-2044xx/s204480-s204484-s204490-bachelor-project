@@ -7,6 +7,7 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationEA(): JSX.Element {
 	const
+		// Default values 
 		defaultGenCount = 2_000,
 		defaultMu = 1,
 		defaultLambda = 1,
@@ -17,6 +18,8 @@ export default function SetupPermutationEA(): JSX.Element {
 		defaultFitnessLimit = 0,
 		defaultChangeLimit = 0,
 		defaultFilePath = "eil51.tsp",
+		//
+		// Set states
 		[genCount, setGenCount] = useState<number>(defaultGenCount),
 		[mu, setMu] = useState<number>(defaultMu),
 		[lambda, setLambda] = useState<number>(defaultLambda),
@@ -34,7 +37,8 @@ export default function SetupPermutationEA(): JSX.Element {
 		[filePath, setFilePath] = useState<string>(defaultFilePath),
 		// eslint-disable-next-line @typescript-eslint/no-unused-vars
 		[problem, setProblem] = useState<string>(),
-		/* Object for containing all of the user's parameters */
+		//
+		// Object for containing all of the user's parameters
 		setupObj: EAPermSetup = {
 			filePath,
 			genCount,
@@ -108,6 +112,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
+
 	/**
 	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
 	 * Example inputs: '5s', '1h1m5s'.

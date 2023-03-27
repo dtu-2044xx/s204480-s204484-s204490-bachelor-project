@@ -37,7 +37,9 @@ export function appShellPropsSetter(appShellProps: AppShellProps): void {
 	}, [appShellProps]);
 }
 
-export function appShellPropsGetter(initAppShellProps: AppShellProps): [AppShellProps, AppShellPropsUseState] {
+export function appShellPropsGetter(
+	initAppShellProps: AppShellProps
+): [AppShellProps, AppShellPropsUseState] {
 	const [appShellProps, setAppShellProps] = useState<AppShellProps>(initAppShellProps);
 	currentAppShellProps = appShellProps;
 	return [appShellProps, setAppShellProps];

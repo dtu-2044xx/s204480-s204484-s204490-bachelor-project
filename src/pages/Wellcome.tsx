@@ -3,14 +3,13 @@ import {Select} from "@mantine/core";
 import {useState} from "react";
 
 export default function Wellcome(): JSX.Element {
-	const [color, setColor] = useState<string | undefined>();
+	const [color, setColor] = useState<string>();
 
 	appShellPropsSetter({
-		headerText: "Wellcome",
+		headerText: "Settings",
 		hide: {burger: false, startComputation: true, navBar: false, BackToSetup: true},
 		color
 	});
-
 	return (
 		<Select
 			label="Color"
@@ -38,5 +37,3 @@ export default function Wellcome(): JSX.Element {
 		/>
 	);
 }
-
-// grape, gray, green, indigo, lime,orange,pink,red,teal,violet,yellow

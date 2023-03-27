@@ -1,18 +1,14 @@
 import {useState, useEffect} from "react";
 import {AppShell, Button, Header, Footer, Navbar, Title, Burger} from "@mantine/core";
-import {Link, Outlet} from "react-router-dom";
+import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
 import FootBuilder from "./FootBuilder";
 import {type INavbar, NavLinkBuilder} from "./NavLinkBuilder";
-import {useViewportSize} from "@mantine/hooks";
-import type {AppProps} from "../App";
+import {useHotkeys, useViewportSize} from "@mantine/hooks";
+import type {SetAppProps} from "../App";
 
 const navbarData: INavbar = {
 	navSections: [
-		{
-			topic: "Settings",
-			pages: [{label: "Theme", linkTo: "/"}]
-		},
 		{
 			topic: "Permutation Setup",
 			pages: [
@@ -32,43 +28,56 @@ const navbarData: INavbar = {
 	]
 };
 
-export default function AppShellMain(setState: AppProps): JSX.Element {
-	const [opened, setOpened] = useState(false),
+export default function AppShellMain(setState: SetAppProps): JSX.Element {
+	const [opened, setOpened] = useState(true),
+		[viewSettings, setViewSettings] = useState(false),
 		{height, width} = useViewportSize(),
 		[appShellProps, setAppShellProps] = appShellPropsGetter({
 			backTo: "/",
 			color: "blue"
-		});
+		}),
+		navigate = useNavigate();
+
 	useEffect(() => {
 		setState.setAppColor(appShellProps.color);
 	}, [appShellProps]);
 
+	useHotkeys([
+		[
+			"mod+,",
+			() => {
+				setViewSettings((o) => !o);
+				if (viewSettings) {
+					navigate("/");
+				} else {
+					navigate(appShellProps.backTo ?? "/");
+				}
+			}
+		],
+		[
+			"p",
+			() => {
+				console.log(appShellProps);
+			}
+		],
+
+	]);
+
 	return (
 		<AppShell
-			className="AppShell"
-			padding="lg"
 			navbarOffsetBreakpoint={
 				(appShellProps.hide?.navBar ?? false) || !opened ? width + 1 : width - 1
 			}
 			navbar={
 				<Navbar
-					className="Navbar"
-					style={{
-						display: (appShellProps.hide?.navBar ?? false) || !opened ? "none" : "block"
-					}}
-					width={{base: 200}}
-					p="xs"
+					display={(appShellProps.hide?.navBar ?? false) || !opened ? "none" : "block"}
+					width={{base: 190}}
 				>
 					<NavLinkBuilder navSections={navbarData.navSections} />
 				</Navbar>
 			}
 			header={
-				<Header
-					className="Header"
-					style={{padding: 0, display: "flex", alignItems: "center", height: "100%"}}
-					height={40}
-					p="xs"
-				>
+				<Header className="main-header" height={40}>
 					{/* Header content */}
 					<Burger
 						hidden={appShellProps.hide?.burger ?? false}
@@ -77,41 +86,31 @@ export default function AppShellMain(setState: AppProps): JSX.Element {
 							setOpened((o) => !o);
 						}}
 						size="md"
-						mr="xl"
 					/>
-					<Button
+					<Button<typeof Link>
 						variant="subtle"
+						pl={0}
 						style={{backgroundColor: "transparent"}}
-						component={Link}
 						hidden={appShellProps.hide?.BackToSetup ?? true}
+						component={Link}
 						to={appShellProps.backTo ?? "/"}
 					>
 						BACK TO SETUP
 					</Button>
-					<Title order={5}>{appShellProps.headerText}</Title>
+					<Title className="title" order={5}>
+						{appShellProps.headerText}
+					</Title>
 				</Header>
 			}
 			footer={
-				<Footer
-					className="Footer"
-					style={{
-						padding: 0,
-						paddingLeft: 20,
-						display: "flex",
-						justifyContent: "space-between",
-						flexGrow: 1,
-						alignItems: "center",
-						height: "100%"
-					}}
-					height={40}
-					p="md"
-				>
+				<Footer height={40}>
 					<>
 						<FootBuilder footerText={appShellProps.footerText} />
-						<Button
+						<Button<typeof Link>
 							style={{backgroundColor: "transparent"}}
 							variant="subtle"
 							color="green"
+							fw="bold"
 							disabled={!(appShellProps.computation?.validInput ?? false)}
 							hidden={appShellProps.hide?.startComputation}
 							onClick={() => {

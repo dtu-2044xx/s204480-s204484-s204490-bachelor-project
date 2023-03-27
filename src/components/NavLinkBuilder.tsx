@@ -10,13 +10,12 @@ export interface INavbar {
 }
 
 export function NavLinkBuilder(input: INavbar): JSX.Element {
-	const [active, setActive] = useState<number>(0);
+	const [active, setActive] = useState<number>();
 	return (
 		<>
 			{input.navSections.map((section, indexOut) => {
 				return (
 					<NavLink
-						className="Navlink"
 						key={section.topic}
 						label={section.topic}
 						defaultOpened
@@ -24,8 +23,7 @@ export function NavLinkBuilder(input: INavbar): JSX.Element {
 					>
 						{section.pages.map((page, indexIn) => {
 							return (
-								<NavLink
-									className="Navlink"
+								<NavLink<typeof Link>
 									key={page.label}
 									label={page.label}
 									active={

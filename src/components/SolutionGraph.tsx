@@ -12,13 +12,14 @@ export default function SolutionGraph({genes, solution, done}: props): JSX.Eleme
 	let drawGenes: Node[] = [],
 		width: number,
 		height: number;
-
+	
 	function scaleGenes(): Node[] {
 		let lowestGeneX = Number.POSITIVE_INFINITY,
 			highestGeneX = Number.NEGATIVE_INFINITY,
 			lowestGeneY = Number.POSITIVE_INFINITY,
 			highestGeneY = Number.NEGATIVE_INFINITY,
 			tmp;
+
 		for (let i = genes.length - 1; i >= 0; i--) {
 			tmp = genes[i].x;
 			if (tmp < lowestGeneX) lowestGeneX = tmp;

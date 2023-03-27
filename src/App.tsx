@@ -1,6 +1,6 @@
 import {type ColorScheme, ColorSchemeProvider, MantineProvider} from "@mantine/core";
 import {useHotkeys, useLocalStorage} from "@mantine/hooks";
-import {MemoryRouter, Routes, Route, useNavigate} from "react-router-dom";
+import {MemoryRouter, Routes, Route} from "react-router-dom";
 import "./App.css";
 import AppShellMain from "./components/AppShell";
 import ComputationBenchmark from "./pages/computation/Benchmark";
@@ -12,10 +12,9 @@ import SetupPermutationACO from "./pages/setup/permutation/ACO";
 import SetupPermutationEA from "./pages/setup/permutation/EA";
 import SetupPermutationSA from "./pages/setup/permutation/SA";
 import Wellcome from "./pages/Wellcome";
+import {DefaultMantineComponentProps} from "./pages/DefaultMantineComponentProps";
 
-import {useState} from "react";
-
-export interface AppProps {
+export interface SetAppProps {
 	setAppColor: React.Dispatch<React.SetStateAction<string | undefined>>;
 }
 
@@ -24,10 +23,13 @@ export default function App(): JSX.Element {
 			key: "mantine-color-scheme",
 			defaultValue: "light"
 		}),
+		[color, setColor] = useLocalStorage<string | undefined>({
+			key: "color",
+			defaultValue: "blue"
+		}),
 		toggleColorScheme = (value?: ColorScheme): void => {
 			setColorScheme(value ?? (colorScheme === "dark" ? "light" : "dark"));
-		},
-		[color, setColor] = useState<string | undefined>("red");
+		};
 
 	useHotkeys([
 		[
@@ -35,31 +37,19 @@ export default function App(): JSX.Element {
 			() => {
 				toggleColorScheme();
 			}
-		],
-		[
-			"mod+,",
-			() => {
-				console.log("Setting page");
-			}
 		]
 	]);
 
 	return (
 		<div className="App">
 			<ColorSchemeProvider colorScheme={colorScheme} toggleColorScheme={toggleColorScheme}>
-				{/* <MantineProvider withGlobalStyles withNormalizeCSS theme={{colorScheme}}> */}
 				<MantineProvider
 					withGlobalStyles
 					withNormalizeCSS
 					theme={{
 						colorScheme,
-						primaryColor: color,
-						headings: {
-							fontFamily: "Roboto, sans-serif",
-							sizes: {
-								h1: {fontSize: "2rem"}
-							}
-						}
+						primaryColor: color ?? "blue",
+						components: DefaultMantineComponentProps
 					}}
 				>
 					<MemoryRouter>
