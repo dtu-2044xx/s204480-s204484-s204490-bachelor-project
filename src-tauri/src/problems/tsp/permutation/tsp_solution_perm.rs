@@ -131,12 +131,11 @@ impl TSPSolutionPerm {
         let size = tsp_instance.matrix_dim;
         let mut genes_left: Vec<usize> = (1..tsp_instance.matrix_dim).collect();
 
-        let mut edge_probs: Vec<(usize, f64)> = vec![];
-
         while genes_left.len() != 1 {
             // Calculate R
             let src = solution.last().unwrap().clone();
             let mut r = 0.;
+            let mut edge_probs: Vec<(usize, f64)> = vec![];
             for dest in 0..size {
                 // Check if destination node is already in the solution
                 let mut visited = solution.iter();
@@ -223,7 +222,7 @@ impl TSPSolutionPerm {
         self.solution[index] = elem;
     }
 
-    pub fn get_tsp_instance_nodes(self) -> Vec<Node> {
+    pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         self.tsp_instance.nodes.clone()
     }
 }
@@ -244,9 +243,11 @@ mod tests {
     #[test]
     fn test_new_probs() {
         let mut phero = Pheromones::new(4, 0.5);
+        let phero_before = phero.clone();
         let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs("tsp_test.txt", 1., 1., &phero);
         sol.calculate_fitness();
         phero.update(sol.get_solution().clone());
+        assert_ne!(phero, phero_before);
     }
 
     #[test]
