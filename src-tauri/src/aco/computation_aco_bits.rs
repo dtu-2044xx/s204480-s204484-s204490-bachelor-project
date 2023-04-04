@@ -17,7 +17,6 @@ pub struct ComputationACOBits {
     optimal_fitness: usize,
     optimal_solution: BitVec,
     pheromones: Pheromones,
-    evaporation: f64,
     mmas_type: MMASTypes,
     solution: TSPSolutionBits,
     fitness_func: FitnessFunction,
@@ -73,7 +72,6 @@ impl ComputationACOBits {
             optimal_fitness: bitstr_size,
             optimal_solution: BitVec::from_elem(bitstr_size, true),
             pheromones,
-            evaporation,
             mmas_type,
             solution,
             fitness_func,
@@ -151,7 +149,6 @@ mod tests {
         assert_eq!(aco.current_generation, 0);
         assert_eq!(aco.optimal_fitness, 4);
         assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));
-        assert_eq!(aco.evaporation, 0.5);
         assert_eq!(aco.mmas_type, MMASTypes::Star);
         assert_eq!(aco.fitness_func, FitnessFunction::OneMax);
         assert_eq!(aco.bitstr_size, 4);
