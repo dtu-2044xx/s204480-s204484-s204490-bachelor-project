@@ -100,7 +100,7 @@ mod tests {
 
     #[test]
     fn test_lookup() {
-        let mut pheromones: Pheromones = Pheromones::new(4, 0.5);
+        let pheromones: Pheromones = Pheromones::new(4, 0.5);
         assert_eq!(pheromones.lookup(0, 1), 0.25);
     }
 }
