@@ -1,4 +1,5 @@
 use crate::{
+    aco::pheromones_perm::Pheromones,
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
     traits::TSPSolution,
@@ -123,6 +124,85 @@ impl TSPSolutionPerm {
             mutate_func,
         }
     }
+
+    pub fn new_probs(path: &str, alpha: f64, beta: f64, pheromones: &Pheromones) -> Self {
+        let tsp_instance: TSPInstance = tsp_parser(path);
+        let mut solution: Vec<usize> = vec![0]; // Gene_0 is always the starting gene
+        let size = tsp_instance.matrix_dim;
+        let mut genes_left: Vec<usize> = (1..tsp_instance.matrix_dim).collect();
+
+        while genes_left.len() != 1 {
+            // Calculate R
+            let src = solution.last().unwrap().clone();
+            let mut r = 0.;
+            let mut edge_probs: Vec<(usize, f64)> = vec![];
+            for dest in 0..size {
+                // Check if destination node is already in the solution
+                let mut visited = solution.iter();
+                match visited.find(|&&n| n == dest) {
+                    // If visited then try next edge
+                    Some(_) => {
+                        continue;
+                    }
+                    None => {
+                        let tau = pheromones.lookup(src, dest);
+                        let eta = 1. / (tsp_instance.get_distance(src, dest)) as f64;
+                        r += tau.powf(alpha) * eta.powf(beta);
+                        edge_probs.push((dest, tau.powf(alpha) * eta.powf(beta)));
+                    }
+                }
+            }
+
+            // Calculate probability for each edge and sort in ascending order
+            for prob in &mut edge_probs {
+                prob.1 = prob.1 / r;
+            }
+            edge_probs.sort_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap());
+
+            // Create cumulitative sum
+            let mut cumul_sum: Vec<(usize, f64)> = vec![];
+            for i in (0..edge_probs.len()).rev() {
+                let mut sum = 0.;
+                let mut idx = 0;
+                for j in 0..i + 1 {
+                    sum += edge_probs[j].1;
+                    idx = j;
+                }
+                cumul_sum.push((edge_probs[idx].0, sum));
+            }
+            cumul_sum.push((0, 0.));
+
+            // Choose an edge based on probabilities
+            let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+            let mut chosen_gene = 0;
+            for i in 0..cumul_sum.len() - 1 {
+                if cumul_sum[(i + 1) % cumul_sum.len()].1 == 0. {
+                    if cumul_sum[i].1 >= r && r >= cumul_sum[(i + 1) % cumul_sum.len()].1 {
+                        chosen_gene = cumul_sum[i].0;
+                    }
+                } else {
+                    if cumul_sum[i].1 >= r && r > cumul_sum[(i + 1) % cumul_sum.len()].1 {
+                        chosen_gene = cumul_sum[i].0;
+                    }
+                }
+            }
+
+            let chosen_gene_idx = genes_left.iter().position(|&x| x == chosen_gene).unwrap();
+
+            solution.append(&mut vec![genes_left.remove(chosen_gene_idx)]);
+        }
+
+        // Complete the solution
+        solution.append(&mut vec![genes_left.pop().unwrap()]);
+
+        Self {
+            solution,
+            fitness: 0,
+            tsp_instance,
+            mutate_func: MutateFunction::None,
+        }
+    }
+
     /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
     /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
     /// index_1 has to be smaller than index_2
@@ -142,7 +222,7 @@ impl TSPSolutionPerm {
         self.solution[index] = elem;
     }
 
-    pub fn get_tsp_instance_nodes(self) -> Vec<Node> {
+    pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         self.tsp_instance.nodes.clone()
     }
 }
@@ -150,14 +230,24 @@ impl TSPSolutionPerm {
 #[cfg(test)]
 mod tests {
 
-    use crate::tsp_parser::tsp_parser;
-
     use super::*;
+    use crate::aco::pheromones_perm::Pheromones;
+    use crate::tsp_parser::tsp_parser;
 
     #[test]
     fn test_new() {
         let sol: TSPSolutionPerm = TSPSolutionPerm::new("tsp_test.txt", MutateFunction::TwoOpt);
         assert_eq!(sol.solution.len(), 4);
+    }
+
+    #[test]
+    fn test_new_probs() {
+        let mut phero = Pheromones::new(4, 0.5);
+        let phero_before = phero.clone();
+        let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs("tsp_test.txt", 1., 1., &phero);
+        sol.calculate_fitness();
+        phero.update(sol.get_solution().clone());
+        assert_ne!(phero, phero_before);
     }
 
     #[test]

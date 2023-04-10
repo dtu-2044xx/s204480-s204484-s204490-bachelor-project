@@ -12,7 +12,7 @@ pub mod sa;
 pub mod traits;
 pub mod tsp_parser;
 
-use aco::computation_aco_bits::ComputationACOBits;
+use aco::{computation_aco_bits::ComputationACOBits, computation_aco_perm::ComputationACOPerm};
 use bit_vec::BitVec;
 use ea::{
     computation_ea_bits::{ComputationEABits, EABitData},
@@ -42,6 +42,21 @@ struct EAPermSetup {
     mutate_method: String,
     time_limit: usize,
     file_path: String,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct ACOPermSetup {
+    change_limit: usize,
+    fitness_limit: usize,
+    gen_count: usize,
+    time_limit: usize,
+    file_path: String,
+    evaporation: f64,
+    mmas_type_str: String,
+    alpha: f64,
+    beta: f64,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -125,6 +140,57 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 setup.file_path,
             );
             ea.run(&output);
+        });
+    }
+}
+
+#[tauri::command]
+fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_perm: EAPermData = EAPermData {
+            fitnesses: vec![],
+            generations: vec![],
+            done: false,
+            genes: vec![],
+            solution: vec![],
+        };
+        *guard = init_perm;
+    }
+
+    {
+        let output: Arc<Mutex<EAPermData>> = arc.0.clone();
+        std::thread::spawn(move || {
+            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+            if setup.gen_count != 0 {
+                bit_vec.set(0, true);
+            }
+            if setup.time_limit != 0 {
+                bit_vec.set(1, true);
+            }
+            if setup.fitness_limit != 0 {
+                bit_vec.set(2, true);
+            }
+            if setup.change_limit != 0 {
+                bit_vec.set(3, true);
+            }
+            let end_conditions = end_conditions_ea::EndConditions::new(
+                bit_vec,
+                setup.gen_count,
+                setup.time_limit,
+                setup.fitness_limit,
+                setup.change_limit,
+                true,
+            );
+            let mut aco: ComputationACOPerm = ComputationACOPerm::new(
+                setup.evaporation,
+                setup.mmas_type_str,
+                setup.alpha,
+                setup.beta,
+                setup.file_path,
+                end_conditions,
+            );
+            aco.run(&output);
         });
     }
 }
@@ -261,6 +327,7 @@ fn main() {
             get_perm_ea,
             setup_bit_sa,
             setup_bit_aco,
+            setup_perm_aco,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
