@@ -22,6 +22,7 @@ pub struct EABitData {
     pub fitnesses: Vec<usize>,
     pub done: bool,
     pub generations: Vec<usize>,
+    pub begun_runs: Vec<bool>,
     pub finished_runs: Vec<bool>,
 }
 

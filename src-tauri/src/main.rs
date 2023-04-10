@@ -131,27 +131,55 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
             fitnesses: vec![],
             done: false,
             generations: vec![0; setup.amount_of_runs],
+            begun_runs: vec![false; setup.amount_of_runs],
             finished_runs: vec![false; setup.amount_of_runs],
         };
         *guard = init_dat;
     }
     {
+        // should handle the result on the following line for available_parallelism instead of unwrapping
+        let constant: usize = 3;
+        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
+        amount_of_threads *= constant;
+        if amount_of_threads > setup.amount_of_runs {
+            amount_of_threads = setup.amount_of_runs;
+        }
         let mut array_of_runs = vec![];
-        for i in 0..setup.amount_of_runs {
+        for _ in 0..amount_of_threads {
             let arc: Arc<Mutex<EABitData>> = arc.0.clone();
             let setup_clone = setup.clone();
             array_of_runs.push(std::thread::spawn(move || {
-                let mut ea: ComputationEABits = ComputationEABits::new(
-                    setup_clone.mu,
-                    setup_clone.lambda,
-                    setup_clone.mutation_func,
-                    0.05,
-                    "Plus".to_string(),
-                    setup_clone.bitstr_size,
-                    setup_clone.fitness_func,
-                );
-                ea.set_index(i);
-                ea.run(&arc);
+                loop {
+                    let mut found_unstarted_run: bool = false;
+                    let mut index: usize;
+                    {
+                        let mut guard = arc.lock().unwrap();
+                        index = guard.begun_runs.len();
+                        for i in 0..guard.begun_runs.len() {
+                            if !guard.begun_runs[i] {
+                                found_unstarted_run = true;
+                                index = i;
+                                break;
+                            }
+                        }
+                        if found_unstarted_run {
+                            guard.begun_runs[index] = true;
+                        } else {
+                            break;
+                        }
+                    }
+                    let mut ea: ComputationEABits = ComputationEABits::new(
+                        setup_clone.mu,
+                        setup_clone.lambda,
+                        setup_clone.mutation_func.clone(),
+                        0.05,
+                        "Plus".to_string(),
+                        setup_clone.bitstr_size,
+                        setup_clone.fitness_func.clone(),
+                    );
+                    ea.set_index(index);
+                    ea.run(&arc);
+                }
             }));
         }
     }
@@ -169,6 +197,7 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
             fitnesses: vec![],
             done: false,
             generations: vec![],
+            begun_runs: vec![],
             finished_runs: vec![],
         };
         *guard = init_dat;
@@ -213,6 +242,7 @@ fn main() {
         fitnesses: vec![],
         done: false,
         generations: vec![],
+        begun_runs: vec![],
         finished_runs: vec![],
     };
 
