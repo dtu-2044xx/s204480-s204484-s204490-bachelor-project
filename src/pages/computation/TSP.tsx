@@ -24,6 +24,8 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
 
+	// delete this console.log
+	console.log(solution, done, genes, setRequester);
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
@@ -66,7 +68,7 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		// getEAPerm();
+		getEAPerm();
 		// setRequester(setInterval(getEAPerm, 1000));
 	}, []);
 
@@ -75,7 +77,7 @@ export default function ComputationTSP(): JSX.Element {
 	return (
 		<div className="TSP-Container">
 			<div className="split top" id="TSP-Solution-Container">
-				<SolutionGraph  />
+				<SolutionGraph />
 			</div>
 			<div className="split bottom">
 				<FitnessPlot data={data} />

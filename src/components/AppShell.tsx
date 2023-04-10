@@ -29,7 +29,7 @@ const navbarData: INavbar = {
 
 export default function AppShellMain(): JSX.Element {
 	const [opened, setOpened] = useState(true),
-		{height, width} = useViewportSize(),
+		{width} = useViewportSize(),
 		[appShellProps, setAppShellProps] = appShellPropsGetter({
 			backTo: "/"
 		}),
@@ -51,8 +51,7 @@ export default function AppShellMain(): JSX.Element {
 			() => {
 				console.log(appShellProps);
 			}
-		],
-
+		]
 	]);
 
 	return (

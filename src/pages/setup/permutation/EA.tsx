@@ -6,8 +6,7 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationEA(): JSX.Element {
-	const
-		// Default values 
+	const // Default values
 		defaultGenCount = 2_000,
 		defaultMu = 1,
 		defaultLambda = 1,

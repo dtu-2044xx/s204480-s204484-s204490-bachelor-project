@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Button, SegmentedControl} from "@mantine/core";
+import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import type {ACOBenchSetup} from "../../../RustTypes";

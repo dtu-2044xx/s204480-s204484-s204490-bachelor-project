@@ -1,14 +1,12 @@
-import {Stack, Grid, NumberInput, Button, Select} from "@mantine/core";
+import {Stack, Grid, NumberInput, Select} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SASetupObj} from "../../../interfaces";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationSA(): JSX.Element {
-	const navigate = useNavigate(),
-		//
+	const //
 		// Defaul values
 		defaultFilePath = "eli51.tsp",
 		defaultStartTemperature = 2000,
