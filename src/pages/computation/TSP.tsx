@@ -71,7 +71,6 @@ export default function ComputationTSP(): JSX.Element {
 				<Grid.Col span={1}>
 					<Text>Best-so-far fitness: {bestFitness}</Text>
 					<Text>Current generation: {generation}</Text>
-					<Text>Done computing: {done.toString()}</Text>
 					<Button
 						id="backBtn"
 						variant="gradient"
@@ -82,6 +81,7 @@ export default function ComputationTSP(): JSX.Element {
 					>
 						Back to setup
 					</Button>
+					<Text>Done computing: {done.toString()}</Text>
 				</Grid.Col>
 
 				<FitnessPlot data={data} />
