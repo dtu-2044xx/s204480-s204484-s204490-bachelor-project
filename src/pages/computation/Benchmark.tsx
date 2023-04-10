@@ -1,4 +1,4 @@
-import {Button, Grid, MantineProvider, Text} from "@mantine/core";
+import {Button, Grid, MantineProvider} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
@@ -10,7 +10,6 @@ import {useNavigate} from "react-router-dom";
 
 export default function ComputationBenchmark(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false),
-		[startDrawing, setStartDrawing] = useState<boolean>(false),
 		[bitstrSize, setBitstrSize] = useState<number>(0),
 		[solutions, setSolutions] = useState<number[][]>([[]]),
 		[optimalSol, setOptimalSol] = useState<number[]>([]),
@@ -23,13 +22,9 @@ export default function ComputationBenchmark(): JSX.Element {
 	function getEA(): void {
 		if (doneRequesting) {
 			clearInterval(requester);
-			console.log("[DEBUG-F] Done requesting");
 		} else {
-			console.log("[DEBUG-F] Fetching data");
 			invoke<EABitData>("get_bit_ea")
 				.then((data) => {
-					console.log("[DEBUG-F] Got data");
-					setStartDrawing(true);
 					const solutionHelper: number[][] = [];
 					setDone(data.done);
 					setBitstrSize(data.bitstrSize);
@@ -56,7 +51,6 @@ export default function ComputationBenchmark(): JSX.Element {
 						});
 					});
 					setFitnesses(fitnessHelper);
-					console.log("[DEBUG-F] Done processing");
 				})
 				.catch(() => {
 					console.log("Failed to send EA request to backend.");
@@ -78,7 +72,6 @@ export default function ComputationBenchmark(): JSX.Element {
 						optimalSol={optimalSol}
 						solutions={solutions}
 						done={done}
-						start={startDrawing}
 					/>
 				</Grid.Col>
 				<Grid.Col span={1}>
@@ -92,7 +85,6 @@ export default function ComputationBenchmark(): JSX.Element {
 					>
 						Back to setup
 					</Button>
-					<Text>Done computing: {done.toString()}</Text>
 				</Grid.Col>
 				<Grid.Col>
 					<FitnessPlot data={fitnesses} />
