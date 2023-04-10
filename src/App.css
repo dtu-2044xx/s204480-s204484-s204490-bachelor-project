@@ -4,9 +4,54 @@
 
 .App {
   text-align: left;
-  height: 100vh ;
+  height: 100vh;
   overflow: scroll;
 }
+
+/*
+.TSP-Container {
+  height: 100%;
+  width: 100%; 
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+ }
+
+ .TSP-Container:hover {
+  background-color: red;
+ }
+
+ .top:hover {
+  background-color: greenyellow;
+  border: 2px solid black;
+ }
+ .bottom:hover {
+  background-color: blue;
+ } 
+ */
+
+ 
+.TSP-Container {
+  height: 100%;
+  width: 100%;
+}
+
+.split {
+  height: 50%;
+  width: 100%;
+  position: static;
+  z-index: 1;
+}
+
+.top {
+  top: 0;
+  /* max-width: 500px; */
+}
+
+.bottom {
+  bottom: 0;
+  max-width: 500px;
+}  
 
 
 

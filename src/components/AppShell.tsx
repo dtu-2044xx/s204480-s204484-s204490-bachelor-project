@@ -1,11 +1,10 @@
-import {useState, useEffect} from "react";
+import {useState} from "react";
 import {AppShell, Button, Header, Footer, Navbar, Title, Burger} from "@mantine/core";
 import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
 import FootBuilder from "./FootBuilder";
 import {type INavbar, NavLinkBuilder} from "./NavLinkBuilder";
 import {useHotkeys, useViewportSize} from "@mantine/hooks";
-import type {SetAppProps} from "../App";
 
 const navbarData: INavbar = {
 	navSections: [
@@ -28,26 +27,19 @@ const navbarData: INavbar = {
 	]
 };
 
-export default function AppShellMain(setState: SetAppProps): JSX.Element {
+export default function AppShellMain(): JSX.Element {
 	const [opened, setOpened] = useState(true),
-		[viewSettings, setViewSettings] = useState(false),
 		{height, width} = useViewportSize(),
 		[appShellProps, setAppShellProps] = appShellPropsGetter({
-			backTo: "/",
-			color: "blue"
+			backTo: "/"
 		}),
 		navigate = useNavigate();
-
-	useEffect(() => {
-		setState.setAppColor(appShellProps.color);
-	}, [appShellProps]);
 
 	useHotkeys([
 		[
 			"mod+,",
 			() => {
-				setViewSettings((o) => !o);
-				if (viewSettings) {
+				if (appShellProps.headerText !== "Settings") {
 					navigate("/");
 				} else {
 					navigate(appShellProps.backTo ?? "/");

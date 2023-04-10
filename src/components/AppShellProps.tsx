@@ -10,7 +10,6 @@ export interface AppShellProps {
 	hide?: {navBar?: boolean; startComputation?: boolean; burger?: boolean; BackToSetup?: boolean};
 	backTo?: string;
 	computation?: {validInput: boolean; start: any; link: string};
-	color?: string;
 }
 
 type AppShellPropsUseState = React.Dispatch<React.SetStateAction<AppShellProps>>;
@@ -20,20 +19,10 @@ export let currentAppShellProps: AppShellProps;
 export function appShellPropsSetter(appShellProps: AppShellProps): void {
 	const setAppShellProps = useOutletContext<AppShellPropsUseState>();
 
-	if (appShellProps.backTo) {
-		currentAppShellProps.backTo = appShellProps.backTo;
-	} else {
-		appShellProps.backTo = currentAppShellProps.backTo;
-	}
-
-	if (appShellProps.color) {
-		currentAppShellProps.color = appShellProps.color;
-	} else {
-		appShellProps.color = currentAppShellProps.color;
-	}
+	currentAppShellProps = {...currentAppShellProps, ...appShellProps};
 
 	useEffect(() => {
-		setAppShellProps(appShellProps);
+		setAppShellProps(currentAppShellProps);
 	}, [appShellProps]);
 }
 

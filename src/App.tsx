@@ -11,21 +11,19 @@ import SetupBencmarkACO from "./pages/setup/bencmark/ACO";
 import SetupPermutationACO from "./pages/setup/permutation/ACO";
 import SetupPermutationEA from "./pages/setup/permutation/EA";
 import SetupPermutationSA from "./pages/setup/permutation/SA";
-import Wellcome from "./pages/Wellcome";
-import {DefaultMantineComponentProps} from "./pages/DefaultMantineComponentProps";
-
-export interface SetAppProps {
-	setAppColor: React.Dispatch<React.SetStateAction<string | undefined>>;
-}
+import SettingsPage from "./pages/SettingsPage";
+import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
+import type {SettingsParam} from "./pages/SettingsPage";
 
 export default function App(): JSX.Element {
-	const [colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
+	const defaultSettings: SettingsParam = {color: "blue"},
+		[colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
 			key: "mantine-color-scheme",
 			defaultValue: "light"
 		}),
-		[color, setColor] = useLocalStorage<string | undefined>({
-			key: "color",
-			defaultValue: "blue"
+		[settings, setSettings] = useLocalStorage<SettingsParam>({
+			key: "Settings",
+			defaultValue: defaultSettings
 		}),
 		toggleColorScheme = (value?: ColorScheme): void => {
 			setColorScheme(value ?? (colorScheme === "dark" ? "light" : "dark"));
@@ -48,14 +46,22 @@ export default function App(): JSX.Element {
 					withNormalizeCSS
 					theme={{
 						colorScheme,
-						primaryColor: color ?? "blue",
+						primaryColor: settings.color,
 						components: DefaultMantineComponentProps
 					}}
 				>
 					<MemoryRouter>
 						<Routes>
-							<Route element={<AppShellMain setAppColor={setColor} />}>
-								<Route path="/" element={<Wellcome />} />
+							<Route element={<AppShellMain />}>
+								<Route
+									path="/"
+									element={
+										<SettingsPage
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
 								<Route
 									path="/SetupPermutationACO"
 									element={<SetupPermutationACO />}

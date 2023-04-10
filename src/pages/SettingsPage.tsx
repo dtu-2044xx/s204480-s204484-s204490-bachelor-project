@@ -1,19 +1,26 @@
-import {appShellPropsSetter, currentAppShellProps} from "../components/AppShellProps";
+import {appShellPropsSetter} from "../components/AppShellProps";
 import {Select} from "@mantine/core";
-import {useState} from "react";
 
-export default function Wellcome(): JSX.Element {
-	const [color, setColor] = useState<string>();
+export interface SettingsParam {
+	color?: string;
+	other?: string;
+}
 
+interface Settings {
+	setSettings: (val: SettingsParam | ((prevState: SettingsParam) => SettingsParam)) => void;
+	settingsParam: SettingsParam;
+}
+
+export default function SettingsPage(settings: Settings): JSX.Element {
 	appShellPropsSetter({
 		headerText: "Settings",
-		hide: {burger: false, startComputation: true, navBar: false, BackToSetup: true},
-		color
+		hide: {burger: false, startComputation: true, navBar: false, BackToSetup: true}
 	});
+
 	return (
 		<Select
 			label="Color"
-			defaultValue={currentAppShellProps.color}
+			defaultValue={settings.settingsParam.color}
 			data={[
 				{label: "blue", value: "blue"},
 				{label: "cyan", value: "cyan"},
@@ -32,7 +39,7 @@ export default function Wellcome(): JSX.Element {
 			]}
 			searchable
 			onChange={(color: string) => {
-				setColor(color);
+				settings.setSettings({color});
 			}}
 		/>
 	);

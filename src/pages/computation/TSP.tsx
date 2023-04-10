@@ -1,8 +1,6 @@
-import {Grid, Text, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import SolutionGraph from "../../components/SolutionGraph";
-import {useNavigate} from "react-router";
 import type {data_point} from "../../interfaces";
 import type {Node, EAPermData} from "../../RustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
@@ -17,8 +15,6 @@ export default function ComputationTSP(): JSX.Element {
 		[data, setData] = useState<data_point[]>([]),
 		/* The currently best solution */
 		[solution, setSolution] = useState<number[]>([]),
-		/* Used to change the page to render */
-		navigate = useNavigate(),
 		/* Indicates whether the backend is done computing */
 		[done, setDone] = useState<boolean>(false),
 		/* Genes (e.g. cities) that is specific to the user chosen problem */
@@ -46,7 +42,7 @@ export default function ComputationTSP(): JSX.Element {
 		} else {
 			invoke<EAPermData>("get_perm_ea")
 				.then((data) => {
-					// console.log(data);
+					console.log("data is: ", data);
 					setDone(data.done);
 					doneRequesting = data.done;
 					setSolution(data.solution);
@@ -63,31 +59,27 @@ export default function ComputationTSP(): JSX.Element {
 					setGenes(data.genes);
 				})
 				.catch((err) => {
-					console.log("Failed to send EA request to backend.");
-					console.log(err);
+					console.log("Failed to send EA request to backend: ", err);
 				});
 		}
 	}
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(getEAPerm, 1000));
+		// getEAPerm();
+		// setRequester(setInterval(getEAPerm, 1000));
 	}, []);
 
+	console.log("in TSP page");
 	/* The HTML for the page */
 	return (
-		<div id="myCanvasContainer">
-			<SolutionGraph genes={genes} solution={solution} done={done} />
-			<FitnessPlot data={data} />
+		<div className="TSP-Container">
+			<div className="split top" id="TSP-Solution-Container">
+				<SolutionGraph  />
+			</div>
+			<div className="split bottom">
+				<FitnessPlot data={data} />
+			</div>
 		</div>
-
-		/*
-		<Grid style={{paddingLeft: 30, paddingRight: 30}} columns={5} grow>
-			<Grid.Col span={4}>
-				<SolutionGraph genes={genes} solution={solution} done={done} />
-			</Grid.Col>
-			<FitnessPlot data={data} />
-		</Grid> 
-		*/
 	);
 }
