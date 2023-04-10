@@ -28,7 +28,7 @@ pub struct ComputationSABits {
 }
 
 impl Computation<EABitData> for ComputationSABits {
-    fn run(&mut self, arc: &Arc<Mutex<EABitData>>) {
+    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         let euler: f64 = std::f64::consts::E;
         let mut temperature: usize = self.start_temperature;
         let mut solution: TSPSolutionBits = TSPSolutionBits::new(
@@ -66,23 +66,24 @@ impl Computation<EABitData> for ComputationSABits {
                 }
             }
             temperature = self.cool(temperature);
-            {
-                let mut guard = arc.lock().unwrap();
-                guard.bitstr_size = self.optimal_solution.len();
-                //temperature > 0 {
-                if solution.get_fitness() < self.optimal_fitness {
-                    guard.done = false
-                } else {
-                    guard.done = true;
-                }
-                guard.optimal_fit = self.optimal_fitness;
-                let index: usize = guard.solutions.len();
-                guard
-                    .solutions
-                    .insert(index, solution.get_solution().to_bytes());
-                guard.fitnesses.insert(index, solution.get_fitness());
-                guard.optimal_sol = self.optimal_solution.to_bytes();
+            let next_lock = next.lock().unwrap();
+            let mut data_lock = data.lock().unwrap();
+            drop(next_lock);
+            data_lock.bitstr_size = self.optimal_solution.len();
+            //temperature > 0 {
+            if solution.get_fitness() < self.optimal_fitness {
+                data_lock.done = false
+            } else {
+                data_lock.done = true;
             }
+            data_lock.optimal_fit = self.optimal_fitness;
+            let index: usize = data_lock.solutions.len();
+            data_lock
+                .solutions
+                .insert(index, solution.get_solution().to_bytes());
+            data_lock.fitnesses.insert(index, solution.get_fitness());
+            data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            drop(data_lock);
         }
         // println!("after while. Fitness: {}", solution.get_fitness());
     }

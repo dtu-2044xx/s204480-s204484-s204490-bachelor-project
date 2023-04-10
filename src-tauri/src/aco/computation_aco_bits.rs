@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use bit_vec::BitVec;
 
 use crate::{
@@ -81,7 +83,7 @@ impl ComputationACOBits {
 }
 
 impl Computation<EABitData> for ComputationACOBits {
-    fn run(&mut self, output: &std::sync::Arc<std::sync::Mutex<EABitData>>) {
+    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         let mut best_fitness: usize = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
             // Construct new solution
@@ -118,22 +120,25 @@ impl Computation<EABitData> for ComputationACOBits {
             self.pheromones.update(self.solution.get_solution().clone());
 
             // Write data
-            {
-                let mut guard = output.lock().unwrap();
-                guard.bitstr_size = self.optimal_solution.len();
-                if best_fitness != self.optimal_fitness {
-                    guard.done = false;
-                } else {
-                    guard.done = true;
-                }
-                guard.optimal_fit = self.optimal_fitness;
-                let index: usize = guard.solutions.len();
-                guard
-                    .solutions
-                    .insert(index, self.solution.get_solution().to_bytes());
-                guard.fitnesses.insert(index, self.solution.get_fitness());
-                guard.optimal_sol = self.optimal_solution.to_bytes();
+            let next_lock = next.lock().unwrap();
+            let mut data_lock = data.lock().unwrap();
+            drop(next_lock);
+            data_lock.bitstr_size = self.optimal_solution.len();
+            if best_fitness != self.optimal_fitness {
+                data_lock.done = false;
+            } else {
+                data_lock.done = true;
             }
+            data_lock.optimal_fit = self.optimal_fitness;
+            let index: usize = data_lock.solutions.len();
+            data_lock
+                .solutions
+                .insert(index, self.solution.get_solution().to_bytes());
+            data_lock
+                .fitnesses
+                .insert(index, self.solution.get_fitness());
+            data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            drop(data_lock);
         }
     }
 }

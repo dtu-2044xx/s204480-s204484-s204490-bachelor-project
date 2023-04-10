@@ -25,8 +25,8 @@ use tauri::State;
 use traits::*;
 use ts_rs::TS;
 
-struct EABitState(Arc<Mutex<EABitData>>);
-struct EAPermState(Arc<Mutex<EAPermData>>);
+struct EABitState(Arc<Mutex<EABitData>>, Arc<Mutex<u8>>);
+struct EAPermState(Arc<Mutex<EAPermData>>, Arc<Mutex<u8>>);
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -107,7 +107,8 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
     }
 
     {
-        let output: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let next: Arc<Mutex<u8>> = arc.1.clone();
         std::thread::spawn(move || {
             let mut bit_vec: BitVec = BitVec::from_elem(4, false);
             if setup.gen_count != 0 {
@@ -139,7 +140,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 end_conditions,
                 setup.file_path,
             );
-            ea.run(&output);
+            ea.run(&data, &next);
         });
     }
 }
@@ -159,7 +160,8 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
     }
 
     {
-        let output: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let data = arc.0.clone();
+        let next = arc.1.clone();
         std::thread::spawn(move || {
             let mut bit_vec: BitVec = BitVec::from_elem(4, false);
             if setup.gen_count != 0 {
@@ -190,7 +192,7 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
                 setup.file_path,
                 end_conditions,
             );
-            aco.run(&output);
+            aco.run(&data, &next);
         });
     }
 }
@@ -210,7 +212,8 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        let data: Arc<Mutex<EABitData>> = arc.0.clone();
+        let next = arc.1.clone();
         std::thread::spawn(move || {
             let mut ea: ComputationEABits = ComputationEABits::new(
                 setup.mu,
@@ -221,7 +224,7 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
                 setup.bitstr_size,
                 setup.fitness_func,
             );
-            ea.run(&arc);
+            ea.run(&data, &next);
         });
     }
 }
@@ -241,7 +244,8 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        let data = arc.0.clone();
+        let next = arc.1.clone();
         std::thread::spawn(move || {
             let mut aco: ComputationACOBits = ComputationACOBits::new(
                 setup.evaporation,
@@ -249,7 +253,7 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
                 setup.mmas_type_str,
                 setup.fitness_func_str,
             );
-            aco.run(&arc);
+            aco.run(&data, &next);
         });
     }
 }
@@ -269,7 +273,8 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        let data = arc.0.clone();
+        let next = arc.1.clone();
         let mutation_probability: f64 = if setup.mutation_probability == 0. {
             1. / setup.bitstr_size as f64
         } else {
@@ -284,14 +289,19 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
                 setup.mutation_func,
                 mutation_probability,
             );
-            sa.run(&arc);
+            sa.run(&data, &next);
         });
     }
 }
 
 #[tauri::command]
 fn get_bit_ea(arc: State<EABitState>) -> EABitData {
-    arc.0.lock().unwrap().clone()
+    let next_lock = arc.1.lock().unwrap();
+    let data_lock = arc.0.lock().unwrap();
+    drop(next_lock);
+    let data = data_lock.clone();
+    drop(data_lock);
+    data
 }
 
 #[tauri::command]
@@ -318,8 +328,14 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(EABitState(Arc::new(Mutex::new(init_ea_bit_data))))
-        .manage(EAPermState(Arc::new(Mutex::new(init_ea_perm_data))))
+        .manage(EABitState(
+            Arc::new(Mutex::new(init_ea_bit_data)),
+            Arc::new(Mutex::new(0)),
+        ))
+        .manage(EAPermState(
+            Arc::new(Mutex::new(init_ea_perm_data)),
+            Arc::new(Mutex::new(0)),
+        ))
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
             get_bit_ea,
