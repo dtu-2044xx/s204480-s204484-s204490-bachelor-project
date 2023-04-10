@@ -1,4 +1,3 @@
-import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
 class SetupPermutationEA {
@@ -68,17 +67,15 @@ async function changeSelect(
 describe("EA permutation setup page", () => {
 	const page = new SetupPermutationEA();
 
-	beforeEach(async () => {
-		await page.open();
-	});
-
 	it("Should be able to start the computation with default values", async () => {
+		await page.open();
 		await expect(page.validity).toHaveText("");
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		await $("#backBtn").click();
 	});
 	it("Should not accept negative numbers as input", async () => {
+		await page.open();
 		await page.genCount.setValue(-1);
 		await page.fitnessLimit.setValue(-1);
 		await page.changeLimit.setValue(-1);
