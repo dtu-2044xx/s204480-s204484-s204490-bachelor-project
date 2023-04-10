@@ -43,7 +43,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<NumberInput
 					id="temp"
 					label="Start Temperature"
-					placeholder={`Default is ${defaultStartTemperature}.`}
+					placeholder={`Default is ${defaultStartTemperature}`}
 					min={1}
 					onChange={(val: number) => {
 						if (val === undefined) val = defaultStartTemperature;
@@ -74,7 +74,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<NumberInput
 					id="bitStrSize"
 					label="Bitstring size"
-					placeholder="The amount of bits solutions consist of"
+					placeholder={`The amount of bits solutions consist of. Default is ${defaultBitstrSize}.`}
 					min={1}
 					onChange={(val: number) => {
 						if (val === undefined) val = defaultBitstrSize;

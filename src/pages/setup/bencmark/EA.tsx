@@ -43,7 +43,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				id="mu"
 				hideControls
 				label="µ (mu)"
-				placeholder="Population size"
+				placeholder={`Population size. Default is ${defaultMu}.`}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultMu;
@@ -54,7 +54,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				id="lambda"
 				hideControls
 				label="λ (lambda)"
-				placeholder="Offspring size"
+				placeholder={`Offspring size. Default is ${defaultLambda}.`}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultLambda;
@@ -65,7 +65,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				id="bitStrSize"
 				hideControls
 				label="Bitstring size"
-				placeholder="The amount of bits solutions consists of"
+				placeholder={`The amount of bits solutions consist of. Default is ${defaultBitstrSize}.`}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultBitstrSize;
@@ -75,7 +75,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			<Select
 				id="mutateMethod"
 				label="Mutation method"
-				placeholder="Pick which mutation method should be used"
+				placeholder={`Pick which mutation method should be used. Default is ${defaultMutationFunc}.`}
 				data={[
 					{
 						value: "EqualDistFlip",
@@ -92,7 +92,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			<Select
 				id="fitnessFunc"
 				label="Fitness function"
-				placeholder="Pick which fitness function to use"
+				placeholder={`Pick which fitness function to use. Default is ${defaultFitnessFunc}.`}
 				data={[
 					{
 						value: "OneMax",
@@ -114,7 +114,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				id="numberOfRuns"
 				hideControls
 				label="Amount of Runs"
-				placeholder="The amount of times to run these configurations concurrently"
+				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultAmountOfRuns;
