@@ -148,38 +148,36 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
         for _ in 0..amount_of_threads {
             let arc: Arc<Mutex<EABitData>> = arc.0.clone();
             let setup_clone = setup.clone();
-            array_of_runs.push(std::thread::spawn(move || {
-                loop {
-                    let mut found_unstarted_run: bool = false;
-                    let mut index: usize;
-                    {
-                        let mut guard = arc.lock().unwrap();
-                        index = guard.begun_runs.len();
-                        for i in 0..guard.begun_runs.len() {
-                            if !guard.begun_runs[i] {
-                                found_unstarted_run = true;
-                                index = i;
-                                break;
-                            }
-                        }
-                        if found_unstarted_run {
-                            guard.begun_runs[index] = true;
-                        } else {
+            array_of_runs.push(std::thread::spawn(move || loop {
+                let mut found_unstarted_run: bool = false;
+                let mut index: usize;
+                {
+                    let mut guard = arc.lock().unwrap();
+                    index = guard.begun_runs.len();
+                    for i in 0..guard.begun_runs.len() {
+                        if !guard.begun_runs[i] {
+                            found_unstarted_run = true;
+                            index = i;
                             break;
                         }
                     }
-                    let mut ea: ComputationEABits = ComputationEABits::new(
-                        setup_clone.mu,
-                        setup_clone.lambda,
-                        setup_clone.mutation_func.clone(),
-                        0.05,
-                        "Plus".to_string(),
-                        setup_clone.bitstr_size,
-                        setup_clone.fitness_func.clone(),
-                    );
-                    ea.set_index(index);
-                    ea.run(&arc);
+                    if found_unstarted_run {
+                        guard.begun_runs[index] = true;
+                    } else {
+                        break;
+                    }
                 }
+                let mut ea: ComputationEABits = ComputationEABits::new(
+                    setup_clone.mu,
+                    setup_clone.lambda,
+                    setup_clone.mutation_func.clone(),
+                    0.05,
+                    "Plus".to_string(),
+                    setup_clone.bitstr_size,
+                    setup_clone.fitness_func.clone(),
+                );
+                ea.set_index(index);
+                ea.run(&arc);
             }));
         }
     }
