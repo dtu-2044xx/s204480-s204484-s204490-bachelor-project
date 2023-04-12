@@ -14,7 +14,7 @@ export default function BenchmarkGraph({
 	optimalSol,
 	done
 }: props): JSX.Element {
-	/** Calculates the y coordinate of the given bitstring */
+	/** Calculates the x coordinate of the given bitstring */
 	function calcX(b: number[]): number {
 		let sum: number = 0;
 		b.forEach((bit) => {
@@ -23,7 +23,7 @@ export default function BenchmarkGraph({
 		return sum;
 	}
 
-	/** Calculates the x coordinate of the given bitstring */
+	/** Calculates the y coordinate of the given bitstring */
 	function calcY(b: number[]): number {
 		let sumL: number = 0;
 		for (let index = 0; index < Math.floor(b.length / 2); index++) {
@@ -41,8 +41,37 @@ export default function BenchmarkGraph({
 		return ((value - x1) * (y2 - x2)) / (y1 - x1) + x2;
 	}
 
+	function drawHypercube(p5: p5Types): void {
+		p5.noFill();
+		p5.strokeWeight(3);
+
+		// Left half (top half before rotation)
+		p5.beginShape();
+		for (let x = 0; x <= res; x++) {
+			p5.vertex(
+				map(x, 0, res, pad, p5.width - pad),
+				map(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, pad)
+			);
+		}
+		p5.endShape();
+
+		// Right half (bottom half before rotation)
+		p5.beginShape();
+		for (let x = 0; x <= res; x++) {
+			p5.vertex(
+				map(x, 0, res, pad, p5.width - pad),
+				map(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, p5.height - pad)
+			);
+		}
+		p5.endShape();
+		p5.strokeWeight(1);
+	}
+
 	// Calculate the highest and lowest values of the x- and y-ranges.
-	const lowX = 0,
+	const dim = 400,
+		pad = 10,
+		res = 30,
+		lowX = 0,
 		highX = bitstrSize,
 		R = Array<number>(bitstrSize).fill(0);
 	R.fill(1, Math.floor(R.length / 2));
@@ -51,42 +80,31 @@ export default function BenchmarkGraph({
 	const lowY = calcY(R),
 		highY = calcY(L),
 		setup = (p5: p5Types, canvasParentRef: Element): void => {
-			p5.createCanvas(500, 500).parent(canvasParentRef);
-			p5.background(255);
+			p5.createCanvas(dim, dim).parent(canvasParentRef);
+			p5.translate(p5.width / 2, p5.height / 2);
+			p5.rotate(p5.HALF_PI * 3);
+			p5.translate(-(p5.width / 2), -(p5.height / 2));
+			drawHypercube(p5);
 		},
 		draw = (p5: p5Types): void => {
-			console.log(lowX, highX, lowY, highY);
+			console.log("lowX: ", lowX, "highX: ", highX, "lowY: ", lowY, "highY: ", highY);
 			if (done) p5.noLoop();
-			p5.clear();
-			p5.fill(0, 0, 0);
+			// p5.clear();
 
 			// Rotate 270 degrees around center of canvas
-			p5.translate(250, 250);
+			p5.translate(p5.width / 2, p5.height / 2);
 			p5.rotate(p5.HALF_PI * 3);
-			p5.translate(-250, -250);
+			p5.translate(-(p5.width / 2), -(p5.height / 2));
 
 			// Draw the hypercube
-			for (let x = 0; x < highX; x += 0.001) {
-				// Left half (top half before rotation)
-				p5.ellipse(
-					map(x, lowX, highX, 10, 490),
-					map(highY * p5.sin(x * p5.PI * (1 / highX)), 0, highY, 245, 10),
-					5
-				);
-				// Right half (bottom half before rotation)
-				p5.ellipse(
-					map(x, lowX, highX, 10, 490),
-					map(highY * p5.sin(x * p5.PI * (1 / highX)), 0, highY, 245, 490),
-					5
-				);
-			}
+			// drawHypercube(p5);
 
 			// Draw all the solutions in blue.
 			p5.fill(0, 0, 255);
 			solutions.forEach((solution) => {
 				p5.ellipse(
-					map(calcX(solution), lowX, highX, 10, 490),
-					map(calcY(solution), lowY, highY, 490, 10),
+					map(calcX(solution), lowX, highX, pad, p5.width - pad),
+					map(calcY(solution), lowY, highY, p5.height - pad, pad),
 					10
 				);
 			});
@@ -94,8 +112,8 @@ export default function BenchmarkGraph({
 			// Draw all the solutions in blue.
 			p5.fill(255, 0, 0);
 			p5.ellipse(
-				map(calcX(optimalSol), lowX, highX, 10, 490),
-				map(calcY(optimalSol), lowY, highY, 490, 10),
+				map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
+				map(calcY(optimalSol), lowY, highY, p5.height - pad, pad),
 				10
 			);
 		};
