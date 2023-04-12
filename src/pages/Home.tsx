@@ -55,6 +55,7 @@ export default function Home(): JSX.Element {
 									}}
 								/>
 								<NavLink
+									id="SetupPermutationACO"
 									label="ACO Permutation"
 									style={{borderRadius: 0}}
 									onClick={() => {
