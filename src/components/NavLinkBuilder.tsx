@@ -5,7 +5,7 @@ import {Link} from "react-router-dom";
 export interface INavbar {
 	navSections: Array<{
 		topic: string;
-		pages: Array<{label: string; linkTo: string}>;
+		pages: Array<{label: string; linkTo: string; id: string}>;
 	}>;
 }
 
@@ -26,6 +26,7 @@ export function NavLinkBuilder(input: INavbar): JSX.Element {
 								<NavLink<typeof Link>
 									key={page.label}
 									label={page.label}
+									id={page.id}
 									active={
 										input.navSections.length * indexIn + indexOut === active
 									}

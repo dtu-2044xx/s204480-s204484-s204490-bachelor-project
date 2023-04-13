@@ -49,6 +49,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	return (
 		<Stack>
 			<NumberInput
+				id="mu"
 				label="µ (mu)"
 				placeholder={`Population size. Default is ${defaultMu}.`}
 				min={1}

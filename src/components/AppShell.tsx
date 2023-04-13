@@ -11,17 +11,21 @@ const navbarData: INavbar = {
 		{
 			topic: "Permutation Setup",
 			pages: [
-				{label: "EA Permutation", linkTo: "/SetupPermutationEA"},
-				{label: "SA Permutation", linkTo: "/SetupPermutationSA"},
-				{label: "ACO Permutation", linkTo: "/SetupPermutationACO"}
+				{label: "EA Permutation", linkTo: "/SetupPermutationEA", id: "SetupPermutationEA"},
+				{label: "SA Permutation", linkTo: "/SetupPermutationSA", id: "SetupPermutationSA"},
+				{
+					label: "ACO Permutation",
+					linkTo: "/SetupPermutationACO",
+					id: "SetupPermutationACO"
+				}
 			]
 		},
 		{
 			topic: "Benchmark Setup",
 			pages: [
-				{label: "EA Benchmark", linkTo: "/SetupBenchmarkEA"},
-				{label: "SA Benchmark", linkTo: "/SetupBenchmarkSA"},
-				{label: "ACO Benchmark", linkTo: "/SetupBenchmarkACO"}
+				{label: "EA Benchmark", linkTo: "/SetupBenchmarkEA", id: "SetupBenchmarkEA"},
+				{label: "SA Benchmark", linkTo: "/SetupBenchmarkSA", id: "SetupBenchmarkSA"},
+				{label: "ACO Benchmark", linkTo: "/SetupBenchmarkACO", id: "SetupBenchmarkACO"}
 			]
 		}
 	]
@@ -81,6 +85,7 @@ export default function AppShellMain(): JSX.Element {
 					<Button<typeof Link>
 						variant="subtle"
 						pl={0}
+						id="backBtn"
 						style={{backgroundColor: "transparent"}}
 						hidden={appShellProps.hide?.BackToSetup ?? true}
 						component={Link}
@@ -99,6 +104,7 @@ export default function AppShellMain(): JSX.Element {
 						<FootBuilder footerText={appShellProps.footerText} />
 						<Button<typeof Link>
 							style={{backgroundColor: "transparent"}}
+							id="startBtn"
 							variant="subtle"
 							color="green"
 							fw="bold"
