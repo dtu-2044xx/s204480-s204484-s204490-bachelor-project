@@ -12,6 +12,7 @@ dist/*
 dist-ssr
 *.local
 !dist/.gitkeep
+docs
 
 # Editor directories and files
 .vscode/*

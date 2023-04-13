@@ -1,5 +1,6 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
+import {calcHyperX as calcX, calcHyperY as calcY, numberMapping as map} from "../functions";
 
 interface props {
 	bitstrSize: number;
@@ -14,33 +15,6 @@ export default function BenchmarkGraph({
 	optimalSol,
 	done
 }: props): JSX.Element {
-	/** Calculates the x coordinate of the given bitstring */
-	function calcX(b: number[]): number {
-		let sum: number = 0;
-		b.forEach((bit) => {
-			if (bit === 1) sum += 1;
-		});
-		return sum;
-	}
-
-	/** Calculates the y coordinate of the given bitstring */
-	function calcY(b: number[]): number {
-		let sumL: number = 0;
-		for (let index = 0; index < Math.floor(b.length / 2); index++) {
-			if (b[index] === 1) sumL += 1 * (index + 1);
-		}
-		let sumR: number = 0;
-		for (let index = Math.floor(b.length / 2); index < b.length; index++) {
-			if (b[index] === 1) sumR += 1 * (index + 1 - Math.floor(b.length / 2));
-		}
-		return sumL - sumR;
-	}
-
-	/** Maps a value from range [x1;y1] to range [x2;y2] */
-	function map(value: number, x1: number, y1: number, x2: number, y2: number): number {
-		return ((value - x1) * (y2 - x2)) / (y1 - x1) + x2;
-	}
-
 	function drawHypercube(p5: p5Types): void {
 		p5.noFill();
 		p5.strokeWeight(3);
