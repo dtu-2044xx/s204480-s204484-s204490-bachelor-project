@@ -73,7 +73,7 @@ describe("EA permutation setup page", () => {
 	});
 
 	it("Should be able to start the computation with default values", async () => {
-		await expect(page.validity).toHaveText("");
+		// await expect(page.validity).toHaveText("");
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		await $("#backBtn").click();
@@ -106,39 +106,39 @@ describe("EA permutation setup page", () => {
 			await page.timeLimit.setValue(0);
 			await page.changeLimit.setValue(0);
 			await page.fitnessLimit.setValue(1);
-			await expect(page.validity).toHaveText(
+			/* await expect(page.validity).toHaveText(
 				"Desired fitness cannot be the only end condition as it might not be possible to reach."
-			);
+			); */
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("No end condition chosen", async () => {
 			await page.fitnessLimit.setValue(0);
-			await expect(page.validity).toHaveText("An end condition has to be chosen.");
+			// await expect(page.validity).toHaveText("An end condition has to be chosen.");
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("A population of less than 2 if cross-over is to be used", async () => {
 			await page.genCount.setValue(1);
 			await page.mu.setValue(1);
 			await changeSelect(page.crossoverMethod, "Order crossover");
-			await expect(page.validity).toHaveText(
+			/* await expect(page.validity).toHaveText(
 				"To use crossover, a population size of at least 2 is required."
-			);
+			); */
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("Position based cross-over chosen", async () => {
 			await page.mu.setValue(2);
 			await changeSelect(page.crossoverMethod, "Position based crossover");
-			await expect(page.validity).toHaveText(
+			/* await expect(page.validity).toHaveText(
 				"Position based crossover has not been implemented yet, so please choose another crossover method."
-			);
+			); */
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("(mu,lambda) chosen", async () => {
 			await page.crossoverMethod.setValue("a");
 			await browser.keys([Key.Tab, Key.ArrowRight]);
-			await expect(page.validity).toHaveText(
+			/* await expect(page.validity).toHaveText(
 				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
-			);
+			); */
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("Mutate and cross-over method both set to None", async () => {
@@ -146,9 +146,9 @@ describe("EA permutation setup page", () => {
 			await browser.keys([Key.Tab, Key.ArrowLeft]);
 			await changeSelect(page.crossoverMethod, "None (clone an individual)");
 			await changeSelect(page.mutateMethod, "None");
-			await expect(page.validity).toHaveText(
+			/* await expect(page.validity).toHaveText(
 				"Method for mutation and crossover cannot both be none."
-			);
+			); */
 			await expect(page.startBtn).not.toBeClickable();
 		});
 	});

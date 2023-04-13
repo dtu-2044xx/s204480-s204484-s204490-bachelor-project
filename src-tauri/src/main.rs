@@ -25,8 +25,8 @@ use tauri::State;
 use traits::*;
 use ts_rs::TS;
 
-struct EABitState(Arc<Mutex<EABitData>>);
-struct EAPermState(Arc<Mutex<EAPermData>>);
+struct EABitState(Arc<Mutex<EABitData>>, Arc<Mutex<u8>>);
+struct EAPermState(Arc<Mutex<EAPermData>>, Arc<Mutex<u8>>);
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -68,6 +68,7 @@ struct EABenchSetup {
     bitstr_size: usize,
     fitness_func: String,
     mutation_func: String,
+    amount_of_runs: usize,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -107,7 +108,8 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
     }
 
     {
-        let output: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let next: Arc<Mutex<u8>> = arc.1.clone();
         std::thread::spawn(move || {
             let mut bit_vec: BitVec = BitVec::from_elem(4, false);
             if setup.gen_count != 0 {
@@ -139,7 +141,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 end_conditions,
                 setup.file_path,
             );
-            ea.run(&output);
+            ea.run(&data, &next);
         });
     }
 }
@@ -159,7 +161,8 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
     }
 
     {
-        let output: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let data = arc.0.clone();
+        let next = arc.1.clone();
         std::thread::spawn(move || {
             let mut bit_vec: BitVec = BitVec::from_elem(4, false);
             if setup.gen_count != 0 {
@@ -190,7 +193,7 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
                 setup.file_path,
                 end_conditions,
             );
-            aco.run(&output);
+            aco.run(&data, &next);
         });
     }
 }
@@ -206,23 +209,60 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![0; setup.amount_of_runs],
+            begun_runs: vec![false; setup.amount_of_runs],
+            finished_runs: vec![false; setup.amount_of_runs],
         };
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
-        std::thread::spawn(move || {
-            let mut ea: ComputationEABits = ComputationEABits::new(
-                setup.mu,
-                setup.lambda,
-                setup.mutation_func,
-                0.05,
-                "Plus".to_string(),
-                setup.bitstr_size,
-                setup.fitness_func,
-            );
-            ea.run(&arc);
-        });
+        // should handle the result on the following line for available_parallelism instead of unwrapping
+        let constant: usize = 3;
+        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
+        amount_of_threads *= constant;
+        if amount_of_threads > setup.amount_of_runs {
+            amount_of_threads = setup.amount_of_runs;
+        }
+        let mut array_of_runs = vec![];
+        for _ in 0..amount_of_threads {
+            let data = arc.0.clone();
+            let next = arc.1.clone();
+            let setup_clone = setup.clone();
+            array_of_runs.push(std::thread::spawn(move || loop {
+                let mut found_unstarted_run: bool = false;
+                let mut index: usize;
+
+                let next_lock = next.lock().unwrap();
+                let mut data_lock = data.lock().unwrap();
+                drop(next_lock);
+                index = data_lock.begun_runs.len();
+                for i in 0..data_lock.begun_runs.len() {
+                    if !data_lock.begun_runs[i] {
+                        found_unstarted_run = true;
+                        index = i;
+                        break;
+                    }
+                }
+                if found_unstarted_run {
+                    data_lock.begun_runs[index] = true;
+                } else {
+                    break;
+                }
+                drop(data_lock);
+
+                let mut ea: ComputationEABits = ComputationEABits::new(
+                    setup_clone.mu,
+                    setup_clone.lambda,
+                    setup_clone.mutation_func.clone(),
+                    0.05,
+                    "Plus".to_string(),
+                    setup_clone.bitstr_size,
+                    setup_clone.fitness_func.clone(),
+                );
+                ea.set_index(index);
+                ea.run(&data, &next);
+            }));
+        }
     }
 }
 
@@ -237,11 +277,15 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![],
+            begun_runs: vec![],
+            finished_runs: vec![],
         };
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        let data = arc.0.clone();
+        let next = arc.1.clone();
         std::thread::spawn(move || {
             let mut aco: ComputationACOBits = ComputationACOBits::new(
                 setup.evaporation,
@@ -249,7 +293,7 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
                 setup.mmas_type_str,
                 setup.fitness_func_str,
             );
-            aco.run(&arc);
+            aco.run(&data, &next);
         });
     }
 }
@@ -265,11 +309,15 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![],
+            begun_runs: vec![],
+            finished_runs: vec![],
         };
         *guard = init_dat;
     }
     {
-        let arc: Arc<Mutex<EABitData>> = arc.0.clone();
+        let data = arc.0.clone();
+        let next = arc.1.clone();
         let mutation_probability: f64 = if setup.mutation_probability == 0. {
             1. / setup.bitstr_size as f64
         } else {
@@ -284,14 +332,19 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
                 setup.mutation_func,
                 mutation_probability,
             );
-            sa.run(&arc);
+            sa.run(&data, &next);
         });
     }
 }
 
 #[tauri::command]
 fn get_bit_ea(arc: State<EABitState>) -> EABitData {
-    arc.0.lock().unwrap().clone()
+    let next_lock = arc.1.lock().unwrap();
+    let data_lock = arc.0.lock().unwrap();
+    drop(next_lock);
+    let data = data_lock.clone();
+    drop(data_lock);
+    data
 }
 
 #[tauri::command]
@@ -307,6 +360,9 @@ fn main() {
         optimal_fit: 0,
         fitnesses: vec![],
         done: false,
+        generations: vec![],
+        begun_runs: vec![],
+        finished_runs: vec![],
     };
 
     let init_ea_perm_data: EAPermData = EAPermData {
@@ -318,8 +374,14 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(EABitState(Arc::new(Mutex::new(init_ea_bit_data))))
-        .manage(EAPermState(Arc::new(Mutex::new(init_ea_perm_data))))
+        .manage(EABitState(
+            Arc::new(Mutex::new(init_ea_bit_data)),
+            Arc::new(Mutex::new(0)),
+        ))
+        .manage(EAPermState(
+            Arc::new(Mutex::new(init_ea_perm_data)),
+            Arc::new(Mutex::new(0)),
+        ))
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
             get_bit_ea,

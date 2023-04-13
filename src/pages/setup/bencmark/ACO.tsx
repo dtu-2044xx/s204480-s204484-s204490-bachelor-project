@@ -1,18 +1,22 @@
-import {Title, Stack, NumberInput, Select, Button, SegmentedControl} from "@mantine/core";
+import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import {useNavigate} from "react-router-dom";
 import type {ACOBenchSetup} from "../../../RustTypes";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const [setupObj, setSetupObj] = useState<ACOBenchSetup>({
-			evaporation: 0.5,
-			bitstrSize: 24,
-			mmasTypeStr: "Star",
-			fitnessFuncStr: "OneMax"
-		}),
-		/* Used to change the page to render */
-		navigate = useNavigate();
+		evaporation: 0.5,
+		bitstrSize: 24,
+		mmasTypeStr: "Star",
+		fitnessFuncStr: "OneMax"
+	});
+	appShellPropsSetter({
+		headerText: "ACO Benchmark Setup",
+		backTo: "SetupBenchmarkACO",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput: true, link: "/ComputationBenchmark", start: startACO}
+	});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startACO(): void {
@@ -28,9 +32,6 @@ export default function SetupBencmarkACO(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title id="title" order={1}>
-				ACO Benchmark Setup
-			</Title>
 			<NumberInput
 				id="bitStrSize"
 				label="Bitstring size"
@@ -84,17 +85,6 @@ export default function SetupBencmarkACO(): JSX.Element {
 					setSetupObj({...setupObj, mmasTypeStr: val});
 				}}
 			/>
-			<Button
-				id="startBtn"
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startACO();
-					navigate("/ComputationBenchmark");
-				}}
-			>
-				Start computation
-			</Button>
 		</Stack>
 	);
 }

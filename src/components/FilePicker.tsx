@@ -3,7 +3,7 @@ import {useState} from "react";
 import {open} from "@tauri-apps/api/dialog";
 import {IconAlertCircle} from "@tabler/icons-react";
 
-interface filePickerProps {
+interface FilePickerProps {
 	buttonText: string;
 	setFilePath: React.Dispatch<React.SetStateAction<string>>;
 	setProblem: React.Dispatch<React.SetStateAction<string | undefined>>;
@@ -15,27 +15,27 @@ export default function FilePicker({
 	setFilePath,
 	setProblem,
 	defaultFilePath
-}: filePickerProps): JSX.Element {
+}: FilePickerProps): JSX.Element {
 	const // Set values
-		[text, setText] = useState<string>(buttonText),
-		[AlertObj, setAlertObj] = useState<JSX.Element>(<></>),
-		// File picker
-		getFilePath = async (): Promise<void> => {
-			try {
-				const selectedPath = await open({
-					multiple: false,
-					title: "Open Text File"
-				});
-				console.log(selectedPath);
-				if (selectedPath === null) return;
-				const path = selectedPath as string,
-					fileName = path.replace(/^.*[\\/]/, "");
-				setFilePath(path);
-				setText(determineProblem(fileName, false));
-			} catch (err) {
-				console.log(err);
-			}
-		};
+		[text, setText] = useState<string>(buttonText);
+	const [AlertObj, setAlertObj] = useState<JSX.Element>(<></>);
+	// File picker
+	const getFilePath = async (): Promise<void> => {
+		try {
+			const selectedPath = await open({
+				multiple: false,
+				title: "Open Text File"
+			});
+			console.log(selectedPath);
+			if (selectedPath === null) return;
+			const path = selectedPath as string;
+			const fileName = path.replace(/^.*[\\/]/, "");
+			setFilePath(path);
+			setText(determineProblem(fileName, false));
+		} catch (err) {
+			console.log(err);
+		}
+	};
 
 	function determineProblem(fileName: string, defaultFile: boolean): string {
 		const extension = fileName.replace(/^.*\./, "");

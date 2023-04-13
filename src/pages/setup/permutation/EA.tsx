@@ -1,83 +1,65 @@
-import {
-	Button,
-	NumberInput,
-	SegmentedControl,
-	Select,
-	Title,
-	Text,
-	Stack,
-	TextInput,
-	createStyles,
-	Grid
-} from "@mantine/core";
+import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
-
-const useStyles = createStyles((theme) => ({
-	root: {
-		position: "relative"
-	},
-
-	input: {
-		boxShadow: "none",
-		borderRadius: 0
-	},
-
-	label: {
-		pointerEvents: "none",
-		fontSize: theme.fontSizes.sm,
-		paddingLeft: 4,
-		paddingBottom: 4,
-		zIndex: 1
-	}
-}));
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationEA(): JSX.Element {
-	const defaultGenCount = 2_000,
-		defaultMu = 1,
-		defaultLambda = 1,
-		defaultMutateMethod = "2-opt",
-		defaultCrossoverMethod = "none",
-		defaultEAType = "+",
-		defaultTimeLimit = 0,
-		defaultFitnessLimit = 0,
-		defaultChangeLimit = 0,
-		defaultFilePath = "eil51.tsp",
-		[genCount, setGenCount] = useState<number>(defaultGenCount),
-		[mu, setMu] = useState<number>(defaultMu),
-		[lambda, setLambda] = useState<number>(defaultLambda),
-		[mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod),
-		[crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod),
-		[eaType, setEAType] = useState<string>(defaultEAType),
-		[timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit),
-		[fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit),
-		[changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit),
-		/* Determines if the user's input is valid or not */
-		[validInput, setValidInput] = useState<boolean>(true),
-		/* A label that says what the user needs to do in order to make their input valid */
-		[validityLabel, setValidityLabel] = useState<string>(""),
-		/* Used to change the page to render */
-		navigate = useNavigate(),
-		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		[problem, setProblem] = useState<string>(),
-		{classes} = useStyles(),
-		/* Object for containing all of the user's parameters */
-		setupObj: EAPermSetup = {
-			filePath,
-			genCount,
-			mu,
-			lambda,
-			mutateMethod,
-			crossMethod,
-			eaType,
-			timeLimit,
-			fitnessLimit,
-			changeLimit
-		};
+	const // Default values
+		defaultGenCount = 2_000;
+	const defaultMu = 1;
+	const defaultLambda = 1;
+	const defaultMutateMethod = "2-opt";
+	const defaultCrossoverMethod = "none";
+	const defaultEAType = "+";
+	const defaultTimeLimit = 0;
+	const defaultFitnessLimit = 0;
+	const defaultChangeLimit = 0;
+	const defaultFilePath = "eil51.tsp";
+	//
+	// Set states
+	const [genCount, setGenCount] = useState<number>(defaultGenCount);
+	const [mu, setMu] = useState<number>(defaultMu);
+	const [lambda, setLambda] = useState<number>(defaultLambda);
+	const [mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod);
+	const [crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod);
+	const [eaType, setEAType] = useState<string>(defaultEAType);
+	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
+	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
+	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Used to change the page to render */
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [problem, setProblem] = useState<string>();
+	//
+	// Object for containing all of the user's parameters
+	const setupObj: EAPermSetup = {
+		filePath,
+		genCount,
+		mu,
+		lambda,
+		mutateMethod,
+		crossMethod,
+		eaType,
+		timeLimit,
+		fitnessLimit,
+		changeLimit
+	};
+
+	appShellPropsSetter({
+		headerText: "EA Permutation Setup",
+		footerText: {
+			message: [{text: validityLabel}]
+		},
+		backTo: "/SetupPermutationEA",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
+	});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startPermEA(): void {
@@ -127,9 +109,9 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
-		console.log(setupObj);
 		checkInput();
 	}, [setupObj]);
+
 	/**
 	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
 	 * Example inputs: '5s', '1h1m5s'.
@@ -151,10 +133,7 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<Stack>
-			<Title id="title" order={1}>
-				EA Permutation Setup
-			</Title>
+		<Stack className="page">
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={setFilePath}
@@ -165,16 +144,13 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						hideControls
 						label="Generation count"
 						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
-						withAsterisk
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
 							setGenCount(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -190,13 +166,11 @@ export default function SetupPermutationEA(): JSX.Element {
 							else timeLimit = convertTimeLimit(val);
 							setTimeLimit(timeLimit);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						hideControls
 						label="Desired fitness value"
 						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
 						min={0}
@@ -204,13 +178,11 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultFitnessLimit;
 							setFitnessLimit(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						hideControls
 						label="Limit without change"
 						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
 						min={0}
@@ -218,37 +190,30 @@ export default function SetupPermutationEA(): JSX.Element {
 							if (val === undefined) val = defaultChangeLimit;
 							setChangeLimit(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						hideControls
 						label="Population size ('µ' or 'mu')"
 						placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
-						withAsterisk
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultMu;
 							setMu(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						hideControls
 						label="Offspring count ('λ' or 'lambda')"
 						placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
-						withAsterisk
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultLambda;
 							setLambda(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -269,7 +234,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						searchable
 						nothingFound="That method was not found"
 						withAsterisk
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -289,7 +253,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						searchable
 						nothingFound="That method was not found"
 						withAsterisk
-						classNames={classes}
 					/>
 				</Grid.Col>
 			</Grid>
@@ -301,21 +264,6 @@ export default function SetupPermutationEA(): JSX.Element {
 				]}
 				onChange={setEAType}
 			/>
-			<Button
-				id="startBtn"
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startPermEA();
-					navigate("/ComputationTSP");
-				}}
-				disabled={!validInput}
-			>
-				Start computation
-			</Button>
-			<Text id="validity" ta="center">
-				{validityLabel}
-			</Text>
 		</Stack>
 	);
 }

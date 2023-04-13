@@ -1,0 +1,35 @@
+import {useEffect, useState} from "react";
+import {useOutletContext} from "react-router-dom";
+
+export interface AppShellProps {
+	headerText?: string;
+	footerText?: {
+		data?: Array<{description: string; value: number}>;
+		message?: Array<{text: string}>;
+	};
+	hide?: {navBar?: boolean; startComputation?: boolean; burger?: boolean; BackToSetup?: boolean};
+	backTo?: string;
+	computation?: {validInput: boolean; start: any; link: string};
+}
+
+type AppShellPropsUseState = React.Dispatch<React.SetStateAction<AppShellProps>>;
+
+export let currentAppShellProps: AppShellProps;
+
+export function appShellPropsSetter(appShellProps: AppShellProps): void {
+	const setAppShellProps = useOutletContext<AppShellPropsUseState>();
+
+	currentAppShellProps = {...currentAppShellProps, ...appShellProps};
+
+	useEffect(() => {
+		setAppShellProps(currentAppShellProps);
+	}, [appShellProps]);
+}
+
+export function appShellPropsGetter(
+	initAppShellProps: AppShellProps
+): [AppShellProps, AppShellPropsUseState] {
+	const [appShellProps, setAppShellProps] = useState<AppShellProps>(initAppShellProps);
+	currentAppShellProps = appShellProps;
+	return [appShellProps, setAppShellProps];
+}

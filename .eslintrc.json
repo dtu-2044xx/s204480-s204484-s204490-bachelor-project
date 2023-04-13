@@ -47,7 +47,6 @@
 		"@typescript-eslint/strict-boolean-expressions": [
 			"error",
 			{"allowNullableNumber": true, "allowNullableString": true}
-		],
-		"one-var": ["error", "consecutive"]
+		]
 	}
 }

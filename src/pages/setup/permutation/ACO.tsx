@@ -1,79 +1,55 @@
-import {
-	Button,
-	NumberInput,
-	SegmentedControl,
-	Title,
-	Text,
-	Stack,
-	TextInput,
-	createStyles,
-	Grid
-} from "@mantine/core";
+import {NumberInput, SegmentedControl, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {ACOPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
-
-const useStyles = createStyles((theme) => ({
-	root: {
-		position: "relative"
-	},
-
-	input: {
-		boxShadow: "none",
-		borderRadius: 0
-	},
-
-	label: {
-		pointerEvents: "none",
-		fontSize: theme.fontSizes.sm,
-		paddingLeft: 4,
-		paddingBottom: 4,
-		zIndex: 1
-	}
-}));
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationACO(): JSX.Element {
-	const defaultGenCount = 2_000,
-		defaultEvaporation = 0.5,
-		defaultMMASTypeStr = "Star",
-		defaultAlpha = 1,
-		defaultBeta = 1,
-		defaultTimeLimit = 0,
-		defaultFitnessLimit = 0,
-		defaultChangeLimit = 0,
-		defaultFilePath = "eil51.tsp",
-		[genCount, setGenCount] = useState<number>(defaultGenCount),
-		[alpha, setAlpha] = useState<number>(defaultAlpha),
-		[beta, setBeta] = useState<number>(defaultBeta),
-		[evaporation, setEvaporation] = useState<number>(defaultEvaporation),
-		[mmasTypeStr, setMMASTypeStr] = useState<string>(defaultMMASTypeStr),
-		[timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit),
-		[fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit),
-		[changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit),
-		/* Determines if the user's input is valid or not */
-		[validInput, setValidInput] = useState<boolean>(true),
-		/* A label that says what the user needs to do in order to make their input valid */
-		[validityLabel, setValidityLabel] = useState<string>(""),
-		/* Used to change the page to render */
-		navigate = useNavigate(),
-		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		[problem, setProblem] = useState<string>(),
-		{classes} = useStyles(),
-		/* Object for containing all of the user's parameters */
-		setupObj: ACOPermSetup = {
-			filePath,
-			genCount,
-			timeLimit,
-			fitnessLimit,
-			changeLimit,
-			alpha,
-			beta,
-			evaporation,
-			mmasTypeStr
-		};
+	const defaultGenCount = 2_000;
+	const defaultEvaporation = 0.5;
+	const defaultMMASTypeStr = "Star";
+	const defaultAlpha = 1;
+	const defaultBeta = 1;
+	const defaultTimeLimit = 0;
+	const defaultFitnessLimit = 0;
+	const defaultChangeLimit = 0;
+	const defaultFilePath = "eil51.tsp";
+	const [genCount, setGenCount] = useState<number>(defaultGenCount);
+	const [alpha, setAlpha] = useState<number>(defaultAlpha);
+	const [beta, setBeta] = useState<number>(defaultBeta);
+	const [evaporation, setEvaporation] = useState<number>(defaultEvaporation);
+	const [mmasTypeStr, setMMASTypeStr] = useState<string>(defaultMMASTypeStr);
+	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
+	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
+	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [problem, setProblem] = useState<string>();
+	/* Object for containing all of the user's parameters */
+	const setupObj: ACOPermSetup = {
+		filePath,
+		genCount,
+		timeLimit,
+		fitnessLimit,
+		changeLimit,
+		alpha,
+		beta,
+		evaporation,
+		mmasTypeStr
+	};
+
+	appShellPropsSetter({
+		headerText: "ACO Permutation Setup",
+		backTo: "/",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput, start: startPermACO, link: "/ComputationTSP"},
+		footerText: {message: [{text: validityLabel}]}
+	});
 
 	/* When called it starts the ACO computation with the user's parameters. */
 	function startPermACO(): void {
@@ -128,9 +104,6 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<Title id="title" order={1}>
-				ACO Permutation Setup
-			</Title>
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={setFilePath}
@@ -141,7 +114,6 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						hideControls
 						label="Generation count"
 						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
 						withAsterisk
@@ -150,7 +122,6 @@ export default function SetupPermutationACO(): JSX.Element {
 							if (val === undefined) val = defaultGenCount;
 							setGenCount(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -166,13 +137,11 @@ export default function SetupPermutationACO(): JSX.Element {
 							else timeLimit = convertTimeLimit(val);
 							setTimeLimit(timeLimit);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						hideControls
 						label="Desired fitness value"
 						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
 						min={0}
@@ -180,13 +149,11 @@ export default function SetupPermutationACO(): JSX.Element {
 							if (val === undefined) val = defaultFitnessLimit;
 							setFitnessLimit(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						hideControls
 						label="Limit without change"
 						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
 						min={0}
@@ -194,55 +161,51 @@ export default function SetupPermutationACO(): JSX.Element {
 							if (val === undefined) val = defaultChangeLimit;
 							setChangeLimit(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="alpha"
-						hideControls
 						label="Alpha parameter"
 						placeholder={`How much the pheromone weight statistically. Default is ${defaultAlpha}.`}
 						withAsterisk
 						min={0.01}
 						step={0.01}
+						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAlpha;
 							setAlpha(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="beta"
-						hideControls
 						label="Beta parameter"
 						placeholder={`How much the edge length weight statistically. Default is ${defaultBeta}.`}
 						withAsterisk
 						min={0.01}
 						step={0.01}
+						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultBeta;
 							setBeta(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="evaporation"
-						hideControls
 						label="Evaporation parameter"
 						placeholder={`How much the pheromone evaporates each generation. Default is ${defaultEvaporation}.`}
 						withAsterisk
 						min={0.01}
 						step={0.01}
+						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultEvaporation;
 							setEvaporation(val);
 						}}
-						classNames={classes}
 					/>
 				</Grid.Col>
 			</Grid>
@@ -254,21 +217,6 @@ export default function SetupPermutationACO(): JSX.Element {
 				]}
 				onChange={setMMASTypeStr}
 			/>
-			<Button
-				id="startBtn"
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startPermACO();
-					navigate("/ComputationTSP");
-				}}
-				disabled={!validInput}
-			>
-				Start computation
-			</Button>
-			<Text id="validity" ta="center">
-				{validityLabel}
-			</Text>
 		</Stack>
 	);
 }

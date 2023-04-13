@@ -21,6 +21,9 @@ pub struct EABitData {
     pub optimal_fit: usize,
     pub fitnesses: Vec<usize>,
     pub done: bool,
+    pub generations: Vec<usize>,
+    pub begun_runs: Vec<bool>,
+    pub finished_runs: Vec<bool>,
 }
 
 /// Represents an object that computes EA with bitstrings
@@ -36,11 +39,12 @@ pub struct ComputationEABits {
     fitness_func: FitnessFunction,
     optimal_fitness: usize,
     optimal_solution: BitVec,
+    index: usize,
 }
 
 /// ComputationEABits derives from the Computation interface
 impl Computation<EABitData> for ComputationEABits {
-    fn run(&mut self, output: &Arc<Mutex<EABitData>>) {
+    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
         while best_fitness != self.optimal_fitness {
@@ -59,25 +63,38 @@ impl Computation<EABitData> for ComputationEABits {
             self.population.calculate_fitness();
             self.current_generation += 1;
             best_fitness = self.population.get_fittest().get_fitness();
-            {
-                let mut guard = output.lock().unwrap();
-                guard.bitstr_size = self.optimal_solution.len();
-                if best_fitness != self.optimal_fitness {
-                    guard.done = false
-                } else {
-                    guard.done = true;
+
+            let next_lock = next.lock().unwrap();
+            let mut data_lock = data.lock().unwrap();
+            drop(next_lock);
+            data_lock.bitstr_size = self.optimal_solution.len();
+            if best_fitness != self.optimal_fitness {
+                data_lock.done = false
+            } else {
+                data_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..data_lock.finished_runs.len() {
+                    if data_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
                 }
-                guard.optimal_fit = self.optimal_fitness;
-                let mut solutions: Vec<Vec<u8>> = vec![];
-                let mut fitnesses: Vec<usize> = vec![];
-                for sol in self.population.get_population().into_iter() {
-                    solutions.insert(solutions.len(), sol.get_solution().to_bytes());
-                    fitnesses.insert(fitnesses.len(), sol.get_fitness());
+                if everyone_done {
+                    data_lock.done = true;
                 }
-                guard.solutions.append(&mut solutions);
-                guard.fitnesses.append(&mut fitnesses);
-                guard.optimal_sol = self.optimal_solution.to_bytes();
             }
+            data_lock.optimal_fit = self.optimal_fitness;
+            let mut solutions: Vec<Vec<u8>> = vec![];
+            let mut fitnesses: Vec<usize> = vec![];
+            for sol in self.population.get_population().into_iter() {
+                solutions.insert(solutions.len(), sol.get_solution().to_bytes());
+                fitnesses.insert(fitnesses.len(), sol.get_fitness());
+            }
+            data_lock.solutions.append(&mut solutions);
+            data_lock.fitnesses.append(&mut fitnesses);
+            data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            data_lock.generations[self.index] = self.current_generation;
+            drop(data_lock);
         }
     }
 }
@@ -116,7 +133,11 @@ impl ComputationEABits {
             population: PopulationTSPBits::new(mu, bitstr_size, fitness_func, mutate_func),
             optimal_fitness: bitstr_size,
             optimal_solution: BitVec::from_elem(bitstr_size, true),
+            index: 0,
         }
+    }
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }
 

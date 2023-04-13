@@ -1,34 +1,40 @@
-import {Stack, Title, Grid, NumberInput, Button, Select} from "@mantine/core";
+import {Stack, Grid, NumberInput, Select} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {useNavigate} from "react-router-dom";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SASetupObj} from "../../../interfaces";
 import FilePicker from "../../../components/FilePicker";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationSA(): JSX.Element {
-	const navigate = useNavigate(),
-		//
+	const //
 		// Defaul values
-		defaultFilePath = "eli51.tsp",
-		defaultStartTemperature = 2000,
-		defaultCoolingSchedule = "linear",
-		defaultMutationMethod = "2-opt",
-		//
-		// Set values
-		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		[startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature),
-		[coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule),
-		[mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod),
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		[problem, setProblem] = useState<string>(),
-		//
-		// Object with user's parameters
-		setupObj: SASetupObj = {
-			file_path: filePath,
-			start_temperature: startTemperature,
-			cooling_schedule: coolingSchedule,
-			mutation_method: mutationMethod
-		};
+		defaultFilePath = "eli51.tsp";
+	const defaultStartTemperature = 2000;
+	const defaultCoolingSchedule = "linear";
+	const defaultMutationMethod = "2-opt";
+	//
+	// Set values
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	const [startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature);
+	const [coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule);
+	const [mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod);
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [problem, setProblem] = useState<string>();
+	//
+	// Object with user's parameters
+	const setupObj: SASetupObj = {
+		file_path: filePath,
+		start_temperature: startTemperature,
+		cooling_schedule: coolingSchedule,
+		mutation_method: mutationMethod
+	};
+
+	appShellPropsSetter({
+		headerText: "SA Permutation Setup",
+		backTo: "/SetupPermutationSA",
+		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		computation: {validInput: false, start: startSA, link: "/ComutationTSP"}
+	});
 
 	function startSA(): void {
 		invoke("setup_sa", {setup: setupObj})
@@ -41,14 +47,13 @@ export default function SetupPermutationSA(): JSX.Element {
 	}
 
 	useEffect(() => {
-		console.log(setupObj);
+		// checkInput() <- TODO add check input
 	}, [setupObj]);
 
 	return (
 		<Stack>
-			<Title>SA Setup</Title>
 			<FilePicker
-				buttonText="hej"
+				buttonText="Choose Problem"
 				setFilePath={setFilePath}
 				setProblem={setProblem}
 				defaultFilePath={defaultFilePath}
@@ -56,7 +61,7 @@ export default function SetupPermutationSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						hideControls
+						className="test"
 						label="Start Temperature"
 						placeholder={`Default is ${defaultStartTemperature}`}
 						min={0}
@@ -100,16 +105,6 @@ export default function SetupPermutationSA(): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<Button
-				variant="gradient"
-				gradient={{from: "indigo", to: "purple"}}
-				onClick={() => {
-					startSA();
-					navigate("/ComutationTSP");
-				}}
-			>
-				Start Computation
-			</Button>
 		</Stack>
 	);
 }
