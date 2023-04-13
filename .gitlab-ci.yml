@@ -21,7 +21,9 @@ Job:
     - cd ..
     - xvfb-run npm run test:e2e
     - npm run typedoc
+    - cd ./src-tauri/
     - cargo doc --no-deps --target-dir ../docs/rust/
+    - cd ..
     - mkdir -p public
     - mv docs/rust/doc public/rust/
     - mv docs/typescript public/typescript
