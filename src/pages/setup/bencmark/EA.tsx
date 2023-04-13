@@ -5,19 +5,33 @@ import type {EABenchSetup} from "../../../RustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBenchmarkEA(): JSX.Element {
+	const defaultMu = 1;
+	const defaultLambda = 1;
+	const defaultBitstrSize = 24;
+	const defaultFitnessFunc = "OneMax";
+	const defaultMutationFunc = "EqualDistFlip";
+	const defaultAmountOfRuns = 1;
 	const [setupObj, setSetupObj] = useState<EABenchSetup>({
 		mu: 1,
 		lambda: 1,
 		bitstrSize: 24,
 		fitnessFunc: "OneMax",
-		mutationFunc: "EqualDistFlip"
+		mutationFunc: "EqualDistFlip",
+		amountOfRuns: 1
 	});
 
 	appShellPropsSetter({
 		headerText: "EA Benchmark Setup",
 		backTo: "/SetUpBenchmarkEA",
 		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
-		computation: {validInput: true, start: startEA, link: "/ComputationBenchmark"}
+		computation: {
+			validInput: true,
+			start: startEA,
+			link:
+				setupObj.amountOfRuns > 1
+					? "/ComputationBenchmarkMultiple"
+					: "/ComputationBenchmark"
+		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -36,37 +50,39 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		<Stack>
 			<NumberInput
 				label="µ (mu)"
-				placeholder="Population size"
-				withAsterisk
+				placeholder={`Population size. Default is ${defaultMu}.`}
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultMu;
 					setSetupObj({...setupObj, mu: val});
 				}}
 			/>
 			<NumberInput
 				id="lambda"
+				hideControls
 				label="λ (lambda)"
-				placeholder="Offspring size"
-				withAsterisk
+				placeholder={`Offspring size. Default is ${defaultLambda}.`}
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultLambda;
 					setSetupObj({...setupObj, lambda: val});
 				}}
 			/>
 			<NumberInput
 				id="bitStrSize"
+				hideControls
 				label="Bitstring size"
-				placeholder="The amount of bits solutions consists of"
-				withAsterisk
+				placeholder={`The amount of bits solutions consist of. Default is ${defaultBitstrSize}.`}
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultBitstrSize;
 					setSetupObj({...setupObj, bitstrSize: val});
 				}}
 			/>
 			<Select
 				id="mutateMethod"
 				label="Mutation method"
-				placeholder="Pick which mutation method should be used"
+				placeholder={`Pick which mutation method should be used. Default is ${defaultMutationFunc}.`}
 				data={[
 					{
 						value: "EqualDistFlip",
@@ -74,16 +90,16 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					}
 				]}
 				onChange={(val: string) => {
+					if (val === undefined) val = defaultMutationFunc;
 					setSetupObj({...setupObj, mutationFunc: val});
 				}}
 				searchable
 				nothingFound="That method was not found"
-				withAsterisk
 			/>
 			<Select
 				id="fitnessFunc"
 				label="Fitness function"
-				placeholder="Pick which fitness function to use"
+				placeholder={`Pick which fitness function to use. Default is ${defaultFitnessFunc}.`}
 				data={[
 					{
 						value: "OneMax",
@@ -95,11 +111,22 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					}
 				]}
 				onChange={(val: string) => {
+					if (val === undefined) val = defaultFitnessFunc;
 					setSetupObj({...setupObj, fitnessFunc: val});
 				}}
 				searchable
 				nothingFound="That method was not found"
-				withAsterisk
+			/>
+			<NumberInput
+				id="numberOfRuns"
+				hideControls
+				label="Amount of Runs"
+				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
+				min={1}
+				onChange={(val: number) => {
+					if (val === undefined) val = defaultAmountOfRuns;
+					setSetupObj({...setupObj, amountOfRuns: val});
+				}}
 			/>
 		</Stack>
 	);

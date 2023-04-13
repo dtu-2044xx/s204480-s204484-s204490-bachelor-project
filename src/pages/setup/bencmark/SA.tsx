@@ -42,8 +42,9 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	return (
 		<Stack>
 			<NumberInput
+				id="temp"
 				label="Start Temperature"
-				placeholder={`Default is ${defaultStartTemperature}.`}
+				placeholder={`Default is ${defaultStartTemperature}`}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultStartTemperature;
@@ -51,6 +52,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				}}
 			/>
 			<Select
+				id="cooling"
 				label="Cooling Schedule"
 				placeholder={`Method used for decreasing the temperature. Default is ${defaultCoolingSchedule}.`}
 				data={[
@@ -70,8 +72,9 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				nothingFound="That method was not found"
 			/>
 			<NumberInput
+				id="bitStrSize"
 				label="Bitstring size"
-				placeholder="The amount of bits solutions consist of"
+				placeholder={`The amount of bits solutions consist of. Default is ${defaultBitstrSize}.`}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultBitstrSize;
@@ -79,6 +82,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				}}
 			/>
 			<Select
+				id="fitnessFunc"
 				label="Fitness function"
 				placeholder="Function used to determine the fitness of solutions"
 				data={[
@@ -98,6 +102,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				nothingFound="That method was not found"
 			/>
 			<Select
+				id="mutateMethod"
 				label="Mutation method"
 				placeholder={`Method used for mutating offspring. Default is ${defaultMutationFunction}.`}
 				data={[
@@ -113,6 +118,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				nothingFound="That method was not found"
 			/>
 			<NumberInput
+				id="mutateProb"
 				label="Mutation Probability"
 				placeholder="Probability of flipping each bit. Default is 1 / bitstring-size. 0 sets it to default."
 				min={0}

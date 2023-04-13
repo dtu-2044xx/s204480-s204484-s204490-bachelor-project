@@ -146,7 +146,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						id="genCount"
 						label="Generation count"
 						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
-						withAsterisk
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
@@ -198,7 +197,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						id="mu"
 						label="Population size ('µ' or 'mu')"
 						placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
-						withAsterisk
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultMu;
@@ -211,7 +209,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						id="lambda"
 						label="Offspring count ('λ' or 'lambda')"
 						placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
-						withAsterisk
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultLambda;

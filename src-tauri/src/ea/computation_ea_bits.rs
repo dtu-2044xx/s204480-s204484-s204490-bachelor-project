@@ -21,6 +21,9 @@ pub struct EABitData {
     pub optimal_fit: usize,
     pub fitnesses: Vec<usize>,
     pub done: bool,
+    pub generations: Vec<usize>,
+    pub begun_runs: Vec<bool>,
+    pub finished_runs: Vec<bool>,
 }
 
 /// Represents an object that computes EA with bitstrings
@@ -36,6 +39,7 @@ pub struct ComputationEABits {
     fitness_func: FitnessFunction,
     optimal_fitness: usize,
     optimal_solution: BitVec,
+    index: usize,
 }
 
 /// ComputationEABits derives from the Computation interface
@@ -118,7 +122,11 @@ impl ComputationEABits {
             population: PopulationTSPBits::new(mu, bitstr_size, fitness_func, mutate_func),
             optimal_fitness: bitstr_size,
             optimal_solution: BitVec::from_elem(bitstr_size, true),
+            index: 0,
         }
+    }
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }
 

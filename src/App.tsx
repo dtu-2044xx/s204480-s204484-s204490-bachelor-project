@@ -14,6 +14,7 @@ import SetupPermutationSA from "./pages/setup/permutation/SA";
 import SettingsPage from "./pages/SettingsPage";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
+import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue"};
@@ -81,6 +82,10 @@ export default function App(): JSX.Element {
 								<Route
 									path="/ComputationBenchmark"
 									element={<ComputationBenchmark />}
+								/>
+								<Route
+									path="/ComputationBenchmarkMultiple"
+									element={<ComputationBenchmarkMultiple />}
 								/>
 							</Route>
 						</Routes>

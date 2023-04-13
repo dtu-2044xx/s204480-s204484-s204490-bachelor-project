@@ -68,6 +68,7 @@ struct EABenchSetup {
     bitstr_size: usize,
     fitness_func: String,
     mutation_func: String,
+    amount_of_runs: usize,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -208,6 +209,9 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![0; setup.amount_of_runs],
+            begun_runs: vec![false; setup.amount_of_runs],
+            finished_runs: vec![false; setup.amount_of_runs],
         };
         *guard = init_dat;
     }
@@ -240,6 +244,9 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![],
+            begun_runs: vec![],
+            finished_runs: vec![],
         };
         *guard = init_dat;
     }
@@ -269,6 +276,9 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
             optimal_fit: 0,
             fitnesses: vec![],
             done: false,
+            generations: vec![],
+            begun_runs: vec![],
+            finished_runs: vec![],
         };
         *guard = init_dat;
     }
@@ -317,6 +327,9 @@ fn main() {
         optimal_fit: 0,
         fitnesses: vec![],
         done: false,
+        generations: vec![],
+        begun_runs: vec![],
+        finished_runs: vec![],
     };
 
     let init_ea_perm_data: EAPermData = EAPermData {
