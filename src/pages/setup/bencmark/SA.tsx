@@ -5,20 +5,20 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABenchSetup} from "../../../RustTypes";
 
 export default function SetupBenchmarkSA(): JSX.Element {
-	const defaultStartTemperature = 2000,
-		defaultCoolingSchedule = "linear",
-		defaultBitstrSize = 24,
-		defaultFitnessFunction = "OneMax",
-		defaultMutationFunction = "EqualDistFlip",
-		defaultMutationProbability = 0, // gets set in backend to 1 / bitstring-size, if probability is 0
-		[setupObj, setSetupObj] = useState<SABenchSetup>({
-			startTemperature: defaultStartTemperature,
-			coolingSchedule: defaultCoolingSchedule,
-			bitstrSize: defaultBitstrSize,
-			fitnessFunc: defaultFitnessFunction,
-			mutationFunc: defaultMutationFunction,
-			mutationProbability: defaultMutationProbability
-		});
+	const defaultStartTemperature = 2000;
+	const defaultCoolingSchedule = "linear";
+	const defaultBitstrSize = 24;
+	const defaultFitnessFunction = "OneMax";
+	const defaultMutationFunction = "EqualDistFlip";
+	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
+	const [setupObj, setSetupObj] = useState<SABenchSetup>({
+		startTemperature: defaultStartTemperature,
+		coolingSchedule: defaultCoolingSchedule,
+		bitstrSize: defaultBitstrSize,
+		fitnessFunc: defaultFitnessFunction,
+		mutationFunc: defaultMutationFunction,
+		mutationProbability: defaultMutationProbability
+	});
 
 	appShellPropsSetter({
 		headerText: "SA Benchmark Setup",

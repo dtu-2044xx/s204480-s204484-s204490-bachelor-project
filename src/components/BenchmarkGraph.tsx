@@ -68,55 +68,55 @@ export default function BenchmarkGraph({
 	}
 
 	// Calculate the highest and lowest values of the x- and y-ranges.
-	const dim = 400,
-		pad = 10,
-		res = 30,
-		lowX = 0,
-		highX = bitstrSize,
-		R = Array<number>(bitstrSize).fill(0);
+	const dim = 400;
+	const pad = 10;
+	const res = 30;
+	const lowX = 0;
+	const highX = bitstrSize;
+	const R = Array<number>(bitstrSize).fill(0);
 	R.fill(1, Math.floor(R.length / 2));
 	const L = Array<number>(bitstrSize).fill(0);
 	L.fill(1, 0, Math.floor(L.length / 2));
-	const lowY = calcY(R),
-		highY = calcY(L),
-		setup = (p5: p5Types, canvasParentRef: Element): void => {
-			p5.createCanvas(dim, dim).parent(canvasParentRef);
-			p5.translate(p5.width / 2, p5.height / 2);
-			p5.rotate(p5.HALF_PI * 3);
-			p5.translate(-(p5.width / 2), -(p5.height / 2));
-			drawHypercube(p5);
-		},
-		draw = (p5: p5Types): void => {
-			console.log("lowX: ", lowX, "highX: ", highX, "lowY: ", lowY, "highY: ", highY);
-			if (done) p5.noLoop();
-			// p5.clear();
+	const lowY = calcY(R);
+	const highY = calcY(L);
+	const setup = (p5: p5Types, canvasParentRef: Element): void => {
+		p5.createCanvas(dim, dim).parent(canvasParentRef);
+		p5.translate(p5.width / 2, p5.height / 2);
+		p5.rotate(p5.HALF_PI * 3);
+		p5.translate(-(p5.width / 2), -(p5.height / 2));
+		drawHypercube(p5);
+	};
+	const draw = (p5: p5Types): void => {
+		console.log("lowX: ", lowX, "highX: ", highX, "lowY: ", lowY, "highY: ", highY);
+		if (done) p5.noLoop();
+		// p5.clear();
 
-			// Rotate 270 degrees around center of canvas
-			p5.translate(p5.width / 2, p5.height / 2);
-			p5.rotate(p5.HALF_PI * 3);
-			p5.translate(-(p5.width / 2), -(p5.height / 2));
+		// Rotate 270 degrees around center of canvas
+		p5.translate(p5.width / 2, p5.height / 2);
+		p5.rotate(p5.HALF_PI * 3);
+		p5.translate(-(p5.width / 2), -(p5.height / 2));
 
-			// Draw the hypercube
-			// drawHypercube(p5);
+		// Draw the hypercube
+		// drawHypercube(p5);
 
-			// Draw all the solutions in blue.
-			p5.fill(0, 0, 255);
-			solutions.forEach((solution) => {
-				p5.ellipse(
-					map(calcX(solution), lowX, highX, pad, p5.width - pad),
-					map(calcY(solution), lowY, highY, p5.height - pad, pad),
-					10
-				);
-			});
-
-			// Draw all the solutions in blue.
-			p5.fill(255, 0, 0);
+		// Draw all the solutions in blue.
+		p5.fill(0, 0, 255);
+		solutions.forEach((solution) => {
 			p5.ellipse(
-				map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
-				map(calcY(optimalSol), lowY, highY, p5.height - pad, pad),
+				map(calcX(solution), lowX, highX, pad, p5.width - pad),
+				map(calcY(solution), lowY, highY, p5.height - pad, pad),
 				10
 			);
-		};
+		});
+
+		// Draw all the solutions in blue.
+		p5.fill(255, 0, 0);
+		p5.ellipse(
+			map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
+			map(calcY(optimalSol), lowY, highY, p5.height - pad, pad),
+			10
+		);
+	};
 
 	return <Sketch setup={setup} draw={draw} />;
 }

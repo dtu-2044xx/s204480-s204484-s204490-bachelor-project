@@ -8,26 +8,26 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 export default function SetupPermutationSA(): JSX.Element {
 	const //
 		// Defaul values
-		defaultFilePath = "eli51.tsp",
-		defaultStartTemperature = 2000,
-		defaultCoolingSchedule = "linear",
-		defaultMutationMethod = "2-opt",
-		//
-		// Set values
-		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		[startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature),
-		[coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule),
-		[mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod),
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		[problem, setProblem] = useState<string>(),
-		//
-		// Object with user's parameters
-		setupObj: SASetupObj = {
-			file_path: filePath,
-			start_temperature: startTemperature,
-			cooling_schedule: coolingSchedule,
-			mutation_method: mutationMethod
-		};
+		defaultFilePath = "eli51.tsp";
+	const defaultStartTemperature = 2000;
+	const defaultCoolingSchedule = "linear";
+	const defaultMutationMethod = "2-opt";
+	//
+	// Set values
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	const [startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature);
+	const [coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule);
+	const [mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod);
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [problem, setProblem] = useState<string>();
+	//
+	// Object with user's parameters
+	const setupObj: SASetupObj = {
+		file_path: filePath,
+		start_temperature: startTemperature,
+		cooling_schedule: coolingSchedule,
+		mutation_method: mutationMethod
+	};
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",

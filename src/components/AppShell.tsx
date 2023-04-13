@@ -28,12 +28,12 @@ const navbarData: INavbar = {
 };
 
 export default function AppShellMain(): JSX.Element {
-	const [opened, setOpened] = useState(true),
-		{width} = useViewportSize(),
-		[appShellProps, setAppShellProps] = appShellPropsGetter({
-			backTo: "/"
-		}),
-		navigate = useNavigate();
+	const [opened, setOpened] = useState(true);
+	const {width} = useViewportSize();
+	const [appShellProps, setAppShellProps] = appShellPropsGetter({
+		backTo: "/"
+	});
+	const navigate = useNavigate();
 
 	useHotkeys([
 		[

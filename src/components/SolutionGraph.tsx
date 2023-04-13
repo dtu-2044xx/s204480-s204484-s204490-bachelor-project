@@ -9,12 +9,12 @@ function dim(): {width: number; height: number} {
 }
 
 function scaleGenes(p5: p5Types, genes: Node[], diameter: number): Node[] {
-	const genesX = genes.map((gene) => gene.x),
-		genesY = genes.map((gene) => gene.y),
-		maxGeneX = genesX.reduce((a, b) => Math.max(a, b), -Infinity),
-		minGeneX = genesX.reduce((a, b) => Math.min(a, b), Infinity),
-		maxGeneY = genesY.reduce((a, b) => Math.max(a, b), -Infinity),
-		minGeneY = genesY.reduce((a, b) => Math.min(a, b), Infinity);
+	const genesX = genes.map((gene) => gene.x);
+	const genesY = genes.map((gene) => gene.y);
+	const maxGeneX = genesX.reduce((a, b) => Math.max(a, b), -Infinity);
+	const minGeneX = genesX.reduce((a, b) => Math.min(a, b), Infinity);
+	const maxGeneY = genesY.reduce((a, b) => Math.max(a, b), -Infinity);
+	const minGeneY = genesY.reduce((a, b) => Math.min(a, b), Infinity);
 
 	// return scaled genes
 	return genes.map(
@@ -53,9 +53,9 @@ function drawSolution(p5: p5Types, drawGenes: Node[], data: EAPermData, scale: n
 }
 
 export default function SolutionGraph(): JSX.Element {
-	let drawGenes: Node[],
-		scaleFactor = 1,
-		offset: p5Types.Vector;
+	let drawGenes: Node[];
+	let scaleFactor = 1;
+	let offset: p5Types.Vector;
 	const diameter: number = 14;
 
 	function setup(p5: p5Types): void {
@@ -70,8 +70,8 @@ export default function SolutionGraph(): JSX.Element {
 
 		canvas.mouseWheel((event: WheelEvent) => {
 			event.preventDefault();
-			const s = 1 - event.deltaY / 1000,
-				mouse = p5.createVector(p5.mouseX, p5.mouseY);
+			const s = 1 - event.deltaY / 1000;
+			const mouse = p5.createVector(p5.mouseX, p5.mouseY);
 			scaleFactor *= s;
 			offset.sub(mouse).mult(s).add(mouse);
 		});

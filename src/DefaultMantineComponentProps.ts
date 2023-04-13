@@ -11,41 +11,41 @@ import type {
 } from "@mantine/core";
 
 const NumberInputDefaultProps: Partial<NumberInputProps> = {
-		hideControls: true,
-		radius: 0
-	},
-	TextInputDefaultProps: Partial<TextInputProps> = {
-		radius: 0
-	},
-	SelectDefaultProps: Partial<SelectProps> = {
-		radius: 0
-	},
-	ButtonDefaultProps: Partial<ButtonProps> = {
-		radius: 0
-	},
-	NavBarDefaultProps: Partial<NavbarProps> = {
-		className: "NavBarCSS"
-	},
-	NavLinkDefaultProps: Partial<NavLinkProps> = {
-		className: "NavLinkCSS"
-	},
-	AppShellDefaultProps: Partial<AppShellProps> = {
-		padding: "md"
-	},
-	HeaderDefaultProps: Partial<HeaderProps> = {
-		className: "Header",
-		display: "flex",
-		style: {alignItems: "center"},
-		p: 0,
-		pl: "sm"
-	},
-	FooterDefaultProps: Partial<FooterProps> = {
-		className: "Footer",
-		p: 0,
-		pl: "sm",
-		display: "flex",
-		style: {alignItems: "center", justifyContent: "space-between"}
-	};
+	hideControls: true,
+	radius: 0
+};
+const TextInputDefaultProps: Partial<TextInputProps> = {
+	radius: 0
+};
+const SelectDefaultProps: Partial<SelectProps> = {
+	radius: 0
+};
+const ButtonDefaultProps: Partial<ButtonProps> = {
+	radius: 0
+};
+const NavBarDefaultProps: Partial<NavbarProps> = {
+	className: "NavBarCSS"
+};
+const NavLinkDefaultProps: Partial<NavLinkProps> = {
+	className: "NavLinkCSS"
+};
+const AppShellDefaultProps: Partial<AppShellProps> = {
+	padding: "md"
+};
+const HeaderDefaultProps: Partial<HeaderProps> = {
+	className: "Header",
+	display: "flex",
+	style: {alignItems: "center"},
+	p: 0,
+	pl: "sm"
+};
+const FooterDefaultProps: Partial<FooterProps> = {
+	className: "Footer",
+	p: 0,
+	pl: "sm",
+	display: "flex",
+	style: {alignItems: "center", justifyContent: "space-between"}
+};
 
 export const DefaultMantineComponentProps = {
 	NumberInput: {

@@ -8,19 +8,19 @@ import {appShellPropsSetter} from "../../components/AppShellProps";
 
 export default function ComputationTSP(): JSX.Element {
 	/* The best-so-far fitness value */
-	const [bestFitness, setBestFitness] = useState<number>(0),
-		/* The current generation number */
-		[generation, setGeneration] = useState<number>(1),
-		/* A list of all (x,y) points in the plot */
-		[data, setData] = useState<data_point[]>([]),
-		/* The currently best solution */
-		[solution, setSolution] = useState<number[]>([]),
-		/* Indicates whether the backend is done computing */
-		[done, setDone] = useState<boolean>(false),
-		/* Genes (e.g. cities) that is specific to the user chosen problem */
-		[genes, setGenes] = useState<Node[]>([]),
-		/* Timer object for requesting data from the backend every X ms */
-		[requester, setRequester] = useState<NodeJS.Timer>();
+	const [bestFitness, setBestFitness] = useState<number>(0);
+	/* The current generation number */
+	const [generation, setGeneration] = useState<number>(1);
+	/* A list of all (x,y) points in the plot */
+	const [data, setData] = useState<data_point[]>([]);
+	/* The currently best solution */
+	const [solution, setSolution] = useState<number[]>([]);
+	/* Indicates whether the backend is done computing */
+	const [done, setDone] = useState<boolean>(false);
+	/* Genes (e.g. cities) that is specific to the user chosen problem */
+	const [genes, setGenes] = useState<Node[]>([]);
+	/* Timer object for requesting data from the backend every X ms */
+	const [requester, setRequester] = useState<NodeJS.Timer>();
 	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
 

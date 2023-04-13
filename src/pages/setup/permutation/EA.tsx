@@ -7,49 +7,49 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationEA(): JSX.Element {
 	const // Default values
-		defaultGenCount = 2_000,
-		defaultMu = 1,
-		defaultLambda = 1,
-		defaultMutateMethod = "2-opt",
-		defaultCrossoverMethod = "none",
-		defaultEAType = "+",
-		defaultTimeLimit = 0,
-		defaultFitnessLimit = 0,
-		defaultChangeLimit = 0,
-		defaultFilePath = "eil51.tsp",
-		//
-		// Set states
-		[genCount, setGenCount] = useState<number>(defaultGenCount),
-		[mu, setMu] = useState<number>(defaultMu),
-		[lambda, setLambda] = useState<number>(defaultLambda),
-		[mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod),
-		[crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod),
-		[eaType, setEAType] = useState<string>(defaultEAType),
-		[timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit),
-		[fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit),
-		[changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit),
-		/* Determines if the user's input is valid or not */
-		[validInput, setValidInput] = useState<boolean>(true),
-		/* A label that says what the user needs to do in order to make their input valid */
-		[validityLabel, setValidityLabel] = useState<string>(""),
-		/* Used to change the page to render */
-		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		[problem, setProblem] = useState<string>(),
-		//
-		// Object for containing all of the user's parameters
-		setupObj: EAPermSetup = {
-			filePath,
-			genCount,
-			mu,
-			lambda,
-			mutateMethod,
-			crossMethod,
-			eaType,
-			timeLimit,
-			fitnessLimit,
-			changeLimit
-		};
+		defaultGenCount = 2_000;
+	const defaultMu = 1;
+	const defaultLambda = 1;
+	const defaultMutateMethod = "2-opt";
+	const defaultCrossoverMethod = "none";
+	const defaultEAType = "+";
+	const defaultTimeLimit = 0;
+	const defaultFitnessLimit = 0;
+	const defaultChangeLimit = 0;
+	const defaultFilePath = "eil51.tsp";
+	//
+	// Set states
+	const [genCount, setGenCount] = useState<number>(defaultGenCount);
+	const [mu, setMu] = useState<number>(defaultMu);
+	const [lambda, setLambda] = useState<number>(defaultLambda);
+	const [mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod);
+	const [crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod);
+	const [eaType, setEAType] = useState<string>(defaultEAType);
+	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
+	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
+	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Used to change the page to render */
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [problem, setProblem] = useState<string>();
+	//
+	// Object for containing all of the user's parameters
+	const setupObj: EAPermSetup = {
+		filePath,
+		genCount,
+		mu,
+		lambda,
+		mutateMethod,
+		crossMethod,
+		eaType,
+		timeLimit,
+		fitnessLimit,
+		changeLimit
+	};
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",

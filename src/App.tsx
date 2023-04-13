@@ -16,18 +16,18 @@ import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
 
 export default function App(): JSX.Element {
-	const defaultSettings: SettingsParam = {color: "blue"},
-		[colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
-			key: "mantine-color-scheme",
-			defaultValue: "light"
-		}),
-		[settings, setSettings] = useLocalStorage<SettingsParam>({
-			key: "Settings",
-			defaultValue: defaultSettings
-		}),
-		toggleColorScheme = (value?: ColorScheme): void => {
-			setColorScheme(value ?? (colorScheme === "dark" ? "light" : "dark"));
-		};
+	const defaultSettings: SettingsParam = {color: "blue"};
+	const [colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
+		key: "mantine-color-scheme",
+		defaultValue: "light"
+	});
+	const [settings, setSettings] = useLocalStorage<SettingsParam>({
+		key: "Settings",
+		defaultValue: defaultSettings
+	});
+	const toggleColorScheme = (value?: ColorScheme): void => {
+		setColorScheme(value ?? (colorScheme === "dark" ? "light" : "dark"));
+	};
 
 	useHotkeys([
 		[

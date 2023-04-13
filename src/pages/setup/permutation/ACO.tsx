@@ -6,42 +6,42 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationACO(): JSX.Element {
-	const defaultGenCount = 2_000,
-		defaultEvaporation = 0.5,
-		defaultMMASTypeStr = "Star",
-		defaultAlpha = 1,
-		defaultBeta = 1,
-		defaultTimeLimit = 0,
-		defaultFitnessLimit = 0,
-		defaultChangeLimit = 0,
-		defaultFilePath = "eil51.tsp",
-		[genCount, setGenCount] = useState<number>(defaultGenCount),
-		[alpha, setAlpha] = useState<number>(defaultAlpha),
-		[beta, setBeta] = useState<number>(defaultBeta),
-		[evaporation, setEvaporation] = useState<number>(defaultEvaporation),
-		[mmasTypeStr, setMMASTypeStr] = useState<string>(defaultMMASTypeStr),
-		[timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit),
-		[fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit),
-		[changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit),
-		/* Determines if the user's input is valid or not */
-		[validInput, setValidInput] = useState<boolean>(true),
-		/* A label that says what the user needs to do in order to make their input valid */
-		[validityLabel, setValidityLabel] = useState<string>(""),
-		[filePath, setFilePath] = useState<string>(defaultFilePath),
-		// eslint-disable-next-line @typescript-eslint/no-unused-vars
-		[problem, setProblem] = useState<string>(),
-		/* Object for containing all of the user's parameters */
-		setupObj: ACOPermSetup = {
-			filePath,
-			genCount,
-			timeLimit,
-			fitnessLimit,
-			changeLimit,
-			alpha,
-			beta,
-			evaporation,
-			mmasTypeStr
-		};
+	const defaultGenCount = 2_000;
+	const defaultEvaporation = 0.5;
+	const defaultMMASTypeStr = "Star";
+	const defaultAlpha = 1;
+	const defaultBeta = 1;
+	const defaultTimeLimit = 0;
+	const defaultFitnessLimit = 0;
+	const defaultChangeLimit = 0;
+	const defaultFilePath = "eil51.tsp";
+	const [genCount, setGenCount] = useState<number>(defaultGenCount);
+	const [alpha, setAlpha] = useState<number>(defaultAlpha);
+	const [beta, setBeta] = useState<number>(defaultBeta);
+	const [evaporation, setEvaporation] = useState<number>(defaultEvaporation);
+	const [mmasTypeStr, setMMASTypeStr] = useState<string>(defaultMMASTypeStr);
+	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
+	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
+	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [problem, setProblem] = useState<string>();
+	/* Object for containing all of the user's parameters */
+	const setupObj: ACOPermSetup = {
+		filePath,
+		genCount,
+		timeLimit,
+		fitnessLimit,
+		changeLimit,
+		alpha,
+		beta,
+		evaporation,
+		mmasTypeStr
+	};
 
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",

@@ -6,14 +6,19 @@ import {fileURLToPath} from "url";
 import {readFileSync} from "fs";
 import type internal from "stream";
 
-const onWindows = platform() === "win32",
-	fileName = fileURLToPath(import.meta.url),
-	projectRoot = path.dirname(fileName),
-	srcTauri = resolve(projectRoot, "src-tauri"),
-	cargoConfig = parse(readFileSync(resolve(srcTauri, "Cargo.toml"), "utf-8")),
-	cargoName: string = cargoConfig.package.name,
-	// create the path to the expected application binary
-	releaseApp = resolve(srcTauri, "target", "release", onWindows ? `${cargoName}.exe` : cargoName);
+const onWindows = platform() === "win32";
+const fileName = fileURLToPath(import.meta.url);
+const projectRoot = path.dirname(fileName);
+const srcTauri = resolve(projectRoot, "src-tauri");
+const cargoConfig = parse(readFileSync(resolve(srcTauri, "Cargo.toml"), "utf-8"));
+const cargoName: string = cargoConfig.package.name;
+// create the path to the expected application binary
+const releaseApp = resolve(
+	srcTauri,
+	"target",
+	"release",
+	onWindows ? `${cargoName}.exe` : cargoName
+);
 
 // keep track of the `tauri-driver` child process
 let tauriDriver: ChildProcessByStdio<internal.Writable, null, null>;
@@ -59,12 +64,12 @@ export const config = {
 	onPrepare: () => {
 		// ensure the frontend has been built
 		console.log("Building frontend");
-		const npmCMD = onWindows ? "npm.cmd" : "npm",
-			frontendBuildResult = spawnSync(npmCMD, ["run", "build"], {
-				cwd: projectRoot,
-				stdio: "pipe",
-				encoding: "utf-8"
-			});
+		const npmCMD = onWindows ? "npm.cmd" : "npm";
+		const frontendBuildResult = spawnSync(npmCMD, ["run", "build"], {
+			cwd: projectRoot,
+			stdio: "pipe",
+			encoding: "utf-8"
+		});
 		console.log(frontendBuildResult.stderr);
 		console.log("Front end built");
 
