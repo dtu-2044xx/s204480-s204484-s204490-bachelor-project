@@ -71,7 +71,17 @@ impl Computation<EABitData> for ComputationEABits {
             if best_fitness != self.optimal_fitness {
                 data_lock.done = false
             } else {
-                data_lock.done = true;
+                data_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..data_lock.finished_runs.len() {
+                    if data_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    data_lock.done = true;
+                }
             }
             data_lock.optimal_fit = self.optimal_fitness;
             let mut solutions: Vec<Vec<u8>> = vec![];
@@ -83,6 +93,7 @@ impl Computation<EABitData> for ComputationEABits {
             data_lock.solutions.append(&mut solutions);
             data_lock.fitnesses.append(&mut fitnesses);
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            data_lock.generations[self.index] = self.current_generation;
             drop(data_lock);
         }
     }

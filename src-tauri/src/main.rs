@@ -216,20 +216,53 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
         *guard = init_dat;
     }
     {
-        let data: Arc<Mutex<EABitData>> = arc.0.clone();
-        let next = arc.1.clone();
-        std::thread::spawn(move || {
-            let mut ea: ComputationEABits = ComputationEABits::new(
-                setup.mu,
-                setup.lambda,
-                setup.mutation_func,
-                0.05,
-                "Plus".to_string(),
-                setup.bitstr_size,
-                setup.fitness_func,
-            );
-            ea.run(&data, &next);
-        });
+        // should handle the result on the following line for available_parallelism instead of unwrapping
+        let constant: usize = 3;
+        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
+        amount_of_threads *= constant;
+        if amount_of_threads > setup.amount_of_runs {
+            amount_of_threads = setup.amount_of_runs;
+        }
+        let mut array_of_runs = vec![];
+        for _ in 0..amount_of_threads {
+            let data = arc.0.clone();
+            let next = arc.1.clone();
+            let setup_clone = setup.clone();
+            array_of_runs.push(std::thread::spawn(move || loop {
+                let mut found_unstarted_run: bool = false;
+                let mut index: usize;
+
+                let next_lock = next.lock().unwrap();
+                let mut data_lock = data.lock().unwrap();
+                drop(next_lock);
+                index = data_lock.begun_runs.len();
+                for i in 0..data_lock.begun_runs.len() {
+                    if !data_lock.begun_runs[i] {
+                        found_unstarted_run = true;
+                        index = i;
+                        break;
+                    }
+                }
+                if found_unstarted_run {
+                    data_lock.begun_runs[index] = true;
+                } else {
+                    break;
+                }
+                drop(data_lock);
+
+                let mut ea: ComputationEABits = ComputationEABits::new(
+                    setup_clone.mu,
+                    setup_clone.lambda,
+                    setup_clone.mutation_func.clone(),
+                    0.05,
+                    "Plus".to_string(),
+                    setup_clone.bitstr_size,
+                    setup_clone.fitness_func.clone(),
+                );
+                ea.set_index(index);
+                ea.run(&data, &next);
+            }));
+        }
     }
 }
 
