@@ -32,7 +32,8 @@ export default function ComputationTSP(): JSX.Element {
 		footerText: {
 			data: [
 				{description: "Best-so-far fitness: ", value: bestFitness},
-				{description: "Current generation: ", value: generation}
+				{description: "Current generation: ", value: generation},
+				{description: "Done computing: ", value: Number(done)}
 			]
 		}
 	});

@@ -40,7 +40,7 @@ pub struct ComputationEABits {
 
 /// ComputationEABits derives from the Computation interface
 impl Computation<EABitData> for ComputationEABits {
-    fn run(&mut self, output: &Arc<Mutex<EABitData>>) {
+    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
         while best_fitness != self.optimal_fitness {
@@ -59,25 +59,27 @@ impl Computation<EABitData> for ComputationEABits {
             self.population.calculate_fitness();
             self.current_generation += 1;
             best_fitness = self.population.get_fittest().get_fitness();
-            {
-                let mut guard = output.lock().unwrap();
-                guard.bitstr_size = self.optimal_solution.len();
-                if best_fitness != self.optimal_fitness {
-                    guard.done = false
-                } else {
-                    guard.done = true;
-                }
-                guard.optimal_fit = self.optimal_fitness;
-                let mut solutions: Vec<Vec<u8>> = vec![];
-                let mut fitnesses: Vec<usize> = vec![];
-                for sol in self.population.get_population().into_iter() {
-                    solutions.insert(solutions.len(), sol.get_solution().to_bytes());
-                    fitnesses.insert(fitnesses.len(), sol.get_fitness());
-                }
-                guard.solutions.append(&mut solutions);
-                guard.fitnesses.append(&mut fitnesses);
-                guard.optimal_sol = self.optimal_solution.to_bytes();
+
+            let next_lock = next.lock().unwrap();
+            let mut data_lock = data.lock().unwrap();
+            drop(next_lock);
+            data_lock.bitstr_size = self.optimal_solution.len();
+            if best_fitness != self.optimal_fitness {
+                data_lock.done = false
+            } else {
+                data_lock.done = true;
             }
+            data_lock.optimal_fit = self.optimal_fitness;
+            let mut solutions: Vec<Vec<u8>> = vec![];
+            let mut fitnesses: Vec<usize> = vec![];
+            for sol in self.population.get_population().into_iter() {
+                solutions.insert(solutions.len(), sol.get_solution().to_bytes());
+                fitnesses.insert(fitnesses.len(), sol.get_fitness());
+            }
+            data_lock.solutions.append(&mut solutions);
+            data_lock.fitnesses.append(&mut fitnesses);
+            data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            drop(data_lock);
         }
     }
 }

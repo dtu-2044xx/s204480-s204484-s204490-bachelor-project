@@ -1,3 +1,5 @@
+use std::sync::{Arc, Mutex};
+
 use crate::{
     ea::{computation_ea_perm::EAPermData, end_conditions_ea::EndConditions},
     enumerators::MMASTypes,
@@ -70,7 +72,7 @@ impl ComputationACOPerm {
 }
 
 impl Computation<EAPermData> for ComputationACOPerm {
-    fn run(&mut self, output: &std::sync::Arc<std::sync::Mutex<EAPermData>>) {
+    fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
         let mut generations: Vec<usize> = vec![self.current_generation];
         let mut fitnesses: Vec<usize> = vec![self.solution.get_fitness()];
 
@@ -111,26 +113,27 @@ impl Computation<EAPermData> for ComputationACOPerm {
             self.pheromones.update(self.solution.get_solution().clone());
 
             // Write data
-            {
-                let mut guard = output.lock().unwrap();
-                if !self.end_conditions.end_condition_reached(
-                    self.current_generation,
-                    fitnesses[fitnesses.len() - 1],
-                    generations[generations.len() - 1],
-                ) {
-                    guard.done = false;
-                } else {
-                    guard.done = true
-                }
-                guard.generations = generations.clone();
-                guard.fitnesses = fitnesses.clone();
-                guard.genes = self.solution.get_tsp_instance_nodes().clone();
-                let mut sol = self.solution.get_solution().clone();
-                for gene in sol.iter_mut() {
-                    *gene += 1
-                }
-                guard.solution = sol;
+            let next_lock = next.lock().unwrap();
+            let mut data_lock = data.lock().unwrap();
+            drop(next_lock);
+            if !self.end_conditions.end_condition_reached(
+                self.current_generation,
+                fitnesses[fitnesses.len() - 1],
+                generations[generations.len() - 1],
+            ) {
+                data_lock.done = false;
+            } else {
+                data_lock.done = true
             }
+            data_lock.generations = generations.clone();
+            data_lock.fitnesses = fitnesses.clone();
+            data_lock.genes = self.solution.get_tsp_instance_nodes().clone();
+            let mut sol = self.solution.get_solution().clone();
+            for gene in sol.iter_mut() {
+                *gene += 1
+            }
+            data_lock.solution = sol;
+            drop(data_lock);
         }
     }
 }

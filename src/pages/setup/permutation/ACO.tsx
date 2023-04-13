@@ -171,6 +171,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						withAsterisk
 						min={0.01}
 						step={0.01}
+						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAlpha;
 							setAlpha(val);
@@ -185,6 +186,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						withAsterisk
 						min={0.01}
 						step={0.01}
+						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultBeta;
 							setBeta(val);
@@ -199,6 +201,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						withAsterisk
 						min={0.01}
 						step={0.01}
+						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultEvaporation;
 							setEvaporation(val);

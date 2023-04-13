@@ -39,7 +39,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    fn run(&mut self, output: &Arc<Mutex<EAPermData>>) {
+    fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
         let path: String = String::from(&self.path);
         let mut population =
             PopulationTSPPerm::new(self.mu, self.minimize, path, self.mutate_method.clone());
@@ -76,26 +76,28 @@ impl Computation<EAPermData> for ComputationEAPerm {
                 generations.insert(generations.len(), self.generation_count);
                 fitnesses.insert(fitnesses.len(), population.get_fittest().get_fitness());
             }
-            {
-                let mut guard = output.lock().unwrap();
-                if !self.end_conditions.end_condition_reached(
-                    self.generation_count,
-                    fitnesses[fitnesses.len() - 1],
-                    generations[generations.len() - 1],
-                ) {
-                    guard.done = false;
-                } else {
-                    guard.done = true
-                }
-                guard.generations = generations.clone();
-                guard.fitnesses = fitnesses.clone();
-                guard.genes = population.get_fittest().get_tsp_instance_nodes();
-                let mut sol = population.get_fittest().get_solution().clone();
-                for gene in sol.iter_mut() {
-                    *gene += 1
-                }
-                guard.solution = sol;
+
+            let next_lock = next.lock().unwrap();
+            let mut data_lock = data.lock().unwrap();
+            drop(next_lock);
+            if !self.end_conditions.end_condition_reached(
+                self.generation_count,
+                fitnesses[fitnesses.len() - 1],
+                generations[generations.len() - 1],
+            ) {
+                data_lock.done = false;
+            } else {
+                data_lock.done = true
             }
+            data_lock.generations = generations.clone();
+            data_lock.fitnesses = fitnesses.clone();
+            data_lock.genes = population.get_fittest().get_tsp_instance_nodes();
+            let mut sol = population.get_fittest().get_solution().clone();
+            for gene in sol.iter_mut() {
+                *gene += 1
+            }
+            data_lock.solution = sol;
+            drop(data_lock);
         }
     }
 }

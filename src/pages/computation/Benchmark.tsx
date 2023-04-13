@@ -20,7 +20,12 @@ export default function ComputationBenchmark(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "Benchmark",
 		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
-		footerText: {data: [{description: "Bit-string size: ", value: bitstrSize}]}
+		footerText: {
+			data: [
+				{description: "Bit-string size: ", value: bitstrSize},
+				{description: "Done computing: ", value: Number(done)}
+			]
+		}
 	});
 
 	function getEA(): void {
