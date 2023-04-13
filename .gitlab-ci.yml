@@ -20,10 +20,16 @@ Job:
     - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
     - cd ..
     - xvfb-run npm run test:e2e
+    - npm run typedoc
+    - cargo doc --no-deps --target-dir ../docs/rust/
+    - mkdir -p public
+    - mv docs/rust/doc public/rust/
+    - mv docs/typescript public/typescript
   artifacts:
     when: always
     paths:
       - ./junitReports/*.xml
+      - public
     reports:
       junit:
         - ./junitReports/*.xml
