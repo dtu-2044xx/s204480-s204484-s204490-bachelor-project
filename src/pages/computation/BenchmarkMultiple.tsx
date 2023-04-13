@@ -1,18 +1,22 @@
-import {Button, Grid, MantineProvider, Text} from "@mantine/core";
+import {Grid, Text} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {EABitData} from "../../RustTypes";
-import {useNavigate} from "react-router-dom";
+import {appShellPropsSetter} from "../../components/AppShellProps";
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	const [requester, setRequester] = useState<NodeJS.Timer>();
 	const [runText, setRunText] = useState<string>("Information about the runs");
 	const [average, setAverage] = useState<string>("Average: ");
 	/* Used to change the page to render */
-	const navigate = useNavigate();
 	let doneRequesting = false;
 	let skipFunction = false;
 	let generations: number[] = [];
+
+	appShellPropsSetter({
+		headerText: "Multiple Benchmark",
+		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false}
+	});
 
 	function getEA(): void {
 		if (skipFunction) {
@@ -59,27 +63,13 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 	}, []);
 
 	return (
-		<MantineProvider withGlobalStyles withNormalizeCSS>
-			<Grid grow columns={5}>
-				<Grid.Col span={4}>
-					<Text>{runText}</Text>
-				</Grid.Col>
-				<Grid.Col span={1}>
-					<Button
-						id="backBtn"
-						variant="gradient"
-						gradient={{from: "indigo", to: "purple"}}
-						onClick={() => {
-							navigate("/");
-						}}
-					>
-						Back to setup
-					</Button>
-				</Grid.Col>
-				<Grid.Col>
-					<Text>{average}</Text>
-				</Grid.Col>
-			</Grid>
-		</MantineProvider>
+		<Grid grow columns={5}>
+			<Grid.Col span={4}>
+				<Text>{runText}</Text>
+			</Grid.Col>
+			<Grid.Col>
+				<Text>{average}</Text>
+			</Grid.Col>
+		</Grid>
 	);
 }
