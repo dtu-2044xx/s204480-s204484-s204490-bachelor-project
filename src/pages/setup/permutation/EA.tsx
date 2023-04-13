@@ -267,3 +267,4 @@ export default function SetupPermutationEA(): JSX.Element {
 		</Stack>
 	);
 }
+

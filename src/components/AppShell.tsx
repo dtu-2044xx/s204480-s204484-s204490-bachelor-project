@@ -44,10 +44,16 @@ export default function AppShellMain(): JSX.Element {
 			"mod+,",
 			() => {
 				if (appShellProps.headerText !== "Settings") {
-					navigate("/");
+					navigate("/Settings");
 				} else {
 					navigate(appShellProps.backTo ?? "/");
 				}
+			}
+		],
+		[
+			"mod+.",
+			() => {
+				navigate("/");
 			}
 		],
 		[
@@ -68,7 +74,10 @@ export default function AppShellMain(): JSX.Element {
 					display={(appShellProps.hide?.navBar ?? false) || !opened ? "none" : "block"}
 					width={{base: 190}}
 				>
-					<NavLinkBuilder navSections={navbarData.navSections} />
+					<NavLinkBuilder
+						navSections={navbarData.navSections}
+						hideActiveNav={appShellProps.hide?.activeNav}
+					/>
 				</Navbar>
 			}
 			header={

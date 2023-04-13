@@ -7,7 +7,13 @@ export interface AppShellProps {
 		data?: Array<{description: string; value: number}>;
 		message?: Array<{text: string}>;
 	};
-	hide?: {navBar?: boolean; startComputation?: boolean; burger?: boolean; BackToSetup?: boolean};
+	hide?: {
+		navBar?: boolean;
+		activeNav?: boolean;
+		startComputation?: boolean;
+		burger?: boolean;
+		BackToSetup?: boolean;
+	};
 	backTo?: string;
 	computation?: {validInput: boolean; start: any; link: string};
 }
@@ -19,7 +25,8 @@ export let currentAppShellProps: AppShellProps;
 export function appShellPropsSetter(appShellProps: AppShellProps): void {
 	const setAppShellProps = useOutletContext<AppShellPropsUseState>();
 
-	currentAppShellProps = {...currentAppShellProps, ...appShellProps};
+	// currentAppShellProps = {...currentAppShellProps, ...appShellProps};
+	currentAppShellProps = {backTo: currentAppShellProps.backTo, ...appShellProps};
 
 	useEffect(() => {
 		setAppShellProps(currentAppShellProps);
