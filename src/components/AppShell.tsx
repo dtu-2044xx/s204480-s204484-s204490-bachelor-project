@@ -51,7 +51,7 @@ export default function AppShellMain(): JSX.Element {
 			}
 		],
 		[
-			"mod+.",
+			"h",
 			() => {
 				navigate("/");
 			}
