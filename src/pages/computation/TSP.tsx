@@ -12,20 +12,30 @@ export default function ComputationTSP(): JSX.Element {
 	/* The current generation number */
 	const [generation, setGeneration] = useState<number>(1);
 	/* A list of all (x,y) points in the plot */
-	const [data, setData] = useState<data_point[]>([]);
+	const [fitnessData, setFitnessData] = useState<data_point[]>([]);
 	/* The currently best solution */
-	const [solution, setSolution] = useState<number[]>([]);
+	const [, setSolution] = useState<number[]>([]);
 	/* Indicates whether the backend is done computing */
 	const [done, setDone] = useState<boolean>(false);
 	/* Genes (e.g. cities) that is specific to the user chosen problem */
-	const [genes, setGenes] = useState<Node[]>([]);
+	const [, setGenes] = useState<Node[]>([]);
 	/* Timer object for requesting data from the backend every X ms */
 	const [requester, setRequester] = useState<NodeJS.Timer>();
 	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
+	/* Data received from backend */
+	const [data, setData] = useState<EAPermData>({
+		done: false,
+		fitnesses: [],
+		generations: [],
+		genes: [],
+		solution: []
+	});
+	/* Indicates when it is possible to start drawing data */
+	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 
 	// delete this console.log
-	console.log(solution, done, genes, setRequester);
+	// console.log(solution, done, genes, setRequester);
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
@@ -46,6 +56,8 @@ export default function ComputationTSP(): JSX.Element {
 			invoke<EAPermData>("get_perm_ea")
 				.then((data) => {
 					console.log("data is: ", data);
+					setData(data);
+					setStartDrawing(true);
 					setDone(data.done);
 					doneRequesting = data.done;
 					setSolution(data.solution);
@@ -56,9 +68,9 @@ export default function ComputationTSP(): JSX.Element {
 							fitness: data.fitnesses[i] ?? 0
 						});
 					}
-					setData(tmpArr);
-					setGeneration(data.generations[-1] ?? 0);
-					setBestFitness(data.fitnesses[-1] ?? 0);
+					setFitnessData(tmpArr);
+					setGeneration(data.generations[data.generations.length - 1]);
+					setBestFitness(data.fitnesses[data.fitnesses.length - 1]);
 					setGenes(data.genes);
 				})
 				.catch((err) => {
@@ -70,18 +82,18 @@ export default function ComputationTSP(): JSX.Element {
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
 		// getEAPerm();
-		// setRequester(setInterval(getEAPerm, 1000));
+		setRequester(setInterval(getEAPerm, 1000));
 	}, []);
 
-	console.log("in TSP page");
+	// console.log("in TSP page");
 	/* The HTML for the page */
 	return (
 		<div className="TSP-Container">
 			<div className="split top" id="TSP-Solution-Container">
-				<SolutionGraph />
+				<SolutionGraph data={data} start={startDrawing} />
 			</div>
 			<div className="split bottom">
-				<FitnessPlot data={data} />
+				<FitnessPlot data={fitnessData} />
 			</div>
 		</div>
 	);
