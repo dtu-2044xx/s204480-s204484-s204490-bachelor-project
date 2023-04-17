@@ -69,7 +69,7 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		getEAPerm();
+		// getEAPerm();
 		// setRequester(setInterval(getEAPerm, 1000));
 	}, []);
 

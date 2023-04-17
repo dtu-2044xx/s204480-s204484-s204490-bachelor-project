@@ -3,7 +3,8 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {EABitData} from "../../RustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
-import {Bar, BarChart, Line, LineChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Legend, Label, ReferenceLine} from "recharts";
+import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell} from "recharts";
+import { availableMonitors } from "@tauri-apps/api/window";
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	const [requester, setRequester] = useState<NodeJS.Timer>();
@@ -54,20 +55,33 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 		<div>
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
-			<TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} />
+			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
 		</div>
 	);
 }
 
+function getAverage(generations: number[]): number {
+	const sum = generations.reduce((a, b) => a + b) ?? 0;
+	return Math.round(sum / generations.length);
+}
+
 function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
+	const average = getAverage(props.generations);
+
 	const data = props.generations.map((gen, index) => {
-		return {index: index + 1, generation: gen};
+		const ua = gen < average ? gen : average;
+		const oa = gen < average ? 0 : gen - average;
+		return {index: index + 1, ua, oa, generation: gen};
 	});
+
+	console.log(data);
 
 	return (
 		<ResponsiveContainer width="100%" height={300}>
 			<BarChart data={data}>
-				<Bar dataKey="generation" fill="#8884d8" />
+				{/* <Bar dataKey="generation" fill={"#8884d8"} /> */}
+				<Bar dataKey="ua" stackId="a" fill="#82ca9d" />
+				<Bar dataKey="oa" stackId="a" fill="#cc2020" />
 				<Tooltip cursor={false} />
 				<XAxis dataKey="index" />
 				<YAxis dataKey="generation" />
@@ -97,13 +111,13 @@ function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): J
 	);
 }
 
+
+
 function TextAverage(props: {generations: number[]}): JSX.Element {
-	const sum = props.generations.reduce((a, b) => a + b) ?? 0;
-	const average = (sum / props.generations.length).toFixed(2);
 	return (
 		<>
 			<br></br>
-			<Text>Average: {average} </Text>
+			<Text>Average: {getAverage(props.generations)} </Text>
 		</>
 	);
 }
