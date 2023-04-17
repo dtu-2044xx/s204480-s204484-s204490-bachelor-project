@@ -19,7 +19,10 @@ use ea::{
     computation_ea_perm::{self, EAPermData},
     end_conditions_ea,
 };
-use sa::computation_sa_bits::ComputationSABits;
+use sa::{
+    computation_sa_bits::ComputationSABits,
+    computation_sa_perm::{self, ComputationSAPerm},
+};
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use traits::*;
@@ -41,6 +44,16 @@ struct EAPermSetup {
     mu: usize,
     mutate_method: String,
     time_limit: usize,
+    file_path: String,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+struct SAPermSetup {
+    start_temperature: usize,
+    cooling_schedule: String,
+    mutation_method: String,
     file_path: String,
 }
 
@@ -142,6 +155,36 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 setup.file_path,
             );
             ea.run(&data, &next);
+        });
+    }
+}
+
+#[tauri::command]
+fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_perm: EAPermData = EAPermData {
+            fitnesses: vec![],
+            generations: vec![],
+            done: false,
+            genes: vec![],
+            solution: vec![],
+        };
+        *guard = init_perm;
+    }
+
+    {
+        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let next: Arc<Mutex<u8>> = arc.1.clone();
+        std::thread::spawn(move || {
+            let mut sa: ComputationSAPerm = computation_sa_perm::ComputationSAPerm::new(
+                setup.start_temperature,
+                setup.cooling_schedule,
+                setup.mutation_method,
+                true,
+                setup.file_path,
+            );
+            sa.run(&data, &next);
         });
     }
 }
@@ -388,6 +431,7 @@ fn main() {
             setup_perm_ea,
             get_perm_ea,
             setup_bit_sa,
+            setup_perm_sa,
             setup_bit_aco,
             setup_perm_aco,
         ])

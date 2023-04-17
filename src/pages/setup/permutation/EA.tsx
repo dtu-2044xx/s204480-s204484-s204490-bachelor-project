@@ -10,7 +10,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt";
+	const defaultMutateMethod = "2-opt-ea";
 	const defaultCrossoverMethod = "none";
 	const defaultEAType = "+";
 	const defaultTimeLimit = 0;
@@ -36,7 +36,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
-	//
 	// Object for containing all of the user's parameters
 	const setupObj: EAPermSetup = {
 		filePath,
@@ -220,10 +219,13 @@ export default function SetupPermutationEA(): JSX.Element {
 					<Select
 						id="mutateMethod"
 						label="Mutation method"
-						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
+						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod.slice(
+							0,
+							-3
+						)}.`}
 						data={[
 							{value: "none", label: "None"},
-							{value: "2-opt", label: "2-opt"},
+							{value: "2-opt-ea", label: "2-opt"},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}

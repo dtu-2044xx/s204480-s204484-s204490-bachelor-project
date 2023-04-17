@@ -49,25 +49,19 @@ impl HelperFunctions {
     pub fn string_to_mutate_enum(string: String) -> MutateFunction {
         match string.as_str() {
             "EqualDistFlip" => return MutateFunction::EqualDistFlip,
-
             "exchange" => return MutateFunction::Exchange,
             "jump" => return MutateFunction::Jump,
-            "2-opt" => return MutateFunction::TwoOpt,
+            "2-opt-ea" => return MutateFunction::TwoOptEA,
+            "2-opt-sa" => return MutateFunction::TwoOptSA,
             "none" => return MutateFunction::None,
             _ => return MutateFunction::None,
         }
     }
     pub fn string_to_cooling_enum(string: String) -> CoolingSchedule {
         match string.as_str() {
-            "linear" => {
-                return CoolingSchedule::Linear;
-            }
-            "exponential" => {
-                return CoolingSchedule::Exponential;
-            }
-            _ => {
-                return CoolingSchedule::Linear;
-            }
+            "linear" => return CoolingSchedule::Linear,
+            "exponential" => return CoolingSchedule::Exponential,
+            _ => return CoolingSchedule::Linear,
         }
     }
 }
