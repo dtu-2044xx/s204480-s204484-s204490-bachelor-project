@@ -1,7 +1,20 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
 import {type EAPermData, type Node} from "../RustTypes";
-import {invoke} from "@tauri-apps/api";
+
+interface props {
+	start: boolean;
+	data: EAPermData;
+}
+
+interface statType {
+	setupDone: boolean;
+	drawGenes: Node[];
+	scaleFactor: number;
+	offsetX: number;
+	offsetY: number;
+	diameter: number;
+}
 
 function dim(): {width: number; height: number} {
 	const container = document.getElementById("TSP-Solution-Container");
@@ -52,65 +65,55 @@ function drawSolution(p5: p5Types, drawGenes: Node[], data: EAPermData, scale: n
 	p5.endShape(p5.CLOSE);
 }
 
-export default function SolutionGraph(): JSX.Element {
-	let drawGenes: Node[];
-	let scaleFactor = 1;
-	let offset: p5Types.Vector;
-	const diameter: number = 14;
+const stat: statType = {
+	setupDone: false,
+	drawGenes: [],
+	scaleFactor: 1,
+	offsetX: 0,
+	offsetY: 0,
+	diameter: 14
+};
 
-	function setup(p5: p5Types): void {
-		const canvas = p5.createCanvas(dim().width, dim().height).parent("TSP-Solution-Container");
-		offset = p5.createVector(0, 0);
+export default function SolutionGraph({data, start}: props): JSX.Element {
+	function setup(p5: p5Types, canvasParentRef: Element): void {
+		if (start) {
+			const canvas = p5.createCanvas(dim().width, dim().height).parent(canvasParentRef);
+			const offset = p5.createVector(stat.offsetX, stat.offsetY);
 
-		canvas.doubleClicked(() => {
-			offset.x = 0;
-			offset.y = 0;
-			scaleFactor = 1;
-		});
-
-		canvas.mouseWheel((event: WheelEvent) => {
-			event.preventDefault();
-			const s = 1 - event.deltaY / 1000;
-			const mouse = p5.createVector(p5.mouseX, p5.mouseY);
-			scaleFactor *= s;
-			offset.sub(mouse).mult(s).add(mouse);
-		});
-
-		invoke<EAPermData>("get_perm_ea")
-			.then((data) => {
-				drawGenes = scaleGenes(p5, data?.genes, diameter);
-			})
-			.catch((err) => {
-				console.log(err);
+			canvas.doubleClicked(() => {
+				offset.x = 0;
+				offset.y = 0;
+				stat.scaleFactor = 1;
 			});
+
+			canvas.mouseWheel((event: WheelEvent) => {
+				event.preventDefault();
+				const s = 1 - event.deltaY / 1000;
+				const mouse = p5.createVector(p5.mouseX, p5.mouseY);
+				stat.scaleFactor *= s;
+				offset.sub(mouse).mult(s).add(mouse);
+			});
+			stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
+			stat.setupDone = true;
+
+			stat.offsetX = offset.x;
+			stat.offsetY = offset.y;
+		}
 	}
 
 	function windowResized(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		invoke<EAPermData>("get_perm_ea")
-			.then((data) => {
-				drawGenes = scaleGenes(p5, data?.genes, diameter);
-			})
-			.catch((err) => {
-				console.log(err);
-			});
+		stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
 	}
 
 	function mouseClicked(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		invoke<EAPermData>("get_perm_ea")
-			.then((data) => {
-				drawGenes = scaleGenes(p5, data?.genes, diameter);
-			})
-			.catch((err) => {
-				console.log(err);
-			});
+		stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
 	}
 
 	function pan(p5: p5Types): void {
-		if (offset === undefined) {
-			offset = p5.createVector(0, 0);
-		}
+		const offset = p5.createVector(stat.offsetX, stat.offsetY);
+
 		p5.translate(offset.x, offset.y);
 		if (p5.mouseX < 0 || p5.mouseX > dim().width || p5.mouseY < 0 || p5.mouseY > dim().height) {
 			return;
@@ -120,29 +123,33 @@ export default function SolutionGraph(): JSX.Element {
 			offset.x -= p5.pmouseX - p5.mouseX;
 			offset.y -= p5.pmouseY - p5.mouseY;
 		}
+
+		stat.offsetX = offset.x;
+		stat.offsetY = offset.y;
 	}
 
 	function draw(p5: p5Types): void {
-		pan(p5);
-		p5.scale(scaleFactor);
-		p5.frameRate(10);
+		if (start) {
+			if (!stat.setupDone) {
+				p5.setup();
+			}
+			pan(p5);
+			p5.scale(stat.scaleFactor);
+			p5.frameRate(10);
 
-		invoke<EAPermData>("get_perm_ea")
-			.then((data) => {
-				/* Clear the drawing such that a new solution is not drawn on top of an old one */
-				p5.clear();
+			/* Clear the drawing such that a new solution is not drawn on top of an old one */
+			p5.clear();
 
-				/* Draw the solution */
-				drawSolution(p5, drawGenes, data, scaleFactor);
+			/* Draw the solution */
+			drawSolution(p5, stat.drawGenes, data, stat.scaleFactor);
 
-				/* Draw all the cities */
-				drawCities(p5, drawGenes, diameter, scaleFactor);
+			/* Draw all the cities */
+			drawCities(p5, stat.drawGenes, stat.diameter, stat.scaleFactor);
 
-				// if (data.done) p5.noLoop();
-			})
-			.catch((err) => {
-				console.log(err);
-			});
+			// if (data.done) p5.noLoop();
+		} else {
+			stat.setupDone = false;
+		}
 	}
 	return (
 		<Sketch
