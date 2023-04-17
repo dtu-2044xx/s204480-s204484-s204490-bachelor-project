@@ -6,6 +6,7 @@ export interface AppShellProps {
 	footerText?: {
 		data?: Array<{description: string; value: number}>;
 		message?: Array<{text: string}>;
+		loading: boolean;
 	};
 	hide?: {navBar?: boolean; startComputation?: boolean; burger?: boolean; BackToSetup?: boolean};
 	backTo?: string;
