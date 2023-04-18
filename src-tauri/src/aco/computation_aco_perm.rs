@@ -107,6 +107,7 @@ impl Computation<EAPermData> for ComputationACOPerm {
             drop(cur_gen_lock);
 
             let ants_left = Arc::new(Mutex::new(0));
+            // Solutions that are found per generation
             let solutions = Arc::new(Mutex::<Vec<Vec<usize>>>::new(vec![]));
             let mut handles = vec![];
             let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
@@ -116,8 +117,10 @@ impl Computation<EAPermData> for ComputationACOPerm {
                 amount_of_threads = self.ants;
             }
 
+            // Indicate if the current generation has found a better solution, compared to the previous generation
             let sol_inserted = Arc::new(Mutex::new(false));
 
+            // Create threads for handling the ants
             for _ in 0..amount_of_threads {
                 let ants = self.ants.clone();
                 let ants_left = Arc::clone(&ants_left);
@@ -170,9 +173,11 @@ impl Computation<EAPermData> for ComputationACOPerm {
                             let mut gen_lock = generations.lock().unwrap();
                             let cur_gen_lock = current_generation.lock().unwrap();
 
+                            // If a better solution has been found, it needs to be saved, so that the other ants/threads can also see it
                             if new_sol_chosen {
                                 let mut sol_inserted_lock = sol_inserted.lock().unwrap();
 
+                                // If a solution has already been added this generation, then it has to be removed, so that the better solution can be saved at its index
                                 if *sol_inserted_lock {
                                     gen_lock.pop().unwrap();
                                     fit_lock.pop().unwrap();
