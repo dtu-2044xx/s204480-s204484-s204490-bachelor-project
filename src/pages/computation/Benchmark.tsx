@@ -24,7 +24,8 @@ export default function ComputationBenchmark(): JSX.Element {
 			data: [
 				{description: "Bit-string size: ", value: bitstrSize},
 				{description: "Done computing: ", value: Number(done)}
-			]
+			],
+			loading: !done
 		}
 	});
 

@@ -1,4 +1,4 @@
-import {Text} from "@mantine/core";
+import {Loader, Text} from "@mantine/core";
 import {type AppShellProps} from "./AppShellProps";
 
 export default function FootBuilder(input: AppShellProps): JSX.Element {
@@ -29,6 +29,7 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 					</Text>
 				);
 			})}
+			{input.footerText?.loading === true && <Loader size="sm" />}
 		</div>
 	);
 }
