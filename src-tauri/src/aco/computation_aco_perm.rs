@@ -89,9 +89,9 @@ impl Computation<EAPermData> for ComputationACOPerm {
         let fit_lock = fitnesses.lock().unwrap();
         let gen_lock = generations.lock().unwrap();
 
-        let generation_count = *cur_gen_lock;
-        let best_current_fitness = fit_lock[fit_lock.len() - 1];
-        let last_generation_change = gen_lock[gen_lock.len() - 1];
+        let mut generation_count = *cur_gen_lock;
+        let mut best_current_fitness = fit_lock[fit_lock.len() - 1];
+        let mut last_generation_change = gen_lock[gen_lock.len() - 1];
 
         drop(fit_lock);
         drop(gen_lock);
@@ -229,9 +229,9 @@ impl Computation<EAPermData> for ComputationACOPerm {
             let gen_lock = generations.lock().unwrap();
             let sol_lock = self.solution.lock().unwrap();
 
-            let generation_count = *cur_gen_lock;
-            let best_current_fitness = fit_lock[fit_lock.len() - 1];
-            let last_generation_change = gen_lock[gen_lock.len() - 1];
+            generation_count = *cur_gen_lock;
+            best_current_fitness = fit_lock[fit_lock.len() - 1];
+            last_generation_change = gen_lock[gen_lock.len() - 1];
 
             if !self.end_conditions.end_condition_reached(
                 generation_count,
