@@ -46,9 +46,20 @@ export default function SetupPermutationACO(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
 		backTo: "/",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			aside: true,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput, start: startPermACO, link: "/ComputationTSP"},
-		footerText: {message: [{text: validityLabel}]}
+		footer: {message: [{text: validityLabel}]}
 	});
 
 	/* When called it starts the ACO computation with the user's parameters. */

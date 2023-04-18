@@ -14,7 +14,18 @@ export default function SetupBencmarkACO(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "ACO Benchmark Setup",
 		backTo: "SetupBenchmarkACO",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			aside: true,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput: true, link: "/ComputationBenchmark", start: startACO}
 	});
 

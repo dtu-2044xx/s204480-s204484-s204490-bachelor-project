@@ -1,5 +1,16 @@
 import {useState} from "react";
-import {AppShell, Button, Header, Footer, Navbar, Title, Burger} from "@mantine/core";
+import {
+	AppShell,
+	Button,
+	Header,
+	Footer,
+	Navbar,
+	Title,
+	Burger,
+	Loader,
+	Aside,
+	Group
+} from "@mantine/core";
 import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
 import FootBuilder from "./FootBuilder";
@@ -32,7 +43,8 @@ const navbarData: INavbar = {
 };
 
 export default function AppShellMain(): JSX.Element {
-	const [opened, setOpened] = useState(true);
+	const [navOpened, setNavOpened] = useState(true);
+	const [asideOpened, setAsideOpened] = useState(false);
 	const {width} = useViewportSize();
 	const [appShellProps, setAppShellProps] = appShellPropsGetter({
 		backTo: "/"
@@ -66,13 +78,11 @@ export default function AppShellMain(): JSX.Element {
 
 	return (
 		<AppShell
-			navbarOffsetBreakpoint={
-				(appShellProps.hide?.navBar ?? false) || !opened ? width + 1 : width - 1
-			}
 			navbar={
 				<Navbar
-					display={(appShellProps.hide?.navBar ?? false) || !opened ? "none" : "block"}
-					width={{base: 190}}
+					hidden={(appShellProps.hide?.navBar ?? false) || !navOpened}
+					hiddenBreakpoint={width + 1}
+					width={{base: (appShellProps.hide?.navBar ?? false) || !navOpened ? 0 : 190}}
 				>
 					<NavLinkBuilder
 						navSections={navbarData.navSections}
@@ -80,54 +90,95 @@ export default function AppShellMain(): JSX.Element {
 					/>
 				</Navbar>
 			}
+			aside={
+				<Aside
+					p="md"
+					hidden={(appShellProps.hide?.aside ?? false) || !asideOpened}
+					hiddenBreakpoint={width + 1}
+					width={{base: (appShellProps.hide?.aside ?? false) || !asideOpened ? 0 : 280}}
+				>
+					<div className="Aside-container">
+						{appShellProps.aside?.data?.map((item, index) => {
+							return (
+								<div key={index} className="Aside-item">
+									<div className="Aside-left">{item.description}: </div>
+									<div className="Aside-right">{item.value}</div>
+								</div>
+							);
+						})}
+					</div>
+				</Aside>
+			}
 			header={
-				<Header className="main-header" height={40}>
+				<Header className="main-header" height={40} px={0}>
 					{/* Header content */}
-					<Burger
-						hidden={appShellProps.hide?.burger ?? false}
-						opened={opened}
-						onClick={() => {
-							setOpened((o) => !o);
-						}}
-						size="md"
-					/>
-					<Button<typeof Link>
-						variant="subtle"
-						pl={0}
-						id="backBtn"
-						style={{backgroundColor: "transparent"}}
-						hidden={appShellProps.hide?.BackToSetup ?? true}
-						component={Link}
-						to={appShellProps.backTo ?? "/"}
-					>
-						BACK TO SETUP
-					</Button>
-					<Title className="title" order={5}>
-						{appShellProps.headerText}
-					</Title>
+					<Group className="header-group header-left">
+						<Burger
+							pl="md"
+							hidden={appShellProps.hide?.burger ?? false}
+							opened={navOpened}
+							onClick={() => {
+								setNavOpened((o) => !o);
+							}}
+							size="md"
+						/>
+						<Button<typeof Link>
+							variant="subtle"
+							id="backBtn"
+							style={{backgroundColor: "transparent"}}
+							hidden={appShellProps.hide?.BackToSetup ?? true}
+							component={Link}
+							to={appShellProps.backTo ?? "/"}
+						>
+							BACK TO SETUP
+						</Button>
+					</Group>
+					<Group className="header-group header-mid">
+						<Title className="title" order={5}>
+							{appShellProps.headerText}
+						</Title>
+					</Group>
+					<Group className="header-group header-right">
+						<Button
+							variant="subtle"
+							id="infoBtn"
+							style={{
+								backgroundColor: "transparent"
+							}}
+							hidden={appShellProps.hide?.aside ?? false}
+							onClick={() => {
+								setAsideOpened((o) => !o);
+							}}
+						>
+							INFO
+						</Button>
+					</Group>
 				</Header>
 			}
 			footer={
 				<Footer height={40}>
-					<>
-						<FootBuilder footerText={appShellProps.footerText} />
-						<Button<typeof Link>
-							style={{backgroundColor: "transparent"}}
-							id="startBtn"
-							variant="subtle"
-							color="green"
-							fw="bold"
-							disabled={!(appShellProps.computation?.validInput ?? false)}
-							hidden={appShellProps.hide?.startComputation}
-							onClick={() => {
-								appShellProps.computation?.start();
-							}}
-							component={Link}
-							to={appShellProps.computation?.link ?? "/"}
-						>
-							Start Computation
-						</Button>
-					</>
+					<FootBuilder footer={appShellProps.footer} />
+					<Button<typeof Link>
+						style={{backgroundColor: "transparent"}}
+						id="startBtn"
+						variant="subtle"
+						color="green"
+						fw="bold"
+						disabled={!(appShellProps.computation?.validInput ?? false)}
+						hidden={appShellProps.hide?.startComputation}
+						onClick={() => {
+							appShellProps.computation?.start();
+						}}
+						component={Link}
+						to={appShellProps.computation?.link ?? "/"}
+					>
+						Start Computation
+					</Button>
+					<Loader
+						size="sm"
+						mr="md"
+						display={appShellProps.footer?.loading ?? false ? "block" : "none"}
+					/>
 				</Footer>
 			}
 			styles={(theme) => ({

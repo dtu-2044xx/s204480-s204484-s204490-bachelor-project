@@ -1,8 +1,8 @@
-import {Loader, Text} from "@mantine/core";
+import {Text} from "@mantine/core";
 import {type AppShellProps} from "./AppShellProps";
 
 export default function FootBuilder(input: AppShellProps): JSX.Element {
-	const message = input.footerText?.message?.filter((item) => {
+	const message = input.footer?.message?.filter((item) => {
 		return item.text !== "";
 	});
 
@@ -21,7 +21,7 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 	}
 	return (
 		<div style={{display: "flex", gap: "2rem"}}>
-			{input.footerText?.data?.map((content, index) => {
+			{input.footer?.data?.map((content, index) => {
 				return (
 					<Text key={index}>
 						{content.description}
@@ -29,7 +29,7 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 					</Text>
 				);
 			})}
-			{input.footerText?.loading === true && <Loader size="sm" />}
+			{/* {input.footerText?.loading === true && <Loader size="sm" />} */}
 		</div>
 	);
 }

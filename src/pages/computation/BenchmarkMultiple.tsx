@@ -3,8 +3,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {EABitData} from "../../RustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
-import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell} from "recharts";
-import { availableMonitors } from "@tauri-apps/api/window";
+import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "recharts";
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	const [requester, setRequester] = useState<NodeJS.Timer>();
@@ -52,7 +51,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 	}, []);
 
 	return (
-		<div>
+		<div className="benchmarkContainer">
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
@@ -77,7 +76,7 @@ function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
 	console.log(data);
 
 	return (
-		<ResponsiveContainer width="100%" height={300}>
+		<ResponsiveContainer width="100%" height="60%">
 			<BarChart data={data}>
 				{/* <Bar dataKey="generation" fill={"#8884d8"} /> */}
 				<Bar dataKey="ua" stackId="a" fill="#82ca9d" />
@@ -90,6 +89,7 @@ function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
 	);
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): JSX.Element {
 	console.log("from TextAllRuns: ", props.generations);
 	return (
@@ -110,8 +110,6 @@ function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): J
 		</>
 	);
 }
-
-
 
 function TextAverage(props: {generations: number[]}): JSX.Element {
 	return (

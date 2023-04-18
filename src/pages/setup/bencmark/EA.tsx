@@ -23,7 +23,18 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "EA Benchmark Setup",
 		backTo: "/SetUpBenchmarkEA",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			aside: true,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {
 			validInput: true,
 			start: startEA,

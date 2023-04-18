@@ -3,13 +3,17 @@ import {useOutletContext} from "react-router-dom";
 
 export interface AppShellProps {
 	headerText?: string;
-	footerText?: {
+	footer?: {
 		data?: Array<{description: string; value: number}>;
 		message?: Array<{text: string}>;
-		loading: boolean;
+		loading?: boolean;
+	};
+	aside?: {
+		data?: Array<{description: string; value: string | number}>;
 	};
 	hide?: {
 		navBar?: boolean;
+		aside?: boolean;
 		activeNav?: boolean;
 		startComputation?: boolean;
 		burger?: boolean;
@@ -27,7 +31,11 @@ export function appShellPropsSetter(appShellProps: AppShellProps): void {
 	const setAppShellProps = useOutletContext<AppShellPropsUseState>();
 
 	// currentAppShellProps = {...currentAppShellProps, ...appShellProps};
-	currentAppShellProps = {backTo: currentAppShellProps.backTo, ...appShellProps};
+	currentAppShellProps = {
+		backTo: currentAppShellProps.backTo,
+		aside: currentAppShellProps.aside,
+		...appShellProps
+	};
 
 	useEffect(() => {
 		setAppShellProps(currentAppShellProps);
