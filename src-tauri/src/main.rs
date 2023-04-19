@@ -150,6 +150,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 setup.lambda,
                 setup.mutate_method,
                 setup.cross_method,
+                setup.ea_type == "+",
                 true,
                 end_conditions,
                 setup.file_path,

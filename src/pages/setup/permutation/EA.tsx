@@ -6,8 +6,8 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationEA(): JSX.Element {
-	const // Default values
-		defaultGenCount = 2_000;
+	// Default values
+	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultMutateMethod = "2-opt-ea";
@@ -17,7 +17,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	//
 	// Set states
 	const [genCount, setGenCount] = useState<number>(defaultGenCount);
 	const [mu, setMu] = useState<number>(defaultMu);
@@ -90,10 +89,10 @@ export default function SetupPermutationEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.eaType === ",") {
+		} else if (setupObj.eaType === "," && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
-				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
+				"The amount of offspring cannot be smaller than the population for (µ,λ) EA."
 			);
 		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
@@ -235,7 +234,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
-						withAsterisk
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -254,7 +252,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
-						withAsterisk
 					/>
 				</Grid.Col>
 			</Grid>
