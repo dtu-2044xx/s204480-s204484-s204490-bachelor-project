@@ -71,11 +71,9 @@ impl TSPSolutionBits {
     /// Creates a new TSPSolution object with a bitstring of given size. The fitness value will default to 0.
     pub fn new(size: usize, fitness_func: FitnessFunction, mutate_func: MutateFunction) -> Self {
         let mut solution = BitVec::from_elem(size, false);
-        let n = solution.len() as f64;
-        let p = 1.0 / n;
         for i in 0..solution.len() {
             let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-            if r <= p && !solution.get(i).unwrap() {
+            if r <= 0.5 && !solution.get(i).unwrap() {
                 solution.set(i, !solution[i]);
             }
         }
