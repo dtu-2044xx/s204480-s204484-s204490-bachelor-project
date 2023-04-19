@@ -53,7 +53,6 @@ export default function SetupPermutationACO(): JSX.Element {
 		},
 		hide: {
 			burger: false,
-			aside: true,
 			startComputation: false,
 			navBar: false,
 			BackToSetup: true

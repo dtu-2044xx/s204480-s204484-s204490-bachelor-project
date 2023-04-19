@@ -37,7 +37,6 @@ export default function SetupPermutationSA(): JSX.Element {
 		},
 		hide: {
 			burger: false,
-			aside: true,
 			startComputation: false,
 			navBar: false,
 			BackToSetup: true

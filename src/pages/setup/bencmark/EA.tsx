@@ -30,7 +30,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		},
 		hide: {
 			burger: false,
-			aside: true,
 			startComputation: false,
 			navBar: false,
 			BackToSetup: true

@@ -18,7 +18,13 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "Benchmark",
-		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
 		footer: {
 			data: [
 				{description: "Bit-string size: ", value: bitstrSize},

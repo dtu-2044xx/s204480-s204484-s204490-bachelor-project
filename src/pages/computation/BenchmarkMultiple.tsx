@@ -17,7 +17,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "Multiple Benchmark",
-		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false}
+		hide: {burger: true, aside: false, startComputation: true, navBar: true, BackToSetup: false}
 	});
 
 	function getEA(): void {

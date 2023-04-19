@@ -21,7 +21,6 @@ export default function SetupBencmarkACO(): JSX.Element {
 		},
 		hide: {
 			burger: false,
-			aside: true,
 			startComputation: false,
 			navBar: false,
 			BackToSetup: true

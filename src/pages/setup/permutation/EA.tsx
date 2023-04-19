@@ -62,7 +62,6 @@ export default function SetupPermutationEA(): JSX.Element {
 		},
 		backTo: "/SetupPermutationEA",
 		hide: {
-			aside: true,
 			burger: false,
 			startComputation: false,
 			navBar: false,

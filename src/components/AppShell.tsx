@@ -145,7 +145,7 @@ export default function AppShellMain(): JSX.Element {
 							style={{
 								backgroundColor: "transparent"
 							}}
-							hidden={appShellProps.hide?.aside ?? false}
+							hidden={appShellProps.hide?.aside ?? true}
 							onClick={() => {
 								setAsideOpened((o) => !o);
 							}}
