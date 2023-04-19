@@ -45,7 +45,7 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
-		backTo: "/",
+		backTo: "/SetupPermutationACO",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
 				return {description: element[0], value: element[1]};

@@ -93,9 +93,9 @@ export default function AppShellMain(): JSX.Element {
 			aside={
 				<Aside
 					p="md"
-					hidden={(appShellProps.hide?.aside ?? false) || !asideOpened}
+					hidden={(appShellProps.hide?.aside ?? true) || !asideOpened}
 					hiddenBreakpoint={width + 1}
-					width={{base: (appShellProps.hide?.aside ?? false) || !asideOpened ? 0 : 280}}
+					width={{base: (appShellProps.hide?.aside ?? true) || !asideOpened ? 0 : 280}}
 				>
 					<div className="Aside-container">
 						{appShellProps.aside?.data?.map((item, index) => {
