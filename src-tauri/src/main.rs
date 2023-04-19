@@ -6,6 +6,7 @@
 pub mod aco;
 pub mod ea;
 pub mod enumerators;
+pub mod frontend_data;
 pub mod helper_functions;
 pub mod problems;
 pub mod sa;
@@ -19,6 +20,7 @@ use ea::{
     computation_ea_perm::{self, EAPermData},
     end_conditions_ea,
 };
+use frontend_data::{PermGenData, PermState};
 use sa::{
     computation_sa_bits::ComputationSABits,
     computation_sa_perm::{self, ComputationSAPerm},
@@ -27,6 +29,7 @@ use std::sync::{Arc, Mutex};
 use tauri::State;
 use traits::*;
 use ts_rs::TS;
+use tsp_parser::Node;
 
 struct EABitState(Arc<Mutex<EABitData>>, Arc<Mutex<u8>>);
 struct EAPermState(Arc<Mutex<EAPermData>>, Arc<Mutex<u8>>);
@@ -108,23 +111,22 @@ struct ACOBenchSetup {
 }
 
 #[tauri::command]
-fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
+fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
     {
-        let mut guard = arc.0.lock().unwrap();
-        let init_perm: EAPermData = EAPermData {
-            stop: false,
-            fitnesses: vec![],
-            generations: vec![],
-            done: false,
-            genes: vec![],
-            solution: vec![],
-        };
-        *guard = init_perm;
+        let mut gen_data_lock = arc.0.lock().unwrap();
+        let mut genes_data_lock = arc.1.lock().unwrap();
+        let mut stop_lock = arc.3.lock().unwrap();
+
+        *gen_data_lock = vec![];
+        *genes_data_lock = vec![];
+        *stop_lock = false;
     }
 
     {
-        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
-        let next: Arc<Mutex<u8>> = arc.1.clone();
+        let gen_data = arc.0.clone();
+        let genes_data = arc.1.clone();
+        let next: Arc<Mutex<u8>> = arc.2.clone();
+        let stop = arc.3.clone();
         std::thread::spawn(move || {
             let mut bit_vec: BitVec = BitVec::from_elem(4, false);
             if setup.gen_count != 0 {
@@ -157,7 +159,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 end_conditions,
                 setup.file_path,
             );
-            ea.run(&data, &next);
+            ea.run(&gen_data, &genes_data, &next, &stop);
         });
     }
 }
@@ -400,20 +402,33 @@ fn get_bit_ea(arc: State<EABitState>) -> EABitData {
 }
 
 #[tauri::command]
-fn get_perm_ea(arc: State<EAPermState>) -> EAPermData {
-    let next_lock = arc.1.lock().unwrap();
-    let data_lock = arc.0.lock().unwrap();
+fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
+    let next_lock = arc.2.lock().unwrap();
+    let mut gen_data_lock = arc.0.lock().unwrap();
     drop(next_lock);
-    let data = data_lock.clone();
-    drop(data_lock);
-    data
+    let mut res: Vec<PermGenData> = vec![];
+    for _ in 0..gen_data_lock.len() {
+        res.push(gen_data_lock.remove(0));
+    }
+    drop(gen_data_lock);
+    res
 }
 
 #[tauri::command]
-fn stop_perm(arc: State<EAPermState>) {
-    let mut data_lock = arc.0.lock().unwrap();
-    data_lock.stop = true;
-    drop(data_lock);
+fn get_perm_genes(arc: State<PermState>) -> Vec<Node> {
+    let next_lock = arc.2.lock().unwrap();
+    let genes_data_lock = arc.1.lock().unwrap();
+    drop(next_lock);
+    let res: Vec<Node> = genes_data_lock.clone();
+    drop(genes_data_lock);
+    res
+}
+
+#[tauri::command]
+fn stop_perm(arc: State<PermState>) {
+    let mut stop_lock = arc.3.lock().unwrap();
+    *stop_lock = true;
+    drop(stop_lock);
 }
 
 #[tauri::command]
@@ -455,11 +470,18 @@ fn main() {
             Arc::new(Mutex::new(init_ea_perm_data)),
             Arc::new(Mutex::new(0)),
         ))
+        .manage(PermState(
+            Arc::new(Mutex::new(vec![])),
+            Arc::new(Mutex::new(vec![])),
+            Arc::new(Mutex::new(0)),
+            Arc::new(Mutex::new(false)),
+        ))
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
             get_bit_ea,
             setup_perm_ea,
-            get_perm_ea,
+            get_perm_gens,
+            get_perm_genes,
             setup_bit_sa,
             setup_perm_sa,
             setup_bit_aco,

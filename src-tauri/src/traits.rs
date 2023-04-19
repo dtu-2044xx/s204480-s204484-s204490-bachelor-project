@@ -18,6 +18,18 @@ pub trait TSPSolution<T> {
 
 use std::sync::{Arc, Mutex};
 
+use crate::{frontend_data::PermGenData, tsp_parser::Node};
+
 pub trait Computation<T> {
     fn run(&mut self, data: &Arc<Mutex<T>>, next: &Arc<Mutex<u8>>);
+}
+
+pub trait PermComputation {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<Vec<PermGenData>>>,
+        genes_data: &Arc<Mutex<Vec<Node>>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+    );
 }

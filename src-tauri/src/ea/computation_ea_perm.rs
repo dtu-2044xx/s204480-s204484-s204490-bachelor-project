@@ -2,14 +2,14 @@ use std::sync::{Arc, Mutex};
 use ts_rs::TS;
 
 use super::end_conditions_ea::EndConditions;
-use crate::traits::{Population, TSPSolution};
+use crate::frontend_data::PermGenData;
+use crate::traits::{PermComputation, Population, TSPSolution};
 use crate::{
     enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::HelperFunctions,
     problems::tsp::permutation::{
         population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm,
     },
-    traits::Computation,
     tsp_parser::Node,
 };
 
@@ -37,26 +37,37 @@ pub struct ComputationEAPerm {
     path: String,
 }
 
-impl Computation<EAPermData> for ComputationEAPerm {
+impl PermComputation for ComputationEAPerm {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<Vec<PermGenData>>>,
+        genes_data: &Arc<Mutex<Vec<Node>>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+    ) {
+        let mut sent_genes = false;
         let path: String = String::from(&self.path);
         let mut population =
             PopulationTSPPerm::new(self.mu, self.minimize, path, self.mutate_method.clone());
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
-        let mut stop = false;
         while !self.end_conditions.end_condition_reached(
             self.generation_count,
             fitnesses[fitnesses.len() - 1],
             generations[generations.len() - 1],
         ) {
-            if stop {
+            // Check if the current run needs to be terminated now
+            let stop_lock = stop.lock().unwrap();
+            let stop_value = *stop_lock;
+            drop(stop_lock);
+            if stop_value {
                 break;
             }
+
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolutionPerm> = vec![];
             for _ in 0..self.lambda {
@@ -86,28 +97,47 @@ impl Computation<EAPermData> for ComputationEAPerm {
                 fitnesses.push(population.get_fittest().get_fitness());
             }
 
-            let next_lock = next.lock().unwrap();
-            let mut data_lock = data.lock().unwrap();
-            drop(next_lock);
+            let done: bool;
             if !self.end_conditions.end_condition_reached(
                 self.generation_count,
                 fitnesses[fitnesses.len() - 1],
                 generations[generations.len() - 1],
             ) {
-                data_lock.done = false;
+                done = false;
             } else {
-                data_lock.done = true
+                done = true
             }
-            data_lock.generations = generations.clone();
-            data_lock.fitnesses = fitnesses.clone();
-            data_lock.genes = population.get_fittest().get_tsp_instance_nodes();
-            let mut sol = population.get_fittest().get_solution().clone();
-            for gene in sol.iter_mut() {
+
+            let generation = self.generation_count;
+            let fitness = population.get_fittest().get_fitness();
+
+            let mut solution = population.get_fittest().get_solution().clone();
+            for gene in solution.iter_mut() {
                 *gene += 1
             }
-            data_lock.solution = sol;
-            stop = data_lock.stop;
-            drop(data_lock);
+
+            let data: PermGenData = PermGenData {
+                done,
+                generation,
+                fitness,
+                solution,
+            };
+
+            let next_lock = next.lock().unwrap();
+            let mut gen_data_lock = gen_data.lock().unwrap();
+
+            if !sent_genes {
+                let mut genes_data_lock = genes_data.lock().unwrap();
+                *genes_data_lock = population.get_fittest().get_tsp_instance_nodes();
+                drop(genes_data_lock);
+                sent_genes = true;
+            }
+
+            drop(next_lock);
+
+            gen_data_lock.push(data);
+
+            drop(gen_data_lock);
         }
     }
 }

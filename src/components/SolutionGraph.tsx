@@ -1,10 +1,12 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
-import {type EAPermData, type Node} from "../RustTypes";
+import {type Node} from "../RustTypes";
+import type {t} from "../pages/computation/TSP";
 
 interface props {
 	start: boolean;
-	data: EAPermData;
+	StateData: t;
+	genes: Node[];
 }
 
 interface statType {
@@ -53,12 +55,12 @@ function drawCities(p5: p5Types, genes: Node[], diameter: number, scale: number)
 	});
 }
 
-function drawSolution(p5: p5Types, drawGenes: Node[], data: EAPermData, scale: number): void {
+function drawSolution(p5: p5Types, drawGenes: Node[], StateData: t, scale: number): void {
 	p5.stroke(150);
 	p5.strokeWeight(2 / scale);
 	p5.noFill();
 	p5.beginShape();
-	data?.solution.forEach((city) => {
+	StateData.solution.forEach((city) => {
 		const gene = drawGenes.find((gene) => gene.index === city);
 		p5.vertex(gene?.x ?? 0, gene?.y ?? 0);
 	});
@@ -74,7 +76,7 @@ const stat: statType = {
 	diameter: 14
 };
 
-export default function SolutionGraph({data, start}: props): JSX.Element {
+export default function SolutionGraph({start, StateData, genes}: props): JSX.Element {
 	function setup(p5: p5Types, canvasParentRef: Element): void {
 		if (!start) return;
 		const canvas = p5.createCanvas(dim().width, dim().height).parent(canvasParentRef);
@@ -95,18 +97,18 @@ export default function SolutionGraph({data, start}: props): JSX.Element {
 			stat.offsetX = offset.x;
 			stat.offsetY = offset.y;
 		});
-		stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
+		stat.drawGenes = scaleGenes(p5, genes, stat.diameter);
 		stat.setupDone = true;
 	}
 
 	function windowResized(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
+		stat.drawGenes = scaleGenes(p5, genes, stat.diameter);
 	}
 
 	function mouseClicked(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
+		stat.drawGenes = scaleGenes(p5, genes, stat.diameter);
 	}
 
 	function pan(p5: p5Types): void {
@@ -138,7 +140,7 @@ export default function SolutionGraph({data, start}: props): JSX.Element {
 			p5.clear();
 
 			/* Draw the solution */
-			drawSolution(p5, stat.drawGenes, data, stat.scaleFactor);
+			drawSolution(p5, stat.drawGenes, StateData, stat.scaleFactor);
 
 			/* Draw all the cities */
 			drawCities(p5, stat.drawGenes, stat.diameter, stat.scaleFactor);
