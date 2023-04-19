@@ -23,7 +23,17 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "SA Benchmark Setup",
 		backTo: "/SetupBenchmarkSA",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput: true, start: startSA, link: "/ComputationBenchmark"}
 	});
 

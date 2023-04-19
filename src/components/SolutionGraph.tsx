@@ -76,29 +76,27 @@ const stat: statType = {
 
 export default function SolutionGraph({data, start}: props): JSX.Element {
 	function setup(p5: p5Types, canvasParentRef: Element): void {
-		if (start) {
-			const canvas = p5.createCanvas(dim().width, dim().height).parent(canvasParentRef);
+		if (!start) return;
+		const canvas = p5.createCanvas(dim().width, dim().height).parent(canvasParentRef);
+
+		canvas.doubleClicked(() => {
+			stat.offsetX = 0;
+			stat.offsetY = 0;
+			stat.scaleFactor = 1;
+		});
+
+		canvas.mouseWheel((event: WheelEvent) => {
+			event.preventDefault();
+			const s = 1 - event.deltaY / 1000;
+			const mouse = p5.createVector(p5.mouseX, p5.mouseY);
 			const offset = p5.createVector(stat.offsetX, stat.offsetY);
-
-			canvas.doubleClicked(() => {
-				offset.x = 0;
-				offset.y = 0;
-				stat.scaleFactor = 1;
-			});
-
-			canvas.mouseWheel((event: WheelEvent) => {
-				event.preventDefault();
-				const s = 1 - event.deltaY / 1000;
-				const mouse = p5.createVector(p5.mouseX, p5.mouseY);
-				stat.scaleFactor *= s;
-				offset.sub(mouse).mult(s).add(mouse);
-			});
-			stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
-			stat.setupDone = true;
-
+			stat.scaleFactor *= s;
+			offset.sub(mouse).mult(s).add(mouse);
 			stat.offsetX = offset.x;
 			stat.offsetY = offset.y;
-		}
+		});
+		stat.drawGenes = scaleGenes(p5, data?.genes, stat.diameter);
+		stat.setupDone = true;
 	}
 
 	function windowResized(p5: p5Types): void {
@@ -136,7 +134,6 @@ export default function SolutionGraph({data, start}: props): JSX.Element {
 			pan(p5);
 			p5.scale(stat.scaleFactor);
 			p5.frameRate(10);
-
 			/* Clear the drawing such that a new solution is not drawn on top of an old one */
 			p5.clear();
 

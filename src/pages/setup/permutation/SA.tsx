@@ -30,7 +30,17 @@ export default function SetupPermutationSA(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
 		backTo: "/SetupPermutationSA",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput: true, start: startSA, link: "/ComputationTSP"}
 	});
 

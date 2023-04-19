@@ -9,6 +9,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
+	const defaultAnts = 1;
 	const defaultAlpha = 1;
 	const defaultBeta = 1;
 	const defaultTimeLimit = 0;
@@ -16,6 +17,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
 	const [genCount, setGenCount] = useState<number>(defaultGenCount);
+	const [ants, setAnts] = useState<number>(defaultAnts);
 	const [alpha, setAlpha] = useState<number>(defaultAlpha);
 	const [beta, setBeta] = useState<number>(defaultBeta);
 	const [evaporation, setEvaporation] = useState<number>(defaultEvaporation);
@@ -37,6 +39,7 @@ export default function SetupPermutationACO(): JSX.Element {
 		timeLimit,
 		fitnessLimit,
 		changeLimit,
+		ants,
 		alpha,
 		beta,
 		evaporation,
@@ -45,10 +48,20 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
-		backTo: "/",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		backTo: "/SetupPermutationACO",
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput, start: startPermACO, link: "/ComputationTSP"},
-		footerText: {message: [{text: validityLabel}]}
+		footer: {message: [{text: validityLabel}]}
 	});
 
 	/* When called it starts the ACO computation with the user's parameters. */
@@ -160,6 +173,21 @@ export default function SetupPermutationACO(): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultChangeLimit;
 							setChangeLimit(val);
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="ants"
+						label="Number of ants"
+						placeholder={`The number of ants that traverse each generation. Default is ${defaultAnts}.`}
+						withAsterisk
+						min={1}
+						step={1}
+						precision={0}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAnts;
+							setAnts(val);
 						}}
 					/>
 				</Grid.Col>

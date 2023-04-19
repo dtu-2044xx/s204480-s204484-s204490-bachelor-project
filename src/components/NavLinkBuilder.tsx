@@ -7,13 +7,14 @@ export interface INavbar {
 		topic: string;
 		pages: Array<{label: string; linkTo: string; id: string}>;
 	}>;
+	hideActiveNav?: boolean;
 }
 
-export function NavLinkBuilder(input: INavbar): JSX.Element {
-	const [active, setActive] = useState<number>();
+export function NavLinkBuilder({navSections, hideActiveNav = false}: INavbar): JSX.Element {
+	const [activeNav, setActiveNav] = useState<number>();
 	return (
 		<>
-			{input.navSections.map((section, indexOut) => {
+			{navSections.map((section, indexOut) => {
 				return (
 					<NavLink
 						key={section.topic}
@@ -28,11 +29,12 @@ export function NavLinkBuilder(input: INavbar): JSX.Element {
 									label={page.label}
 									id={page.id}
 									active={
-										input.navSections.length * indexIn + indexOut === active
+										navSections.length * indexIn + indexOut === activeNav &&
+										!hideActiveNav
 									}
 									variant="filled"
 									onClick={() => {
-										setActive(input.navSections.length * indexIn + indexOut);
+										setActiveNav(navSections.length * indexIn + indexOut);
 									}}
 									component={Link}
 									to={page.linkTo}

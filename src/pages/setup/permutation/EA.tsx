@@ -51,11 +51,21 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
-		footerText: {
+		footer: {
 			message: [{text: validityLabel}]
 		},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
 		backTo: "/SetupPermutationEA",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
 	});
 

@@ -68,7 +68,7 @@ export default function BenchmarkGraph({
 	}
 
 	// Calculate the highest and lowest values of the x- and y-ranges.
-	const dim = 400;
+	const dim = 350;
 	const pad = 10;
 	const res = 30;
 	const lowX = 0;

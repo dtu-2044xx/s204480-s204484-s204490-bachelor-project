@@ -68,6 +68,7 @@ struct ACOPermSetup {
     file_path: String,
     evaporation: f64,
     mmas_type_str: String,
+    ants: usize,
     alpha: f64,
     beta: f64,
 }
@@ -232,6 +233,7 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
             let mut aco: ComputationACOPerm = ComputationACOPerm::new(
                 setup.evaporation,
                 setup.mmas_type_str,
+                setup.ants,
                 setup.alpha,
                 setup.beta,
                 setup.file_path,
