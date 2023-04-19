@@ -128,6 +128,7 @@ export default function AppShellMain(): JSX.Element {
 							style={{backgroundColor: "transparent"}}
 							hidden={appShellProps.hide?.BackToSetup ?? true}
 							component={Link}
+							onClick={appShellProps.stopBackendFunc}
 							to={appShellProps.backTo ?? "/"}
 						>
 							BACK TO SETUP

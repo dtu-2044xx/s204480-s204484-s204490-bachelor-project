@@ -17,6 +17,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EAPermData {
+    pub stop: bool,
     pub fitnesses: Vec<usize>,
     pub generations: Vec<usize>,
     pub done: bool,
@@ -47,11 +48,15 @@ impl Computation<EAPermData> for ComputationEAPerm {
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
+        let mut stop = false;
         while !self.end_conditions.end_condition_reached(
             self.generation_count,
             fitnesses[fitnesses.len() - 1],
             generations[generations.len() - 1],
         ) {
+            if stop {
+                break;
+            }
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolutionPerm> = vec![];
             for _ in 0..self.lambda {
@@ -101,6 +106,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            stop = data_lock.stop;
             drop(data_lock);
         }
     }

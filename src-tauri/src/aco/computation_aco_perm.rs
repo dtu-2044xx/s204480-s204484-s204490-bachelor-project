@@ -93,6 +93,8 @@ impl Computation<EAPermData> for ComputationACOPerm {
         let mut best_current_fitness = fit_lock[fit_lock.len() - 1];
         let mut last_generation_change = gen_lock[gen_lock.len() - 1];
 
+        let mut stop = false;
+
         drop(fit_lock);
         drop(gen_lock);
         drop(cur_gen_lock);
@@ -102,6 +104,10 @@ impl Computation<EAPermData> for ComputationACOPerm {
             best_current_fitness,
             last_generation_change,
         ) {
+            if stop {
+                break;
+            }
+
             let mut cur_gen_lock = self.current_generation.lock().unwrap();
             *cur_gen_lock += 1;
             drop(cur_gen_lock);
@@ -255,6 +261,7 @@ impl Computation<EAPermData> for ComputationACOPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            stop = data_lock.stop;
             drop(cur_gen_lock);
             drop(fit_lock);
             drop(gen_lock);

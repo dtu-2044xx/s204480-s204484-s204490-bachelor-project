@@ -52,8 +52,15 @@ export default function ComputationTSP(): JSX.Element {
 				{description: "Done computing: ", value: Number(done)}
 			],
 			loading: !done
-		}
+		},
+		stopBackendFunc: stopPerm
 	});
+
+	function stopPerm(): void {
+		invoke("stop_perm")
+			.then(() => {})
+			.catch(() => {});
+	}
 
 	/** Retrieves data from the backend */
 	function getEAPerm(): void {
