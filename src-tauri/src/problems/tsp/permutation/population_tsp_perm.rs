@@ -112,7 +112,7 @@ mod tests {
             5,
             true,
             "tsp_test.txt".to_string(),
-            MutateFunction::TwoOptEA,
+            MutateFunction::TwoOptCheats,
         );
         assert_eq!(population.get_population().len(), 5);
         assert_eq!(population.minimize, true);
@@ -124,14 +124,18 @@ mod tests {
             10,
             true,
             "tsp_test.txt".to_string(),
-            MutateFunction::TwoOptEA,
+            MutateFunction::TwoOptCheats,
         );
         assert_eq!(population.select(3).len(), 3);
         assert_eq!(population.select(10).len(), 10);
         assert_eq!(population.select(20).len(), 1);
 
-        let solution: TSPSolutionPerm =
-            TSPSolutionPerm::new_raw(vec![0, 1, 2, 3], 42, tsp_instance, MutateFunction::TwoOptEA);
+        let solution: TSPSolutionPerm = TSPSolutionPerm::new_raw(
+            vec![0, 1, 2, 3],
+            42,
+            tsp_instance,
+            MutateFunction::TwoOptCheats,
+        );
         population.population = vec![solution.clone()];
         assert_eq!(population.select(1)[0].get_fitness(), 42);
         for i in 0..3 {
@@ -150,13 +154,13 @@ mod tests {
             vec![0, 1, 2, 3],
             0,
             tsp_instance_1,
-            MutateFunction::TwoOptEA,
+            MutateFunction::TwoOptCheats,
         );
         let solution_2: TSPSolutionPerm = TSPSolutionPerm::new_raw(
             vec![0, 2, 1, 3],
             0,
             tsp_instance_2,
-            MutateFunction::TwoOptEA,
+            MutateFunction::TwoOptCheats,
         );
         let mut population: PopulationTSPPerm = PopulationTSPPerm {
             population: vec![solution_1, solution_2.clone()],

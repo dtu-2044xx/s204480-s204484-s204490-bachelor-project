@@ -60,7 +60,7 @@ impl TSPSolution<Vec<usize>> for TSPSolutionPerm {
                 let city: usize = self.solution.remove(index_1);
                 self.solution.insert(index_2, city);
             }
-            MutateFunction::TwoOptEA => {
+            MutateFunction::TwoOptCheats => {
                 for index_1 in 0..self.solution.len() {
                     for index_2 in (index_1 + 1)..self.solution.len() {
                         let old_distance: usize = self.tsp_instance.get_distance(
@@ -86,7 +86,7 @@ impl TSPSolution<Vec<usize>> for TSPSolutionPerm {
                     }
                 }
             }
-            MutateFunction::TwoOptSA => {
+            MutateFunction::TwoOptNormal => {
                 let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, self.solution.len());
                 let index_1: usize = numbers[0];
                 let index_2: usize = numbers[1];
@@ -260,7 +260,8 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let sol: TSPSolutionPerm = TSPSolutionPerm::new("tsp_test.txt", MutateFunction::TwoOptEA);
+        let sol: TSPSolutionPerm =
+            TSPSolutionPerm::new("tsp_test.txt", MutateFunction::TwoOptCheats);
         assert_eq!(sol.solution.len(), 4);
     }
 
@@ -281,7 +282,7 @@ mod tests {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             tsp_instance,
-            mutate_func: MutateFunction::TwoOptEA,
+            mutate_func: MutateFunction::TwoOptCheats,
         };
         solution.calculate_fitness();
         assert_eq!(solution.fitness, 14);
@@ -291,7 +292,7 @@ mod tests {
             solution: vec![0, 2, 1, 3],
             fitness: 0,
             tsp_instance: tsp_instance_2,
-            mutate_func: MutateFunction::TwoOptEA,
+            mutate_func: MutateFunction::TwoOptCheats,
         };
         solution_2.calculate_fitness();
         assert_eq!(solution_2.fitness, 14);
@@ -332,7 +333,7 @@ mod tests {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             tsp_instance,
-            mutate_func: MutateFunction::TwoOptEA,
+            mutate_func: MutateFunction::TwoOptCheats,
         };
         solution.two_opt_swap(1, 3);
         let expected_solution: Vec<usize> = vec![0, 1, 3, 2];
@@ -346,7 +347,7 @@ mod tests {
             solution: vec![0, 1, 2, 4, 3],
             fitness: 0,
             tsp_instance,
-            mutate_func: MutateFunction::TwoOptEA,
+            mutate_func: MutateFunction::TwoOptCheats,
         };
         solution.calculate_fitness();
         let original_fitness: usize = solution.fitness;

@@ -10,7 +10,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 2_000;
 	const defaultCoolingSchedule = "linear";
-	const defaultMutationMethod = "2-opt-sa";
+	const defaultMutationMethod = "2-opt-normal";
 	// Set values
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	const [startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature);
@@ -88,9 +88,10 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						label="Mutation method"
-						placeholder={`Default is ${defaultMutationMethod.slice(0, -3)}`}
+						placeholder={`Default is ${defaultMutationMethod}`}
 						data={[
-							{value: "2-opt-sa", label: "2-opt"},
+							{value: "2-opt-normal", label: "2-opt-normal"},
+							{value: "2-opt-cheats", label: "2-opt-cheats"},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}

@@ -51,8 +51,8 @@ impl HelperFunctions {
             "EqualDistFlip" => return MutateFunction::EqualDistFlip,
             "exchange" => return MutateFunction::Exchange,
             "jump" => return MutateFunction::Jump,
-            "2-opt-ea" => return MutateFunction::TwoOptEA,
-            "2-opt-sa" => return MutateFunction::TwoOptSA,
+            "2-opt-normal" => return MutateFunction::TwoOptNormal,
+            "2-opt-cheats" => return MutateFunction::TwoOptCheats,
             "none" => return MutateFunction::None,
             _ => return MutateFunction::None,
         }

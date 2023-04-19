@@ -10,7 +10,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt-ea";
+	const defaultMutateMethod = "2-opt-normal";
 	const defaultCrossoverMethod = "none";
 	const defaultEAType = "+";
 	const defaultTimeLimit = 0;
@@ -218,13 +218,11 @@ export default function SetupPermutationEA(): JSX.Element {
 					<Select
 						id="mutateMethod"
 						label="Mutation method"
-						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod.slice(
-							0,
-							-3
-						)}.`}
+						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
 						data={[
 							{value: "none", label: "None"},
-							{value: "2-opt-ea", label: "2-opt"},
+							{value: "2-opt-normal", label: "2-opt-normal"},
+							{value: "2-opt-cheats", label: "2-opt-cheats"},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}

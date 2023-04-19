@@ -61,9 +61,11 @@ impl Computation<EAPermData> for ComputationEAPerm {
                 clone.calculate_fitness();
                 offspring.push(clone);
             }
-            if self.is_plus_ea { // is mu + lambda ea
+            if self.is_plus_ea {
+                // is mu + lambda ea
                 population.get_mut_population().append(&mut offspring);
-            } else { // is mu, lambda ea
+            } else {
+                // is mu, lambda ea
                 population.set_population(offspring);
             }
             population.sort_by_fitness();
