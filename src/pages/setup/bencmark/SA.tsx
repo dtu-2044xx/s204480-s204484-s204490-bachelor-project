@@ -5,8 +5,8 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABenchSetup} from "../../../RustTypes";
 
 export default function SetupBenchmarkSA(): JSX.Element {
-	const defaultStartTemperature = 2000;
-	const defaultCoolingSchedule = "linear";
+	const defaultStartTemperature = 0;
+	const defaultCoolingSchedule = "exponential";
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunction = "OneMax";
 	const defaultMutationFunction = "EqualDistFlip";
@@ -54,8 +54,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			<NumberInput
 				id="temp"
 				label="Start Temperature"
-				placeholder={`Default is ${defaultStartTemperature}`}
-				min={1}
+				placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of bits squared`}
+				min={0}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultStartTemperature;
 					setSetupObj({...setupObj, startTemperature: val});
@@ -66,14 +66,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				label="Cooling Schedule"
 				placeholder={`Method used for decreasing the temperature. Default is ${defaultCoolingSchedule}.`}
 				data={[
-					{
-						value: "linear",
-						label: "Linear"
-					},
-					{
-						value: "exponential",
-						label: "Exponential"
-					}
+					{value: "exponential", label: "Exponential"},
+					{value: "linear", label: "Linear"}
 				]}
 				onChange={(val: string) => {
 					setSetupObj({...setupObj, coolingSchedule: val});
@@ -94,16 +88,10 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			<Select
 				id="fitnessFunc"
 				label="Fitness function"
-				placeholder="Function used to determine the fitness of solutions"
+				placeholder={`Function used to determine the fitness of solutions. Default is ${defaultFitnessFunction}.`}
 				data={[
-					{
-						value: "OneMax",
-						label: "Fitness is measured by amount of 1-bits"
-					},
-					{
-						value: "LeadingOnes",
-						label: "Fitness is measured by amount of 1-bits before the first 0-bit"
-					}
+					{value: "OneMax", label: "OneMax"},
+					{value: "LeadingOnes", label: "LeadingOnes"}
 				]}
 				onChange={(val: string) => {
 					setSetupObj({...setupObj, fitnessFunc: val});
