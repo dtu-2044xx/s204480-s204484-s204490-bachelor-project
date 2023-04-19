@@ -1,25 +1,29 @@
 stages:
-  - cargo&npm
-
-npm:
-  stage: cargo&npm
-  only:
-    - main
-  image: node:lts-alpine3.17
+  - "Pipeline"
+Job:
+  stage: "Pipeline"
+  image: rust
   script:
+    - mkdir junitReports
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
+    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
+    - cargo install cargo2junit
+    - cargo install tauri-driver
+    - rustup component add rustfmt
     - npm install
     - npm run lint
-
-cargo:
-  stage: cargo&npm
-  only:
-    - main
-  image: rust:latest
-  script:
-    - apt-get update
-    - apt-get install -y libgtk-3-dev libwebkit2gtk-4.0-dev libayatana-appindicator3-dev librsvg2-dev
-    - rustup component add rustfmt
+    - npm run test:specs
     - cd ./src-tauri/
     - cargo fmt --check
     - cargo check
-    - cargo test
+    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
+    - cd ..
+    - xvfb-run npm run test:e2e
+  artifacts:
+    when: always
+    paths:
+      - ./junitReports/*.xml
+    reports:
+      junit:
+        - ./junitReports/*.xml

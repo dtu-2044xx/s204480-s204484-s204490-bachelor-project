@@ -1,0 +1,105 @@
+import {beforeEach} from "mocha";
+import {Key, type ChainablePromiseElement} from "webdriverio";
+
+class SetupPermutationACO {
+	get title(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#title");
+	}
+
+	get genCount(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#genCount");
+	}
+
+	get timeLimit(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#timeLimit");
+	}
+
+	get fitnessLimit(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#fitnessLimit");
+	}
+
+	get changeLimit(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#changeLimit");
+	}
+
+	get alpha(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#alpha");
+	}
+
+	get beta(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#beta");
+	}
+
+	get evaporation(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#evaporation");
+	}
+
+	get mmasType(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#mmasType");
+	}
+
+	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#startBtn");
+	}
+
+	get validity(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#validity");
+	}
+
+	async open(): Promise<void> {
+		await $("#SetupPermutationACO").click();
+	}
+}
+
+describe("ACO permutation setup page", () => {
+	const page = new SetupPermutationACO();
+
+	beforeEach(async () => {
+		await page.open();
+	});
+
+	it("Should be able to start the computation with default values", async () => {
+		// await expect(page.validity).toHaveText("");
+		await expect(page.startBtn).toBeClickable();
+		await page.startBtn.click();
+		await $("#backBtn").click();
+	});
+
+	it("Should not accept negative numbers as input", async () => {
+		await page.genCount.setValue(-1);
+		await page.fitnessLimit.setValue(-1);
+		await page.changeLimit.setValue(-1);
+		await browser.keys([Key.Tab]);
+		await expect(page.genCount).toHaveValue("0");
+		await expect(page.fitnessLimit).toHaveValue("0");
+		await expect(page.changeLimit).toHaveValue("0");
+	});
+
+	it("Should have two decimals after the point with Alpha, Beta and Evaporation", async () => {
+		await page.alpha.setValue(4.349);
+		await page.beta.setValue(4.3);
+		await page.evaporation.setValue(-4.3);
+		await browser.keys([Key.Tab]);
+		await expect(page.alpha).toHaveValue("4.35");
+		await expect(page.beta).toHaveValue("4.30");
+		await expect(page.evaporation).toHaveValue("0.01");
+	});
+
+	describe("Parameters can not have", () => {
+		it("Fitness limit as the only end condition", async () => {
+			await page.genCount.setValue(0);
+			await page.timeLimit.setValue(0);
+			await page.changeLimit.setValue(0);
+			await page.fitnessLimit.setValue(1);
+			/* await expect(page.validity).toHaveText(
+				"Desired fitness cannot be the only end condition as it might not be possible to reach."
+			); */
+			await expect(page.startBtn).not.toBeClickable();
+		});
+		it("No end condition chosen", async () => {
+			await page.fitnessLimit.setValue(0);
+			// await expect(page.validity).toHaveText("An end condition has to be chosen.");
+			await expect(page.startBtn).not.toBeClickable();
+		});
+	});
+});

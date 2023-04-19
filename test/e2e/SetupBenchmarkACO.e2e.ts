@@ -1,0 +1,55 @@
+import {beforeEach} from "mocha";
+import {Key, type ChainablePromiseElement} from "webdriverio";
+
+class SetupBenchmarkACO {
+	get title(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#title");
+	}
+
+	get evaporation(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#evaporation");
+	}
+
+	get bitStrSize(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#bitStrSize");
+	}
+
+	get fitnessFunc(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#fitnessFunc");
+	}
+
+	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#startBtn");
+	}
+
+	async open(): Promise<void> {
+		await $("#SetupBenchmarkACO").click();
+	}
+}
+
+describe("ACO benchmark setup page", () => {
+	const page = new SetupBenchmarkACO();
+
+	beforeEach(async () => {
+		await page.open();
+	});
+
+	it("Should be able to start the computation with default values", async () => {
+		await expect(page.startBtn).toBeClickable();
+		await page.startBtn.click();
+		await $("#backBtn").click();
+	});
+
+	it("Should not allow bitstring size and evaporation to be less than 0", async () => {
+		await page.bitStrSize.setValue(0);
+		await page.evaporation.setValue(0);
+		await browser.keys([Key.Tab]);
+		await expect(page.bitStrSize).toHaveValue("1");
+		await expect(page.evaporation).toHaveValue("0.01");
+		await page.bitStrSize.setValue(-1);
+		await page.evaporation.setValue(-1);
+		await browser.keys([Key.Tab]);
+		await expect(page.bitStrSize).toHaveValue("1");
+		await expect(page.evaporation).toHaveValue("0.01");
+	});
+});

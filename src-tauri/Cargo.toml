@@ -1,6 +1,6 @@
 [package]
 name = "venom"
-version = "0.1.0"
+version = "0.2.0"
 description = "This desktop app is used to visualize and evaluate nature-inspired optimization metaheuristic running on some NP-hard problems, such as TSP."
 authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
 repository = "https://lab.compute.dtu.dk/cawi/bachelor-project"
@@ -19,6 +19,7 @@ tauri = { version = "1.2", features = ["api-all"] }
 rand = "0.8.5"
 bit-vec = "0.6.3"
 regex = "1.5.4"
+ts-rs = "6.2.1"
 
 [features]
 # by default Tauri runs in production mode

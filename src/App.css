@@ -1,0 +1,80 @@
+* {
+	box-sizing: border-box;
+}
+
+.App {
+	text-align: left;
+	height: 100vh;
+	overflow: scroll;
+}
+
+.main-header {
+  display: flex;
+  justify-content: space-between;
+}
+
+.header-group {
+  width: 33%;
+  height: 100%;
+  align-items: center;
+}
+
+.header-left {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.header-mid {
+  display: flex;
+  justify-content: center;
+}
+
+.header-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.benchmarkContainer {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  /* border: 2px solid black; */
+}
+
+.TSP-container {
+  width: 100%;
+  height: 100%;
+  
+}
+
+.TSP-split {
+  width: 100%;
+  height: 50%;
+  display: flex;
+  align-items: flex-end;
+}
+
+.Aside-container {
+  padding-top: 0px;
+  width: 100%;
+  height: 100%;
+}
+
+.Aside-item {
+  width: 100%;
+  height: 40px;
+  align-items: flex-end;
+  display: flex;
+  border-bottom: 1px dashed black;
+}
+
+.Aside-left {
+  width: 60%;
+}
+
+.Aside-right {
+  width: 40%;
+}
