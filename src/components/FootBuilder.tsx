@@ -1,4 +1,4 @@
-import {Text} from "@mantine/core";
+import {Group, Text} from "@mantine/core";
 import {type AppShellProps} from "./AppShellProps";
 
 export default function FootBuilder(input: AppShellProps): JSX.Element {
@@ -20,16 +20,20 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 		);
 	}
 	return (
-		<div style={{display: "flex", gap: "2rem"}}>
+		<Group className="footer-data-container footer-data-group">
 			{input.footer?.data?.map((content, index) => {
 				return (
-					<Text key={index}>
-						{content.description}
-						{content.value}
-					</Text>
+					<Group key={index} className="footer-data-category footer-data-group">
+						<Text className="footer-data-item footer-data-description">
+							{content.description}
+						</Text>
+						<Text className="footer-data-item footer-data-value">
+							{": "} {content.value}
+						</Text>
+					</Group>
 				);
 			})}
 			{/* {input.footerText?.loading === true && <Loader size="sm" />} */}
-		</div>
+		</Group>
 	);
 }

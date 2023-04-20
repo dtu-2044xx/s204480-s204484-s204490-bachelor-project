@@ -27,8 +27,8 @@ export default function ComputationBenchmark(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{description: "Bit-string size: ", value: bitstrSize},
-				{description: "Done computing: ", value: Number(done)}
+				{description: "Bit-string size", value: bitstrSize},
+				{description: "CPU-time", value: 0}
 			],
 			loading: !done
 		}

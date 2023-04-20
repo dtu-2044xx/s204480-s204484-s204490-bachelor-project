@@ -10,19 +10,16 @@ function FitnessPlot({data}: props): JSX.Element {
 	/* ReChart component */
 	const renderLineChart = (
 		<ResponsiveContainer width="100%" height={300}>
-			<LineChart data={data}>
+			<LineChart
+				data={data}
+				onMouseMove={(data) => {
+					if (data?.activePayload && data.activePayload.length > 0) {
+						console.log(data.activePayload[0].payload.genS);
+					}
+				}}
+			>
 				{/* <Line dot={false} type="linear" dataKey="fitness" stroke="#8884d8" /> */}
-				<Line
-					dot={false}
-					type="monotone"
-					dataKey="fitness"
-					stroke="#ff7300"
-					activeDot={{
-						onClick: (_event, payload) => {
-							console.log("payload: ", payload);
-						}
-					}}
-				/>
+				<Line dot={false} type="monotone" dataKey="fitness" stroke="#ff7300" />
 				<XAxis dataKey="genS" />
 				<YAxis />
 				<Tooltip />
