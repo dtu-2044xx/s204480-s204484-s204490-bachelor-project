@@ -35,7 +35,7 @@ export default function ComputationTSP(): JSX.Element {
 	});
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
-	let statesAreDumb: data_point[] = [];
+	let fitnessPlotData: data_point[] = [];
 	const solutionHistory: number[][] = [];
 
 	appShellPropsSetter({
@@ -74,7 +74,6 @@ export default function ComputationTSP(): JSX.Element {
 	function getEAPerm(): void {
 		if (doneRequesting) {
 			clearInterval(requester);
-			console.log(solutionHistory);
 		} else {
 			if (genes.length === 0) {
 				invoke<Node[]>("get_perm_genes")
@@ -106,9 +105,8 @@ export default function ComputationTSP(): JSX.Element {
 						});
 					});
 
-					statesAreDumb = statesAreDumb.concat(tmpArr);
-					console.log(statesAreDumb);
-					setFitnessData(statesAreDumb);
+					fitnessPlotData = fitnessPlotData.concat(tmpArr);
+					setFitnessData(fitnessPlotData);
 
 					setStartDrawing(true);
 				})

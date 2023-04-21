@@ -196,23 +196,22 @@ fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
 }
 
 #[tauri::command]
-fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
+fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
     {
-        let mut guard = arc.0.lock().unwrap();
-        let init_perm: EAPermData = EAPermData {
-            stop: false,
-            fitnesses: vec![],
-            generations: vec![],
-            done: false,
-            genes: vec![],
-            solution: vec![],
-        };
-        *guard = init_perm;
+        let mut gen_data_lock = arc.0.lock().unwrap();
+        let mut genes_data_lock = arc.1.lock().unwrap();
+        let mut stop_lock = arc.3.lock().unwrap();
+
+        *gen_data_lock = vec![];
+        *genes_data_lock = vec![];
+        *stop_lock = false;
     }
 
     {
-        let data = arc.0.clone();
-        let next = arc.1.clone();
+        let gen_data = arc.0.clone();
+        let genes_data = arc.1.clone();
+        let next: Arc<Mutex<u8>> = arc.2.clone();
+        let stop = arc.3.clone();
         std::thread::spawn(move || {
             let mut bit_vec: BitVec = BitVec::from_elem(4, false);
             if setup.gen_count != 0 {
@@ -244,7 +243,7 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
                 setup.file_path,
                 end_conditions,
             );
-            aco.run(&data, &next);
+            aco.run(&gen_data, &genes_data, &next, &stop);
         });
     }
 }
