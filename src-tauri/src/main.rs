@@ -165,23 +165,22 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
 }
 
 #[tauri::command]
-fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
+fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
     {
-        let mut guard = arc.0.lock().unwrap();
-        let init_perm: EAPermData = EAPermData {
-            stop: false,
-            fitnesses: vec![],
-            generations: vec![],
-            done: false,
-            genes: vec![],
-            solution: vec![],
-        };
-        *guard = init_perm;
+        let mut gen_data_lock = arc.0.lock().unwrap();
+        let mut genes_data_lock = arc.1.lock().unwrap();
+        let mut stop_lock = arc.3.lock().unwrap();
+
+        *gen_data_lock = vec![];
+        *genes_data_lock = vec![];
+        *stop_lock = false;
     }
 
     {
-        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
-        let next: Arc<Mutex<u8>> = arc.1.clone();
+        let gen_data = arc.0.clone();
+        let genes_data = arc.1.clone();
+        let next: Arc<Mutex<u8>> = arc.2.clone();
+        let stop = arc.3.clone();
         std::thread::spawn(move || {
             let mut sa: ComputationSAPerm = computation_sa_perm::ComputationSAPerm::new(
                 setup.start_temperature,
@@ -190,7 +189,7 @@ fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
                 true,
                 setup.file_path,
             );
-            sa.run(&data, &next);
+            sa.run(&gen_data, &genes_data, &next, &stop);
         });
     }
 }

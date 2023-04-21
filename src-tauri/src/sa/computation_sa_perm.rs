@@ -3,7 +3,9 @@ use std::sync::{Arc, Mutex};
 
 use super::computation_sa_bits::CoolingSchedule;
 use crate::ea::computation_ea_perm::EAPermData;
-use crate::traits::TSPSolution;
+use crate::frontend_data::PermGenData;
+use crate::traits::{PermComputation, TSPSolution};
+use crate::tsp_parser::Node;
 use crate::{
     enumerators::MutateFunction, helper_functions::HelperFunctions,
     problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm, traits::Computation,
@@ -18,11 +20,18 @@ pub struct ComputationSAPerm {
     alpha: f64,
 }
 
-impl Computation<EAPermData> for ComputationSAPerm {
+impl PermComputation for ComputationSAPerm {
     /// Takes two Arcs as arguments.
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
-    fn run(&mut self, output: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<Vec<PermGenData>>>,
+        genes_data: &Arc<Mutex<Vec<Node>>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+    ) {
+        let mut sent_genes = false;
         let mut solution: TSPSolutionPerm =
             TSPSolutionPerm::new(&self.path.clone(), self.mutate_method.clone());
         solution.calculate_fitness();
@@ -38,11 +47,15 @@ impl Computation<EAPermData> for ComputationSAPerm {
         let mut temperatures: Vec<usize> = vec![temperature as usize];
         let mut fitnesses: Vec<usize> = vec![solution.get_fitness()];
         let end_temperature: f64 = 10_f64.powi(-20);
-        let mut stop: bool = false;
         while temperature > end_temperature {
-            if stop {
+            // Check if the current run needs to be terminated now
+            let stop_lock = stop.lock().unwrap();
+            let stop_value = *stop_lock;
+            drop(stop_lock);
+            if stop_value {
                 break;
             }
+
             let mut new_solution: TSPSolutionPerm = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
@@ -68,22 +81,41 @@ impl Computation<EAPermData> for ComputationSAPerm {
                 }
             }
             temperature = self.cool(temperature);
-            let next_lock = next.lock().unwrap();
-            let mut data_lock = output.lock().unwrap();
-            drop(next_lock);
+
+            // Write data
+            let mut done = false;
             if temperature <= end_temperature {
-                data_lock.done = true
+                done = true
             }
-            data_lock.generations = temperatures.clone();
-            data_lock.fitnesses = fitnesses.clone();
-            data_lock.genes = solution.get_tsp_instance_nodes();
-            let mut sol = solution.get_solution().clone();
-            for gene in sol.iter_mut() {
+            let generation = temperatures.last().unwrap().clone();
+            let fitness = fitnesses.last().unwrap().clone();
+            let mut solution_u8 = solution.get_solution().clone();
+            for gene in solution_u8.iter_mut() {
                 *gene += 1
             }
-            data_lock.solution = sol;
-            stop = data_lock.stop;
-            drop(data_lock)
+
+            let data: PermGenData = PermGenData {
+                done,
+                generation,
+                fitness,
+                solution: solution_u8,
+            };
+
+            let next_lock = next.lock().unwrap();
+            let mut gen_data_lock = gen_data.lock().unwrap();
+
+            if !sent_genes {
+                let mut genes_data_lock = genes_data.lock().unwrap();
+                *genes_data_lock = solution.get_tsp_instance_nodes();
+                drop(genes_data_lock);
+                sent_genes = true;
+            }
+
+            drop(next_lock);
+
+            gen_data_lock.push(data);
+
+            drop(gen_data_lock);
         }
     }
 }
