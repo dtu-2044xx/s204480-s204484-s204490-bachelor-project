@@ -8,8 +8,8 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
 	const defaultFilePath = "eil51.tsp";
-	const defaultStartTemperature = 2_000;
-	const defaultCoolingSchedule = "linear";
+	const defaultStartTemperature = 0;
+	const defaultCoolingSchedule = "exponential";
 	const defaultMutationMethod = "2-opt-normal";
 	// Set values
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
@@ -71,8 +71,8 @@ export default function SetupPermutationSA(): JSX.Element {
 					<NumberInput
 						className="test"
 						label="Start Temperature"
-						placeholder={`Default is ${defaultStartTemperature}`}
-						min={1}
+						placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of cities squared.`}
+						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultStartTemperature;
 							setStartTemperature(val);

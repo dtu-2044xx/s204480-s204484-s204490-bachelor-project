@@ -15,7 +15,7 @@ pub struct ComputationSAPerm {
     mutate_method: MutateFunction,
     minimize: bool,
     path: String,
-    r: f64,
+    alpha: f64,
 }
 
 impl Computation<EAPermData> for ComputationSAPerm {
@@ -23,15 +23,23 @@ impl Computation<EAPermData> for ComputationSAPerm {
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
     fn run(&mut self, output: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
-        let euler: f64 = std::f64::consts::E;
-        let mut temperature: usize = self.start_temperature;
         let mut solution: TSPSolutionPerm =
             TSPSolutionPerm::new(&self.path.clone(), self.mutate_method.clone());
         solution.calculate_fitness();
-        let mut temperatures: Vec<usize> = vec![temperature];
+        let m: usize = solution.get_tsp_instance_nodes().len();
+        if self.start_temperature == 0 {
+            self.start_temperature = m.pow(2);
+        }
+        if self.cooling_schedule == CoolingSchedule::Exponential {
+            self.alpha = 1. - (1. / m as f64);
+        }
+        let euler: f64 = std::f64::consts::E;
+        let mut temperature: f64 = self.start_temperature as f64;
+        let mut temperatures: Vec<usize> = vec![temperature as usize];
         let mut fitnesses: Vec<usize> = vec![solution.get_fitness()];
-        let mut stop = false;
-        while temperature > 0 {
+        let end_temperature: f64 = 10_f64.powi(-20);
+        let mut stop: bool = false;
+        while temperature > end_temperature {
             if stop {
                 break;
             }
@@ -43,17 +51,19 @@ impl Computation<EAPermData> for ComputationSAPerm {
                 && new_solution.get_fitness() != fitnesses[fitnesses.len() - 1]
             {
                 solution = new_solution;
-                temperatures.push(temperature);
+                temperatures.push(temperature as usize);
                 fitnesses.push(solution.get_fitness());
             } else {
-                let diff: f64 =
-                    (solution.get_fitness() as isize - new_solution.get_fitness() as isize) as f64;
-                let p: f64 = euler.powf(-diff / temperature as f64);
+                // Put fitnesses of the solutions into a vector and sort it to always get a positive difference
+                let mut vec: Vec<usize> = vec![new_solution.get_fitness(), solution.get_fitness()];
+                vec.sort();
+                let diff: f64 = (vec[1] - vec[0]) as f64;
+
+                let p: f64 = euler.powf(-diff / temperature);
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 if r <= p {
-                    //println!("[SA Run] Choosing worse solution");
                     solution = new_solution;
-                    temperatures.push(temperature);
+                    temperatures.push(temperature as usize);
                     fitnesses.push(solution.get_fitness());
                 }
             }
@@ -61,7 +71,7 @@ impl Computation<EAPermData> for ComputationSAPerm {
             let next_lock = next.lock().unwrap();
             let mut data_lock = output.lock().unwrap();
             drop(next_lock);
-            if temperature <= 0 {
+            if temperature <= end_temperature {
                 data_lock.done = true
             }
             data_lock.generations = temperatures.clone();
@@ -99,13 +109,13 @@ impl ComputationSAPerm {
             mutate_method: HelperFunctions::string_to_mutate_enum(mutate_method_str),
             minimize,
             path,
-            r: 0.99,
+            alpha: 0.,
         }
     }
-    pub fn cool(&self, temperature: usize) -> usize {
+    pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => return temperature - 1,
-            CoolingSchedule::Exponential => return (temperature as f64 * self.r) as usize,
+            CoolingSchedule::Linear => return temperature - 1.,
+            CoolingSchedule::Exponential => return temperature * self.alpha,
         }
     }
 }
