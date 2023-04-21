@@ -2,13 +2,12 @@ use rand::Rng;
 use std::sync::{Arc, Mutex};
 
 use super::computation_sa_bits::CoolingSchedule;
-use crate::ea::computation_ea_perm::EAPermData;
 use crate::frontend_data::PermGenData;
 use crate::traits::{PermComputation, TSPSolution};
 use crate::tsp_parser::Node;
 use crate::{
     enumerators::MutateFunction, helper_functions::HelperFunctions,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm, traits::Computation,
+    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
 };
 
 pub struct ComputationSAPerm {
