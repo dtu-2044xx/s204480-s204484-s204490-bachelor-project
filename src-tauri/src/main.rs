@@ -358,26 +358,30 @@ fn setup_bit_aco(arc: State<BitState>, setup: ACOBenchSetup) {
 }
 
 #[tauri::command]
-fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
+fn setup_bit_sa(arc: State<BitState>, setup: SABenchSetup) {
     {
-        let mut guard = arc.0.lock().unwrap();
-        let init_dat: EABitData = EABitData {
-            stop: false,
-            bitstr_size: 0,
-            solutions: vec![],
-            optimal_sol: vec![],
-            optimal_fit: 0,
-            fitnesses: vec![],
+        let mut gen_data_lock = arc.0.lock().unwrap();
+        let mut bitstr_size_front_lock = arc.1.lock().unwrap();
+        let mut stop_lock = arc.3.lock().unwrap();
+        let mut multi_lock = arc.4.lock().unwrap();
+
+        *gen_data_lock = vec![];
+        *bitstr_size_front_lock = 0;
+        *stop_lock = false;
+        let init: BitMultiData = BitMultiData {
+            generations: vec![],   // vec![0; setup.amount_of_runs],
+            begun_runs: vec![],    // vec![false; setup.amount_of_runs],
+            finished_runs: vec![], // vec![false; setup.amount_of_runs],
             done: false,
-            generations: vec![],
-            begun_runs: vec![],
-            finished_runs: vec![],
         };
-        *guard = init_dat;
+        *multi_lock = init;
     }
     {
-        let data = arc.0.clone();
-        let next = arc.1.clone();
+        let gen_data = arc.0.clone();
+        let bitstr_size_front = arc.1.clone();
+        let next = arc.2.clone();
+        let stop = arc.3.clone();
+        let multi = arc.4.clone();
         let mutation_probability: f64 = if setup.mutation_probability == 0. {
             1. / setup.bitstr_size as f64
         } else {
@@ -392,7 +396,7 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
                 setup.mutation_func,
                 mutation_probability,
             );
-            sa.run(&data, &next);
+            sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
         });
     }
 }

@@ -2,13 +2,12 @@ use bit_vec::BitVec;
 use rand::Rng;
 use std::sync::{Arc, Mutex};
 
-use crate::traits::TSPSolution;
+use crate::frontend_data::{BitGenData, BitMultiData};
+use crate::traits::{GenComputation, TSPSolution};
 use crate::{
-    ea::computation_ea_bits::EABitData,
     enumerators::{FitnessFunction, MutateFunction},
     helper_functions::HelperFunctions,
     problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
-    traits::Computation,
 };
 #[derive(Debug, PartialEq, Clone)]
 pub enum CoolingSchedule {
@@ -28,8 +27,16 @@ pub struct ComputationSABits {
     alpha: f64,
 }
 
-impl Computation<EABitData> for ComputationSABits {
-    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
+impl GenComputation for ComputationSABits {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<Vec<BitGenData>>>,
+        bitstr_size_front: &Arc<Mutex<usize>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+        _multi: &Arc<Mutex<BitMultiData>>,
+    ) {
+        let mut sent_bitstr_size = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
         let mut solution: TSPSolutionBits = TSPSolutionBits::new(
@@ -38,9 +45,12 @@ impl Computation<EABitData> for ComputationSABits {
             self.mutate_function.clone(),
         );
         let end_temperature: f64 = 10_f64.powi(-20);
-        let mut stop: bool = false;
         while solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
-            if stop {
+            // Check if the current run needs to be terminated now
+            let stop_lock = stop.lock().unwrap();
+            let stop_value = *stop_lock;
+            drop(stop_lock);
+            if stop_value {
                 break;
             }
             let mut new_solution: TSPSolutionBits = solution.clone();
@@ -57,21 +67,38 @@ impl Computation<EABitData> for ComputationSABits {
                 }
             }
             temperature = self.cool(temperature);
-            let next_lock = next.lock().unwrap();
-            let mut data_lock = data.lock().unwrap();
-            drop(next_lock);
-            data_lock.bitstr_size = self.optimal_solution.len();
+            // Write data
+            let done: bool;
             if solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
-                data_lock.done = false
+                done = false
             } else {
-                data_lock.done = true;
+                done = true;
             }
-            data_lock.optimal_fit = self.optimal_fitness;
-            data_lock.solutions.push(solution.get_solution().to_bytes());
-            data_lock.fitnesses.push(solution.get_fitness());
-            data_lock.optimal_sol = self.optimal_solution.to_bytes();
-            stop = data_lock.stop;
-            drop(data_lock);
+
+            let fitness = solution.get_fitness();
+            let solution_front = solution.get_solution().to_bytes();
+
+            let data: BitGenData = BitGenData {
+                solution: solution_front,
+                fitness,
+                done,
+            };
+
+            let next_lock = next.lock().unwrap();
+            let mut gen_data_lock = gen_data.lock().unwrap();
+
+            if !sent_bitstr_size {
+                let mut bitstr_size_front_lock = bitstr_size_front.lock().unwrap();
+                *bitstr_size_front_lock = solution.get_solution().len();
+                drop(bitstr_size_front_lock);
+                sent_bitstr_size = true;
+            }
+
+            drop(next_lock);
+
+            gen_data_lock.push(data);
+
+            drop(gen_data_lock);
         }
     }
 }
