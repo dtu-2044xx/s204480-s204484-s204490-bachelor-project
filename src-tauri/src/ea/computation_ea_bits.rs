@@ -4,10 +4,11 @@ use bit_vec::BitVec;
 use ts_rs::TS;
 
 use crate::enumerators::{EATypes, FitnessFunction, MutateFunction};
+use crate::frontend_data::{BitGenData, BitMultiData};
 use crate::helper_functions::HelperFunctions;
 use crate::problems::tsp::bitstring::population_tsp_bits::PopulationTSPBits;
 use crate::problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits;
-use crate::traits::Computation;
+use crate::traits::GenComputation;
 use crate::traits::{Population, TSPSolution};
 
 /// Data payload sent from backend to frontend
@@ -44,15 +45,27 @@ pub struct ComputationEABits {
 }
 
 /// ComputationEABits derives from the Computation interface
-impl Computation<EABitData> for ComputationEABits {
-    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
+impl GenComputation for ComputationEABits {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<Vec<BitGenData>>>,
+        bitstr_size_front: &Arc<Mutex<usize>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<BitMultiData>>,
+    ) {
+        let mut sent_bitstr_size = false;
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
-        let mut stop = false;
         while best_fitness != self.optimal_fitness {
-            if stop {
+            // Check if the current run needs to be terminated now
+            let stop_lock = stop.lock().unwrap();
+            let stop_value = *stop_lock;
+            drop(stop_lock);
+            if stop_value {
                 break;
             }
+
             let mut offsprings = self.population.select(self.lambda);
             for offspring in &mut offsprings {
                 offspring.mutate();
@@ -69,38 +82,53 @@ impl Computation<EABitData> for ComputationEABits {
             self.current_generation += 1;
             best_fitness = self.population.get_fittest().get_fitness();
 
-            let next_lock = next.lock().unwrap();
-            let mut data_lock = data.lock().unwrap();
-            drop(next_lock);
-            data_lock.bitstr_size = self.optimal_solution.len();
+            // Write data
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             if best_fitness != self.optimal_fitness {
-                data_lock.done = false
+                done = false
             } else {
-                data_lock.finished_runs[self.index] = true;
+                multi_lock.finished_runs[self.index] = true;
                 let mut everyone_done = true;
-                for i in 0..data_lock.finished_runs.len() {
-                    if data_lock.finished_runs[i] == false {
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
                         everyone_done = false;
                         break;
                     }
                 }
                 if everyone_done {
-                    data_lock.done = true;
+                    done = true;
                 }
             }
-            data_lock.optimal_fit = self.optimal_fitness;
-            let mut solutions: Vec<Vec<u8>> = vec![];
-            let mut fitnesses: Vec<usize> = vec![];
-            for sol in self.population.get_population().into_iter() {
-                solutions.insert(solutions.len(), sol.get_solution().to_bytes());
-                fitnesses.insert(fitnesses.len(), sol.get_fitness());
+
+            multi_lock.generations[self.index] = self.current_generation;
+            multi_lock.done = done;
+            drop(multi_lock);
+
+            let solution = self.population.get_fittest().get_solution().to_bytes();
+            let fitness = self.population.get_fittest().get_fitness();
+
+            let data: BitGenData = BitGenData {
+                solution,
+                fitness,
+                done,
+            };
+
+            let next_lock = next.lock().unwrap();
+            let mut gen_data_lock = gen_data.lock().unwrap();
+
+            if !sent_bitstr_size {
+                let mut bitstr_size_front_lock = bitstr_size_front.lock().unwrap();
+                *bitstr_size_front_lock = self.population.get_fittest().get_solution().len();
+                drop(bitstr_size_front_lock);
+                sent_bitstr_size = true;
             }
-            data_lock.solutions.append(&mut solutions);
-            data_lock.fitnesses.append(&mut fitnesses);
-            data_lock.optimal_sol = self.optimal_solution.to_bytes();
-            data_lock.generations[self.index] = self.current_generation;
-            stop = data_lock.stop;
-            drop(data_lock);
+
+            drop(next_lock);
+
+            gen_data_lock.push(data);
+
+            drop(gen_data_lock);
         }
     }
 }

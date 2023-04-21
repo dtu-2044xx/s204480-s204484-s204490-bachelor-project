@@ -41,10 +41,10 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	function startSA(): void {
 		invoke("setup_bit_sa", {setup: setupObj})
 			.then(() => {
-				console.log("Successfully sent EA benchmark request to backend.");
+				console.log("Successfully sent SA benchmark request to backend.");
 			})
 			.catch(() => {
-				console.log("Failed to send EA benchmark request to backend.");
+				console.log("Failed to send SA benchmark request to backend.");
 			});
 	}
 

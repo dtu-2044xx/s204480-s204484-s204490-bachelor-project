@@ -71,7 +71,7 @@ export default function ComputationTSP(): JSX.Element {
 	}
 
 	/** Retrieves data from the backend */
-	function getEAPerm(): void {
+	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(requester);
 		} else {
@@ -81,7 +81,7 @@ export default function ComputationTSP(): JSX.Element {
 						setGenes(data);
 					})
 					.catch((err) => {
-						console.log("Failed to send EA request to backend: ", err);
+						console.log("Failed to send request to backend: ", err);
 					});
 			}
 			invoke<PermGenData[]>("get_perm_gens")
@@ -118,7 +118,7 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(getEAPerm, 1));
+		setRequester(setInterval(fetchFromBackend, 1000));
 	}, []);
 
 	/* The HTML for the page */

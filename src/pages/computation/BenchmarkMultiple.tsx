@@ -1,7 +1,7 @@
 import {Grid, Text} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import type {EABitData} from "../../RustTypes";
+import type {BitMultiData} from "../../RustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "recharts";
 
@@ -20,7 +20,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 		hide: {burger: true, aside: false, startComputation: true, navBar: true, BackToSetup: false}
 	});
 
-	function getEA(): void {
+	function fetchFromBackend(): void {
 		if (skipFunction) {
 			return;
 		}
@@ -28,9 +28,9 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 			clearInterval(requester);
 			skipFunction = true;
 		} else {
-			invoke<EABitData>("get_bit_ea")
+			invoke<BitMultiData>("get_bit_multi")
 				.then((data) => {
-					console.log("multple benchmark data: ", data);
+					console.log("multiple benchmark data: ", data);
 					console.log(
 						"data to array of obj: ",
 						data.generations.map((gen) => {
@@ -41,13 +41,13 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 					doneRequesting = data.done;
 				})
 				.catch(() => {
-					console.log("Failed to send EA request to backend.");
+					console.log("Failed to send request to backend.");
 				});
 		}
 	}
 
 	useEffect(() => {
-		setRequester(setInterval(getEA, 1000));
+		setRequester(setInterval(fetchFromBackend, 1000));
 	}, []);
 
 	return (

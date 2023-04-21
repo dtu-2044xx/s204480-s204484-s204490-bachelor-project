@@ -20,7 +20,7 @@ use ea::{
     computation_ea_perm::{self, EAPermData},
     end_conditions_ea,
 };
-use frontend_data::{PermGenData, PermState};
+use frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState};
 use sa::{
     computation_sa_bits::ComputationSABits,
     computation_sa_perm::{self, ComputationSAPerm},
@@ -248,22 +248,23 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
 }
 
 #[tauri::command]
-fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
+fn setup_bit_ea(arc: State<BitState>, setup: EABenchSetup) {
     {
-        let mut guard = arc.0.lock().unwrap();
-        let init_dat: EABitData = EABitData {
-            stop: false,
-            bitstr_size: 0,
-            solutions: vec![],
-            optimal_sol: vec![],
-            optimal_fit: 0,
-            fitnesses: vec![],
-            done: false,
+        let mut gen_data_lock = arc.0.lock().unwrap();
+        let mut bitstr_size_front_lock = arc.1.lock().unwrap();
+        let mut stop_lock = arc.3.lock().unwrap();
+        let mut multi_lock = arc.4.lock().unwrap();
+
+        *gen_data_lock = vec![];
+        *bitstr_size_front_lock = 0;
+        *stop_lock = false;
+        let init: BitMultiData = BitMultiData {
             generations: vec![0; setup.amount_of_runs],
             begun_runs: vec![false; setup.amount_of_runs],
             finished_runs: vec![false; setup.amount_of_runs],
+            done: false,
         };
-        *guard = init_dat;
+        *multi_lock = init;
     }
     {
         // should handle the result on the following line for available_parallelism instead of unwrapping
@@ -275,30 +276,33 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
         }
         let mut array_of_runs = vec![];
         for _ in 0..amount_of_threads {
-            let data = arc.0.clone();
-            let next = arc.1.clone();
+            let gen_data = arc.0.clone();
+            let bitstr_size_front = arc.1.clone();
+            let next = arc.2.clone();
+            let stop = arc.3.clone();
+            let multi = arc.4.clone();
             let setup_clone = setup.clone();
             array_of_runs.push(std::thread::spawn(move || loop {
                 let mut found_unstarted_run: bool = false;
                 let mut index: usize;
 
                 let next_lock = next.lock().unwrap();
-                let mut data_lock = data.lock().unwrap();
+                let mut multi_lock = multi.lock().unwrap();
                 drop(next_lock);
-                index = data_lock.begun_runs.len();
-                for i in 0..data_lock.begun_runs.len() {
-                    if !data_lock.begun_runs[i] {
+                index = multi_lock.begun_runs.len();
+                for i in 0..multi_lock.begun_runs.len() {
+                    if !multi_lock.begun_runs[i] {
                         found_unstarted_run = true;
                         index = i;
                         break;
                     }
                 }
                 if found_unstarted_run {
-                    data_lock.begun_runs[index] = true;
+                    multi_lock.begun_runs[index] = true;
                 } else {
                     break;
                 }
-                drop(data_lock);
+                drop(multi_lock);
 
                 let mut ea: ComputationEABits = ComputationEABits::new(
                     setup_clone.mu,
@@ -310,7 +314,7 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
                     setup_clone.fitness_func.clone(),
                 );
                 ea.set_index(index);
-                ea.run(&data, &next);
+                ea.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
             }));
         }
     }
@@ -400,6 +404,38 @@ fn get_bit_ea(arc: State<EABitState>) -> EABitData {
 }
 
 #[tauri::command]
+fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
+    let next_lock = arc.2.lock().unwrap();
+    let mut gen_data_lock = arc.0.lock().unwrap();
+    drop(next_lock);
+    let mut res: Vec<BitGenData> = vec![];
+    for _ in 0..gen_data_lock.len() {
+        res.push(gen_data_lock.remove(0));
+    }
+    res
+}
+
+#[tauri::command]
+fn get_bitstr_size(arc: State<BitState>) -> usize {
+    let next_lock = arc.2.lock().unwrap();
+    let bitstr_size_front_lock = arc.1.lock().unwrap();
+    drop(next_lock);
+    let res = bitstr_size_front_lock.clone();
+    drop(bitstr_size_front_lock);
+    res
+}
+
+#[tauri::command]
+fn get_bit_multi(arc: State<BitState>) -> BitMultiData {
+    let next_lock = arc.2.lock().unwrap();
+    let multi_lock = arc.4.lock().unwrap();
+    drop(next_lock);
+    let res = multi_lock.clone();
+    drop(multi_lock);
+    res
+}
+
+#[tauri::command]
 fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
     let next_lock = arc.2.lock().unwrap();
     let mut gen_data_lock = arc.0.lock().unwrap();
@@ -430,10 +466,10 @@ fn stop_perm(arc: State<PermState>) {
 }
 
 #[tauri::command]
-fn stop_bit(arc: State<EABitState>) {
-    let mut data_lock = arc.0.lock().unwrap();
-    data_lock.stop = true;
-    drop(data_lock);
+fn stop_bit(arc: State<BitState>) {
+    let mut stop_lock = arc.3.lock().unwrap();
+    *stop_lock = true;
+    drop(stop_lock);
 }
 
 fn main() {
@@ -459,6 +495,13 @@ fn main() {
         solution: vec![],
     };
 
+    let init: BitMultiData = BitMultiData {
+        generations: vec![],
+        begun_runs: vec![],
+        finished_runs: vec![],
+        done: false,
+    };
+
     tauri::Builder::default()
         .manage(EABitState(
             Arc::new(Mutex::new(init_ea_bit_data)),
@@ -474,6 +517,13 @@ fn main() {
             Arc::new(Mutex::new(0)),
             Arc::new(Mutex::new(false)),
         ))
+        .manage(BitState(
+            Arc::new(Mutex::new(vec![])),
+            Arc::new(Mutex::new(0)),
+            Arc::new(Mutex::new(0)),
+            Arc::new(Mutex::new(false)),
+            Arc::new(Mutex::new(init)),
+        ))
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
             get_bit_ea,
@@ -486,6 +536,9 @@ fn main() {
             setup_perm_aco,
             stop_perm,
             stop_bit,
+            get_bit_gens,
+            get_bit_multi,
+            get_bitstr_size
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
