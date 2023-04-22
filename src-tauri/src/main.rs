@@ -98,6 +98,7 @@ struct SABenchSetup {
     fitness_func: String,
     mutation_func: String,
     mutation_probability: f64,
+    amount_of_runs: usize,
 }
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -403,35 +404,68 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABenchSetup) {
         *bitstr_size_front_lock = 0;
         *stop_lock = false;
         let init: BitMultiData = BitMultiData {
-            generations: vec![],   // vec![0; setup.amount_of_runs],
-            begun_runs: vec![],    // vec![false; setup.amount_of_runs],
-            finished_runs: vec![], // vec![false; setup.amount_of_runs],
+            generations: vec![0; setup.amount_of_runs],
+            begun_runs: vec![false; setup.amount_of_runs],
+            finished_runs: vec![false; setup.amount_of_runs],
             done: false,
         };
         *multi_lock = init;
     }
     {
-        let gen_data = arc.0.clone();
-        let bitstr_size_front = arc.1.clone();
-        let next = arc.2.clone();
-        let stop = arc.3.clone();
-        let multi = arc.4.clone();
-        let mutation_probability: f64 = if setup.mutation_probability == 0. {
-            1. / setup.bitstr_size as f64
-        } else {
-            setup.mutation_probability
-        };
-        std::thread::spawn(move || {
-            let mut sa: ComputationSABits = ComputationSABits::new(
-                setup.start_temperature,
-                setup.cooling_schedule,
-                setup.bitstr_size,
-                setup.fitness_func,
-                setup.mutation_func,
-                mutation_probability,
-            );
-            sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
-        });
+        // should handle the result on the following line for available_parallelism instead of unwrapping
+        let constant: usize = 3;
+        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
+        amount_of_threads *= constant;
+        if amount_of_threads > setup.amount_of_runs {
+            amount_of_threads = setup.amount_of_runs;
+        }
+        let mut array_of_runs = vec![];
+        for _ in 0..amount_of_threads {
+            let gen_data = arc.0.clone();
+            let bitstr_size_front = arc.1.clone();
+            let next = arc.2.clone();
+            let stop = arc.3.clone();
+            let multi = arc.4.clone();
+            let setup_clone = setup.clone();
+            let mutation_probability: f64 = if setup.mutation_probability == 0. {
+                1. / setup.bitstr_size as f64
+            } else {
+                setup.mutation_probability
+            };
+            array_of_runs.push(std::thread::spawn(move || loop {
+                let mut found_unstarted_run: bool = false;
+                let mut index: usize;
+
+                let next_lock = next.lock().unwrap();
+                let mut multi_lock = multi.lock().unwrap();
+                drop(next_lock);
+                index = multi_lock.begun_runs.len();
+                for i in 0..multi_lock.begun_runs.len() {
+                    if !multi_lock.begun_runs[i] {
+                        found_unstarted_run = true;
+                        index = i;
+                        break;
+                    }
+                }
+                if found_unstarted_run {
+                    multi_lock.begun_runs[index] = true;
+                } else {
+                    break;
+                }
+                drop(multi_lock);
+
+                let mut sa: ComputationSABits = ComputationSABits::new(
+                    setup_clone.start_temperature,
+                    setup_clone.cooling_schedule.clone(),
+                    setup_clone.bitstr_size,
+                    setup_clone.fitness_func.clone(),
+                    setup_clone.mutation_func.clone(),
+                    mutation_probability,
+                );
+                sa.set_index(index);
+                sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+            }));
+        }
     }
 }
 

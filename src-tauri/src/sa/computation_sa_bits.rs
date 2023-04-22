@@ -25,6 +25,7 @@ pub struct ComputationSABits {
     optimal_fitness: usize,
     optimal_solution: BitVec,
     alpha: f64,
+    index: usize,
 }
 
 impl GenComputation for ComputationSABits {
@@ -34,7 +35,7 @@ impl GenComputation for ComputationSABits {
         bitstr_size_front: &Arc<Mutex<usize>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
-        _multi: &Arc<Mutex<BitMultiData>>,
+        multi: &Arc<Mutex<BitMultiData>>,
     ) {
         let mut sent_bitstr_size = false;
         let euler: f64 = std::f64::consts::E;
@@ -45,6 +46,7 @@ impl GenComputation for ComputationSABits {
             self.mutate_function.clone(),
         );
         let end_temperature: f64 = 10_f64.powi(-20);
+        let mut current_generation: usize = 0;
         while solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
             // Check if the current run needs to be terminated now
             let stop_lock = stop.lock().unwrap();
@@ -66,14 +68,30 @@ impl GenComputation for ComputationSABits {
                     solution = new_solution;
                 }
             }
+            current_generation += 1;
             temperature = self.cool(temperature);
             // Write data
-            let done: bool;
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             if solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
                 done = false
             } else {
-                done = true;
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
+
+            multi_lock.generations[self.index] = current_generation;
+            multi_lock.done = done;
+            drop(multi_lock);
 
             let fitness = solution.get_fitness();
             let solution_front = solution.get_solution().to_bytes();
@@ -125,6 +143,7 @@ impl ComputationSABits {
             optimal_fitness: bitstr_size,
             optimal_solution: BitVec::from_elem(bitstr_size, true),
             alpha: 1. - (1. / bitstr_size as f64),
+            index: 0,
         }
     }
 
@@ -133,6 +152,10 @@ impl ComputationSABits {
             CoolingSchedule::Linear => return temperature - 1.,
             CoolingSchedule::Exponential => return temperature * self.alpha,
         }
+    }
+
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }
 
@@ -171,6 +194,7 @@ mod test {
             optimal_fitness: 8,
             optimal_solution: BitVec::from_elem(8, true),
             alpha: 0.,
+            index: 0,
         };
         let temperature_1: f64 = sa.cool(sa.start_temperature as f64);
         assert_eq!(temperature_1, 1999.);
