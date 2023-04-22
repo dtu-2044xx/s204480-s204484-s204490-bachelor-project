@@ -23,6 +23,7 @@ pub struct ComputationACOBits {
     solution: TSPSolutionBits,
     fitness_func: FitnessFunction,
     bitstr_size: usize,
+    index: usize,
 }
 
 impl ComputationACOBits {
@@ -78,7 +79,11 @@ impl ComputationACOBits {
             solution,
             fitness_func,
             bitstr_size,
+            index: 0,
         }
+    }
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }
 
@@ -89,7 +94,7 @@ impl GenComputation for ComputationACOBits {
         bitstr_size_front: &Arc<Mutex<usize>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
-        _multi: &Arc<Mutex<BitMultiData>>,
+        multi: &Arc<Mutex<BitMultiData>>,
     ) {
         let mut sent_bitstr_size = false;
         let mut best_fitness: usize = self.solution.get_fitness();
@@ -129,18 +134,34 @@ impl GenComputation for ComputationACOBits {
                     }
                 }
             }
+            self.current_generation += 1;
             best_fitness = self.solution.get_fitness();
 
             // Update pheromones w.r.t. best solution
             self.pheromones.update(self.solution.get_solution().clone());
 
             // Write data
-            let done: bool;
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             if best_fitness != self.optimal_fitness {
-                done = false;
+                done = false
             } else {
-                done = true;
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
+
+            multi_lock.generations[self.index] = self.current_generation;
+            multi_lock.done = done;
+            drop(multi_lock);
 
             let fitness = self.solution.get_fitness();
             let solution = self.solution.get_solution().to_bytes();
