@@ -1,5 +1,8 @@
 use crate::tsp_parser::Node;
-use std::sync::{Arc, Mutex};
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
 use ts_rs::TS;
 
 /// Object that contains information about a single generation from a permutation algorithm
@@ -23,7 +26,7 @@ pub struct PermGenData {
 /// 2. A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
 /// 3. A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
 pub struct PermState(
-    pub Arc<Mutex<Vec<PermGenData>>>,
+    pub Arc<Mutex<VecDeque<PermGenData>>>,
     pub Arc<Mutex<Vec<Node>>>,
     pub Arc<Mutex<u8>>,
     pub Arc<Mutex<bool>>,

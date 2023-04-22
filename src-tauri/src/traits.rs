@@ -16,7 +16,10 @@ pub trait TSPSolution<T> {
     fn mutate(&mut self);
 }
 
-use std::sync::{Arc, Mutex};
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
 
 use crate::{
     frontend_data::{BitGenData, BitMultiData, PermGenData},
@@ -30,7 +33,7 @@ pub trait Computation<T> {
 pub trait PermComputation {
     fn run(
         &mut self,
-        gen_data: &Arc<Mutex<Vec<PermGenData>>>,
+        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,

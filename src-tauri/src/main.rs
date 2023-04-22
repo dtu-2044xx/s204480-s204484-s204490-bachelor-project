@@ -25,7 +25,10 @@ use sa::{
     computation_sa_bits::ComputationSABits,
     computation_sa_perm::{self, ComputationSAPerm},
 };
-use std::sync::{Arc, Mutex};
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
 use tauri::State;
 use traits::*;
 use ts_rs::TS;
@@ -119,7 +122,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
         let mut genes_data_lock = arc.1.lock().unwrap();
         let mut stop_lock = arc.3.lock().unwrap();
 
-        *gen_data_lock = vec![];
+        *gen_data_lock = VecDeque::new();
         *genes_data_lock = vec![];
         *stop_lock = false;
     }
@@ -173,7 +176,7 @@ fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
         let mut genes_data_lock = arc.1.lock().unwrap();
         let mut stop_lock = arc.3.lock().unwrap();
 
-        *gen_data_lock = vec![];
+        *gen_data_lock = VecDeque::new();
         *genes_data_lock = vec![];
         *stop_lock = false;
     }
@@ -203,7 +206,7 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
         let mut genes_data_lock = arc.1.lock().unwrap();
         let mut stop_lock = arc.3.lock().unwrap();
 
-        *gen_data_lock = vec![];
+        *gen_data_lock = VecDeque::new();
         *genes_data_lock = vec![];
         *stop_lock = false;
     }
@@ -518,7 +521,7 @@ fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
     drop(next_lock);
     let mut res: Vec<PermGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
-        res.push(gen_data_lock.remove(0));
+        res.push(gen_data_lock.pop_front().unwrap());
     }
     drop(gen_data_lock);
     res
@@ -588,7 +591,7 @@ fn main() {
             Arc::new(Mutex::new(0)),
         ))
         .manage(PermState(
-            Arc::new(Mutex::new(vec![])),
+            Arc::new(Mutex::new(VecDeque::new())),
             Arc::new(Mutex::new(vec![])),
             Arc::new(Mutex::new(0)),
             Arc::new(Mutex::new(false)),

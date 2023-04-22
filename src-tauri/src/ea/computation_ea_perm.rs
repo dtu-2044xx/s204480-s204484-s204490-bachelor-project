@@ -1,3 +1,4 @@
+use std::collections::VecDeque;
 use std::sync::{Arc, Mutex};
 use ts_rs::TS;
 
@@ -43,7 +44,7 @@ impl PermComputation for ComputationEAPerm {
     /// Finishes when an end condition is reached.
     fn run(
         &mut self,
-        gen_data: &Arc<Mutex<Vec<PermGenData>>>,
+        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
@@ -135,7 +136,7 @@ impl PermComputation for ComputationEAPerm {
 
             drop(next_lock);
 
-            gen_data_lock.push(data);
+            gen_data_lock.push_back(data);
 
             drop(gen_data_lock);
         }

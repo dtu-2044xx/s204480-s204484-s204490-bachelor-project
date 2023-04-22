@@ -1,4 +1,5 @@
 use std::{
+    collections::VecDeque,
     sync::{Arc, Mutex},
     vec,
 };
@@ -81,7 +82,7 @@ impl ComputationACOPerm {
 impl PermComputation for ComputationACOPerm {
     fn run(
         &mut self,
-        gen_data: &Arc<Mutex<Vec<PermGenData>>>,
+        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
@@ -285,7 +286,7 @@ impl PermComputation for ComputationACOPerm {
 
             drop(next_lock);
 
-            gen_data_lock.push(data);
+            gen_data_lock.push_back(data);
 
             drop(cur_gen_lock);
             drop(fit_lock);
