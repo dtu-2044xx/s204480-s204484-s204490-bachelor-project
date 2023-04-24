@@ -16,7 +16,6 @@
 .header-group {
   width: 33%;
   height: 100%;
-  align-items: center;
 }
 
 .header-left {
@@ -33,6 +32,54 @@
   display: flex;
   justify-content: flex-end;
 }
+
+
+.main-footer {
+  /* border: 2px solid black; */
+  width: 100%;
+  height: 100%;
+}
+
+.footer-data-container {
+  /* border: 2px dashed red; */
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: flex-start;
+  align-content: center;
+}
+
+.footer-data-category {
+  /* border: 2px solid black; */
+  
+}
+
+.footer-data-group {
+  column-gap: 0px;
+}
+
+.footer-data-value {
+  width: 70px;
+}
+
+.footer-left {
+  width: 100%;
+  height: 100%;
+  padding-left: 16px;
+  /* border: 2px solid yellow */
+  
+}
+
+.footer-right {
+  /* width: 200px; */
+  height: 100%;
+  padding-right: 16px;
+  align-content: center;
+  justify-content: flex-end;
+  /* border: 2px solid blue */
+  
+}
+
 
 .benchmarkContainer {
   width: 100%;

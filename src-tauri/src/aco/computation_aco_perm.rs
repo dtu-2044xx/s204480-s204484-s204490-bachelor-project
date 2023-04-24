@@ -1,14 +1,16 @@
 use std::{
+    collections::VecDeque,
     sync::{Arc, Mutex},
     vec,
 };
 
 use crate::{
-    ea::{computation_ea_perm::EAPermData, end_conditions_ea::EndConditions},
+    ea::end_conditions_ea::EndConditions,
     enumerators::MMASTypes,
+    frontend_data::PermGenData,
     problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-    traits::{Computation, TSPSolution},
-    tsp_parser::{tsp_parser, TSPInstance},
+    traits::{PermComputation, TSPSolution},
+    tsp_parser::{tsp_parser, Node, TSPInstance},
 };
 
 use super::pheromones_perm::Pheromones;
@@ -77,8 +79,16 @@ impl ComputationACOPerm {
     }
 }
 
-impl Computation<EAPermData> for ComputationACOPerm {
-    fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
+impl PermComputation for ComputationACOPerm {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
+        genes_data: &Arc<Mutex<Vec<Node>>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+    ) {
+        let start_time = std::time::Instant::now();
+        let mut sent_genes = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
 
@@ -89,22 +99,24 @@ impl Computation<EAPermData> for ComputationACOPerm {
         let fit_lock = fitnesses.lock().unwrap();
         let gen_lock = generations.lock().unwrap();
 
-        let mut generation_count = *cur_gen_lock;
-        let mut best_current_fitness = fit_lock[fit_lock.len() - 1];
+        let mut generation = *cur_gen_lock;
+        let mut fitness = fit_lock[fit_lock.len() - 1];
         let mut last_generation_change = gen_lock[gen_lock.len() - 1];
-
-        let mut stop = false;
 
         drop(fit_lock);
         drop(gen_lock);
         drop(cur_gen_lock);
 
         while !self.end_conditions.end_condition_reached(
-            generation_count,
-            best_current_fitness,
+            generation,
+            fitness,
             last_generation_change,
         ) {
-            if stop {
+            // Check if the current run needs to be terminated now
+            let stop_lock = stop.lock().unwrap();
+            let stop_value = *stop_lock;
+            drop(stop_lock);
+            if stop_value {
                 break;
             }
 
@@ -231,42 +243,58 @@ impl Computation<EAPermData> for ComputationACOPerm {
             drop(solutions_lock);
 
             // Write data
-            let next_lock = next.lock().unwrap();
-            let mut data_lock = data.lock().unwrap();
-            drop(next_lock);
-
+            let done: bool;
             let cur_gen_lock = self.current_generation.lock().unwrap();
             let fit_lock = fitnesses.lock().unwrap();
             let gen_lock = generations.lock().unwrap();
             let sol_lock = self.solution.lock().unwrap();
 
-            generation_count = *cur_gen_lock;
-            best_current_fitness = fit_lock[fit_lock.len() - 1];
+            generation = *cur_gen_lock;
+            fitness = fit_lock[fit_lock.len() - 1];
             last_generation_change = gen_lock[gen_lock.len() - 1];
 
             if !self.end_conditions.end_condition_reached(
-                generation_count,
-                best_current_fitness,
+                generation,
+                fitness,
                 last_generation_change,
             ) {
-                data_lock.done = false;
+                done = false;
             } else {
-                data_lock.done = true
+                done = true
             }
-            data_lock.generations = gen_lock.clone();
-            data_lock.fitnesses = fit_lock.clone();
-            data_lock.genes = sol_lock.get_tsp_instance_nodes().clone();
-            let mut sol = sol_lock.get_solution().clone();
-            for gene in sol.iter_mut() {
+
+            let mut solution = sol_lock.get_solution().clone();
+            for gene in solution.iter_mut() {
                 *gene += 1
             }
-            data_lock.solution = sol;
-            stop = data_lock.stop;
+
+            let data: PermGenData = PermGenData {
+                done,
+                generation,
+                fitness,
+                solution,
+                time_spent: start_time.elapsed().as_millis() as usize,
+            };
+
+            let next_lock = next.lock().unwrap();
+            let mut gen_data_lock = gen_data.lock().unwrap();
+
+            if !sent_genes {
+                let mut genes_data_lock = genes_data.lock().unwrap();
+                *genes_data_lock = sol_lock.get_tsp_instance_nodes().clone();
+                drop(genes_data_lock);
+                sent_genes = true;
+            }
+
+            drop(next_lock);
+
+            gen_data_lock.push_back(data);
+
             drop(cur_gen_lock);
             drop(fit_lock);
             drop(gen_lock);
             drop(sol_lock);
-            drop(data_lock);
+            drop(gen_data_lock);
         }
     }
 }

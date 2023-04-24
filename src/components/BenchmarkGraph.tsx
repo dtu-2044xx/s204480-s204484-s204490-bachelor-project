@@ -53,6 +53,7 @@ export default function BenchmarkGraph({
 	L.fill(1, 0, Math.floor(L.length / 2));
 	const lowY = calcY(R);
 	const highY = calcY(L);
+
 	const setup = (p5: p5Types, canvasParentRef: Element): void => {
 		p5.createCanvas(dim, dim).parent(canvasParentRef);
 		p5.translate(p5.width / 2, p5.height / 2);
@@ -60,9 +61,11 @@ export default function BenchmarkGraph({
 		p5.translate(-(p5.width / 2), -(p5.height / 2));
 		drawHypercube(p5);
 	};
+
 	const draw = (p5: p5Types): void => {
-		console.log("lowX: ", lowX, "highX: ", highX, "lowY: ", lowY, "highY: ", highY);
+		// console.log("lowX: ", lowX, "highX: ", highX, "lowY: ", lowY, "highY: ", highY);
 		if (done) p5.noLoop();
+		else if (solutions.length === 1) return;
 		// p5.clear();
 
 		// Rotate 270 degrees around center of canvas
@@ -83,7 +86,7 @@ export default function BenchmarkGraph({
 			);
 		});
 
-		// Draw all the solutions in blue.
+		// Draw all the optimal solution in red
 		p5.fill(255, 0, 0);
 		p5.ellipse(
 			map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
