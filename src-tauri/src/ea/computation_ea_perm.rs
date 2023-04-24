@@ -38,8 +38,8 @@ pub struct ComputationEAPerm {
 }
 
 impl Computation<EAPermData> for ComputationEAPerm {
-    /// Takes no arguments.
-    /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
+    /// Takes two ARCs as arguments.
+    /// Uses threads to create offspring concurrently and then picks the best solutions (including parents for +-EA) to make up a new generation.
     /// Finishes when an end condition is reached.
     fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
         let path: String = String::from(&self.path);
@@ -62,6 +62,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
             transmitters.push(tx_main);
             receivers.push(rx_main);
             let crossover_method: CrossOverFunction = self.crossover_method.clone();
+            // Create threads receiving a vector of parents and then transmitting the offspring back to main
             std::thread::spawn(move || loop {
                 let received_solution = rx_thread.recv();
                 let parents: Vec<TSPSolutionPerm>;
@@ -88,10 +89,12 @@ impl Computation<EAPermData> for ComputationEAPerm {
             }
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolutionPerm> = vec![];
+            // Send set(s) of parents to each thread
             for i in 0..self.lambda {
                 let parents: Vec<TSPSolutionPerm> = population.select(2);
                 transmitters[i % amount_of_threads].send(parents).unwrap();
             }
+            // Gather all offspring in vector
             for i in 0..self.lambda {
                 offspring.push(receivers[i % amount_of_threads].recv().unwrap());
             }
@@ -143,12 +146,15 @@ impl Computation<EAPermData> for ComputationEAPerm {
 
 impl ComputationEAPerm {
     /// Used to initialize an EA Computation.
-    /// Takes five arguments: mu lambda, end_conditions, min_or_max and path
-    /// mu: Amount of individuals in each generation
-    /// lambda: Amount of offspring produced in each generation
-    /// end_conditions: An EndCondition object specifying when computation should terminate
-    /// min_or_max: True means lower fitness is better and false means higher fitness is better
-    /// path: A string with a path to a TSPLib file
+    /// Takes eight arguments.
+    /// mu: Amount of individuals in each generation.
+    /// lambda: Amount of offspring produced in each generation.
+    /// mutate_method_str: Name of a mutation method.
+    /// crossover_method_str: Name of a crossover method.
+    /// is_plus_ea: Whether or not it is (mu + lambda) EA. False means (mu, lambda) EA.
+    /// minimize: Whether fitness should be minimized or maximized. True means lower fitnesses are better and false means higher fitnesses are better.
+    /// end_conditions: An EndCondition object specifying when computation should terminate.
+    /// path: A string with a path to a file containing information of a problem.
     pub fn new(
         mu: usize,
         lambda: usize,
@@ -177,11 +183,13 @@ impl ComputationEAPerm {
             path,
         }
     }
-
+    /// Calls crossover_main with the parents given as argument and the crossover method of the object it's called upon.
     pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
         ComputationEAPerm::crossover_main(parents, &self.crossover_method)
     }
-
+    /// Performs crossover using the parents and crossover specified by the arguments.
+    /// Takes two arguments.
+    /// Can also be called using the method 'crossover' which only takes one argument but requires a ComputationEAPerm object.
     pub fn crossover_main(
         parents: Vec<TSPSolutionPerm>,
         crossover_method: &CrossOverFunction,
