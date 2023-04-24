@@ -268,6 +268,7 @@ fn setup_bit_ea(arc: State<BitState>, setup: EABenchSetup) {
             begun_runs: vec![false; setup.amount_of_runs],
             finished_runs: vec![false; setup.amount_of_runs],
             done: false,
+            time_spent: 0,
         };
         *multi_lock = init;
     }
@@ -341,6 +342,7 @@ fn setup_bit_aco(arc: State<BitState>, setup: ACOBenchSetup) {
             begun_runs: vec![false; setup.amount_of_runs],
             finished_runs: vec![false; setup.amount_of_runs],
             done: false,
+            time_spent: 0,
         };
         *multi_lock = init;
     }
@@ -411,6 +413,7 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABenchSetup) {
             begun_runs: vec![false; setup.amount_of_runs],
             finished_runs: vec![false; setup.amount_of_runs],
             done: false,
+            time_spent: 0,
         };
         *multi_lock = init;
     }
@@ -563,6 +566,7 @@ fn main() {
         generations: vec![],
         begun_runs: vec![],
         finished_runs: vec![],
+        time_spent: 0,
     };
 
     let init_ea_perm_data: EAPermData = EAPermData {
@@ -572,6 +576,7 @@ fn main() {
         done: false,
         genes: vec![],
         solution: vec![],
+        time_spent: 0,
     };
 
     let init: BitMultiData = BitMultiData {
@@ -579,6 +584,7 @@ fn main() {
         begun_runs: vec![],
         finished_runs: vec![],
         done: false,
+        time_spent: 0,
     };
 
     tauri::Builder::default()

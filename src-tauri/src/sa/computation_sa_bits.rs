@@ -37,6 +37,7 @@ impl GenComputation for ComputationSABits {
         stop: &Arc<Mutex<bool>>,
         multi: &Arc<Mutex<BitMultiData>>,
     ) {
+        let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
@@ -91,6 +92,7 @@ impl GenComputation for ComputationSABits {
 
             multi_lock.generations[self.index] = current_generation;
             multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let fitness = solution.get_fitness();
@@ -100,6 +102,7 @@ impl GenComputation for ComputationSABits {
                 solution: solution_front,
                 fitness,
                 done,
+                time_spent: start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = next.lock().unwrap();

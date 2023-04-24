@@ -96,6 +96,7 @@ impl GenComputation for ComputationACOBits {
         stop: &Arc<Mutex<bool>>,
         multi: &Arc<Mutex<BitMultiData>>,
     ) {
+        let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         let mut best_fitness: usize = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
@@ -161,6 +162,7 @@ impl GenComputation for ComputationACOBits {
 
             multi_lock.generations[self.index] = self.current_generation;
             multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let fitness = self.solution.get_fitness();
@@ -170,6 +172,7 @@ impl GenComputation for ComputationACOBits {
                 solution,
                 fitness,
                 done,
+                time_spent: start_time.elapsed().as_millis() as usize
             };
 
             let next_lock = next.lock().unwrap();

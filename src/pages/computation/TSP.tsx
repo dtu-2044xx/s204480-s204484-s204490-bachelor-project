@@ -25,6 +25,8 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates if no more requests should be sent to the backend */
 	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
+	/* Amount of CPU time spent in milliseconds */
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Data received from backend */
 	const [Statedata, setStateData] = useState<t>({
 		done: false,
@@ -52,9 +54,9 @@ export default function ComputationTSP(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{description: "Fitness", value: bestFitness},
-				{description: "Generation", value: generation},
-				{description: "CPU-time", value: 0}
+				{description: "Best-so-far fitness", value: bestFitness},
+				{description: "Current generation", value: generation},
+				{description: "CPU time [ms]", value: timeSpent}
 			],
 			loading: !Statedata.done
 		},
@@ -102,6 +104,7 @@ export default function ComputationTSP(): JSX.Element {
 							genS: state.generation.toString(),
 							fitness: state.fitness
 						});
+						setTimeSpent(state.timeSpent);
 					});
 
 					fitnessPlotData = fitnessPlotData.concat(tmpArr);

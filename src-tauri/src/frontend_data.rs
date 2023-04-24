@@ -18,6 +18,8 @@ pub struct PermGenData {
     pub fitness: usize,
     /// The current generation's best fitness value's solution
     pub solution: Vec<usize>,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
 }
 
 /// A state struct for sharing data about a permutation run
@@ -43,6 +45,8 @@ pub struct BitGenData {
     pub fitness: usize,
     /// Indicates if the associated run is complete
     pub done: bool,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
 }
 
 /// Object that contains information about a batch from a bitstring/benchmark algorithm
@@ -58,6 +62,8 @@ pub struct BitMultiData {
     pub finished_runs: Vec<bool>,
     /// Indicates if the associated run is complete
     pub done: bool,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
 }
 
 /// A state struct for sharing data about a benchmark run

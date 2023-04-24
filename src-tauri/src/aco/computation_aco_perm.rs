@@ -87,6 +87,7 @@ impl PermComputation for ComputationACOPerm {
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
     ) {
+        let start_time = std::time::Instant::now();
         let mut sent_genes = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
@@ -272,6 +273,7 @@ impl PermComputation for ComputationACOPerm {
                 generation,
                 fitness,
                 solution,
+                time_spent: start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = next.lock().unwrap();

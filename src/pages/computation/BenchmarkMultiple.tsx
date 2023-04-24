@@ -8,6 +8,7 @@ import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "rechart
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [done, setDone] = useState<boolean>(false);
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
 		generations: [0],
 		finishedRuns: []
@@ -27,7 +28,10 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 			navBar: true,
 			BackToSetup: false
 		},
-		stopBackendFunc: stopBit
+		stopBackendFunc: stopBit,
+		footer: {
+			data: [{description: "CPU time [ms]", value: timeSpent}]
+		}
 	});
 
 	function stopBit(): void {
@@ -50,6 +54,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 						})
 					);
 					setData({generations: data.generations, finishedRuns: data.finishedRuns});
+					setTimeSpent(data.timeSpent);
 					doneRequesting = data.done;
 					setDone(doneRequesting);
 				})

@@ -13,6 +13,7 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	let doneRequesting = false;
 	let fitnessPlotData: data_point[] = [];
 	const solutionHistory: number[][] = [];
@@ -33,7 +34,7 @@ export default function ComputationBenchmark(): JSX.Element {
 		footer: {
 			data: [
 				{description: "Bit-string size", value: bitstrSize},
-				{description: "CPU-time", value: 0}
+				{description: "CPU time [ms]", value: timeSpent}
 			],
 			loading: !done
 		},
@@ -82,6 +83,7 @@ export default function ComputationBenchmark(): JSX.Element {
 						});
 						const str = strToBits(b, bitSize);
 						solutionHistory.push(str);
+						setTimeSpent(gen.timeSpent);
 					});
 					fitnessPlotData = fitnessPlotData.concat(tmpArr);
 					setFitnesses(fitnessPlotData);

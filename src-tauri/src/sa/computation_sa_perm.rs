@@ -31,6 +31,7 @@ impl PermComputation for ComputationSAPerm {
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
     ) {
+        let start_time = std::time::Instant::now();
         let mut sent_genes = false;
         let mut solution: TSPSolutionPerm =
             TSPSolutionPerm::new(&self.path.clone(), self.mutate_method.clone());
@@ -99,6 +100,7 @@ impl PermComputation for ComputationSAPerm {
                 generation,
                 fitness,
                 solution: solution_u8,
+                time_spent: start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = next.lock().unwrap();

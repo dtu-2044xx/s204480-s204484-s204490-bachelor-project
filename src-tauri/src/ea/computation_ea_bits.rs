@@ -26,6 +26,7 @@ pub struct EABitData {
     pub generations: Vec<usize>,
     pub begun_runs: Vec<bool>,
     pub finished_runs: Vec<bool>,
+    pub time_spent: usize,
 }
 
 /// Represents an object that computes EA with bitstrings
@@ -54,6 +55,7 @@ impl GenComputation for ComputationEABits {
         stop: &Arc<Mutex<bool>>,
         multi: &Arc<Mutex<BitMultiData>>,
     ) {
+         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
@@ -103,6 +105,7 @@ impl GenComputation for ComputationEABits {
 
             multi_lock.generations[self.index] = self.current_generation;
             multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let solution = self.population.get_fittest().get_solution().to_bytes();
@@ -112,6 +115,7 @@ impl GenComputation for ComputationEABits {
                 solution,
                 fitness,
                 done,
+                time_spent: start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = next.lock().unwrap();
