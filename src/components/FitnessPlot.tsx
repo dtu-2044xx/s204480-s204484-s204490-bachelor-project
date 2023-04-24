@@ -4,7 +4,7 @@ import type {data_point} from "../interfaces";
 /* A method for updating the computation statistics is passed as a prop */
 interface props {
 	data: data_point[];
-	setHisGen: React.Dispatch<React.SetStateAction<number>>;
+	setHisGen: React.Dispatch<React.SetStateAction<number>> | null;
 }
 
 function FitnessPlot({data, setHisGen}: props): JSX.Element {
@@ -15,11 +15,11 @@ function FitnessPlot({data, setHisGen}: props): JSX.Element {
 				data={data}
 				onMouseMove={(data) => {
 					if (data?.activePayload && data.activePayload.length > 0) {
-						setHisGen(data.activePayload[0].payload.genS - 1);
+						setHisGen?.(data.activePayload[0].payload.genS - 1);
 					}
 				}}
 				onMouseLeave={() => {
-					setHisGen(-1);
+					setHisGen?.(-1);
 				}}
 			>
 				{/* <Line dot={false} type="linear" dataKey="fitness" stroke="#8884d8" /> */}
