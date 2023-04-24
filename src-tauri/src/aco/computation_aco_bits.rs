@@ -84,6 +84,7 @@ impl ComputationACOBits {
 
 impl Computation<EABitData> for ComputationACOBits {
     fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
+        let start_time = std::time::Instant::now();
         let mut best_fitness: usize = self.solution.get_fitness();
         let mut stop = false;
         while best_fitness != self.optimal_fitness {
@@ -142,6 +143,7 @@ impl Computation<EABitData> for ComputationACOBits {
                 .fitnesses
                 .insert(index, self.solution.get_fitness());
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
             stop = data_lock.stop;
             drop(data_lock);
         }

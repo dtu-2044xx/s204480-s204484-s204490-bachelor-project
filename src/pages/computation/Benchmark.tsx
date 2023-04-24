@@ -14,6 +14,7 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
 	const [requester, setRequester] = useState<NodeJS.Timer>();
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	let doneRequesting = false;
 
 	appShellPropsSetter({
@@ -28,7 +29,8 @@ export default function ComputationBenchmark(): JSX.Element {
 		footer: {
 			data: [
 				{description: "Bit-string size: ", value: bitstrSize},
-				{description: "Done computing: ", value: Number(done)}
+				{description: "Done computing: ", value: Number(done)},
+				{description: "CPU time [ms]: ", value: timeSpent}
 			],
 			loading: !done
 		},
@@ -73,6 +75,7 @@ export default function ComputationBenchmark(): JSX.Element {
 						});
 					});
 					setFitnesses(fitnessHelper);
+					setTimeSpent(data.timeSpent);
 				})
 				.catch(() => {
 					console.log("Failed to send EA request to backend.");

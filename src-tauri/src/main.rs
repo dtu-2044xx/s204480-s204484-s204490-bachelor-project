@@ -118,6 +118,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
             done: false,
             genes: vec![],
             solution: vec![],
+            time_spent: 0,
         };
         *guard = init_perm;
     }
@@ -173,6 +174,7 @@ fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
             done: false,
             genes: vec![],
             solution: vec![],
+            time_spent: 0,
         };
         *guard = init_perm;
     }
@@ -204,6 +206,7 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
             done: false,
             genes: vec![],
             solution: vec![],
+            time_spent: 0,
         };
         *guard = init_perm;
     }
@@ -262,6 +265,7 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
             generations: vec![0; setup.amount_of_runs],
             begun_runs: vec![false; setup.amount_of_runs],
             finished_runs: vec![false; setup.amount_of_runs],
+            time_spent: 0,
         };
         *guard = init_dat;
     }
@@ -331,6 +335,7 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
             generations: vec![],
             begun_runs: vec![],
             finished_runs: vec![],
+            time_spent: 0,
         };
         *guard = init_dat;
     }
@@ -364,6 +369,7 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
             generations: vec![],
             begun_runs: vec![],
             finished_runs: vec![],
+            time_spent: 0,
         };
         *guard = init_dat;
     }
@@ -435,6 +441,7 @@ fn main() {
         generations: vec![],
         begun_runs: vec![],
         finished_runs: vec![],
+        time_spent: 0,
     };
 
     let init_ea_perm_data: EAPermData = EAPermData {
@@ -444,6 +451,7 @@ fn main() {
         done: false,
         genes: vec![],
         solution: vec![],
+        time_spent: 0,
     };
 
     tauri::Builder::default()

@@ -23,13 +23,17 @@ export default function ComputationTSP(): JSX.Element {
 	const [requester, setRequester] = useState<NodeJS.Timer>();
 	/* Indicates if no more requests should be sent to the backend */
 	let doneRequesting = false;
+	/* Amount of CPU time spent in milliseconds */
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Data received from backend */
 	const [data, setData] = useState<EAPermData>({
-		done: false,
+		stop: false,
 		fitnesses: [],
 		generations: [],
+		done: false,
 		genes: [],
-		solution: []
+		solution: [],
+		timeSpent: 0
 	});
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
@@ -49,7 +53,8 @@ export default function ComputationTSP(): JSX.Element {
 			data: [
 				{description: "Best-so-far fitness: ", value: bestFitness},
 				{description: "Current generation: ", value: generation},
-				{description: "Done computing: ", value: Number(done)}
+				{description: "Done computing: ", value: Number(done)},
+				{description: "CPU time [ms]: ", value: timeSpent}
 			],
 			loading: !done
 		},
@@ -86,6 +91,7 @@ export default function ComputationTSP(): JSX.Element {
 					setGeneration(data.generations[data.generations.length - 1]);
 					setBestFitness(data.fitnesses[data.fitnesses.length - 1]);
 					setGenes(data.genes);
+					setTimeSpent(data.timeSpent);
 				})
 				.catch((err) => {
 					console.log("Failed to send EA request to backend: ", err);

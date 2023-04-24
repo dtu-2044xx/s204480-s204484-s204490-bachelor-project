@@ -23,6 +23,7 @@ pub struct EAPermData {
     pub done: bool,
     pub genes: Vec<Node>,
     pub solution: Vec<usize>,
+    pub time_spent: usize,
 }
 
 pub struct ComputationEAPerm {
@@ -42,6 +43,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
     /// Uses threads to create offspring concurrently and then picks the best solutions (including parents for +-EA) to make up a new generation.
     /// Finishes when an end condition is reached.
     fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
+        let start_time = std::time::Instant::now();
         let path: String = String::from(&self.path);
         let mut population =
             PopulationTSPPerm::new(self.mu, self.minimize, path, self.mutate_method.clone());
@@ -138,6 +140,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
             stop = data_lock.stop;
             drop(data_lock);
         }

@@ -79,6 +79,7 @@ impl ComputationACOPerm {
 
 impl Computation<EAPermData> for ComputationACOPerm {
     fn run(&mut self, data: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
+        let start_time = std::time::Instant::now();
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
 
@@ -261,6 +262,7 @@ impl Computation<EAPermData> for ComputationACOPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
             stop = data_lock.stop;
             drop(cur_gen_lock);
             drop(fit_lock);

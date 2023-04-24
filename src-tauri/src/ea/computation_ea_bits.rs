@@ -25,6 +25,7 @@ pub struct EABitData {
     pub generations: Vec<usize>,
     pub begun_runs: Vec<bool>,
     pub finished_runs: Vec<bool>,
+    pub time_spent: usize,
 }
 
 /// Represents an object that computes EA with bitstrings
@@ -46,6 +47,7 @@ pub struct ComputationEABits {
 /// ComputationEABits derives from the Computation interface
 impl Computation<EABitData> for ComputationEABits {
     fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
+        let start_time = std::time::Instant::now();
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
         let mut stop = false;
@@ -99,6 +101,7 @@ impl Computation<EABitData> for ComputationEABits {
             data_lock.fitnesses.append(&mut fitnesses);
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
             data_lock.generations[self.index] = self.current_generation;
+            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
             stop = data_lock.stop;
             drop(data_lock);
         }

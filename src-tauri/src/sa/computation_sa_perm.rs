@@ -23,6 +23,7 @@ impl Computation<EAPermData> for ComputationSAPerm {
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
     fn run(&mut self, output: &Arc<Mutex<EAPermData>>, next: &Arc<Mutex<u8>>) {
+        let start_time = std::time::Instant::now();
         let mut solution: TSPSolutionPerm =
             TSPSolutionPerm::new(&self.path.clone(), self.mutate_method.clone());
         solution.calculate_fitness();
@@ -82,6 +83,7 @@ impl Computation<EAPermData> for ComputationSAPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
             stop = data_lock.stop;
             drop(data_lock)
         }

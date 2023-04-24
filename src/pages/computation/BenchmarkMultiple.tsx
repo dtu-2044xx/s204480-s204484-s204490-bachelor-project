@@ -7,6 +7,7 @@ import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "rechart
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	const [requester, setRequester] = useState<NodeJS.Timer>();
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
 		generations: [0],
 		finishedRuns: []
@@ -17,7 +18,16 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "Multiple Benchmark",
-		hide: {burger: true, aside: false, startComputation: true, navBar: true, BackToSetup: false}
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
+		footer: {
+			data: [{description: "CPU time [ms]: ", value: timeSpent}]
+		}
 	});
 
 	function getEA(): void {
@@ -38,6 +48,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 						})
 					);
 					setData({generations: data.generations, finishedRuns: data.finishedRuns});
+					setTimeSpent(data.timeSpent);
 					doneRequesting = data.done;
 				})
 				.catch(() => {

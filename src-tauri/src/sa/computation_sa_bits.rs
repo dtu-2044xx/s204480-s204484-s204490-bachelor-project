@@ -30,6 +30,7 @@ pub struct ComputationSABits {
 
 impl Computation<EABitData> for ComputationSABits {
     fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
+        let start_time = std::time::Instant::now();
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
         let mut solution: TSPSolutionBits = TSPSolutionBits::new(
@@ -70,6 +71,7 @@ impl Computation<EABitData> for ComputationSABits {
             data_lock.solutions.push(solution.get_solution().to_bytes());
             data_lock.fitnesses.push(solution.get_fitness());
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
             stop = data_lock.stop;
             drop(data_lock);
         }
