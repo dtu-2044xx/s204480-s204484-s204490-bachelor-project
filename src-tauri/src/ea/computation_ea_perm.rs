@@ -56,10 +56,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
         }
         let mut transmitters = vec![];
         let mut receivers = vec![];
-        for index in 0..amount_of_threads {
-            if index >= self.lambda {
-                break;
-            }
+        for _ in 0..amount_of_threads {
             let (tx_main, rx_thread) = mpsc::channel();
             let (tx_thread, rx_main) = mpsc::channel();
             transmitters.push(tx_main);
