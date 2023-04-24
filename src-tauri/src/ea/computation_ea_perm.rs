@@ -1,4 +1,4 @@
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use ts_rs::TS;
 
 use super::end_conditions_ea::EndConditions;
@@ -48,6 +48,38 @@ impl Computation<EAPermData> for ComputationEAPerm {
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
+
+        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
+        amount_of_threads *= 3;
+        if amount_of_threads > self.lambda {
+            amount_of_threads = self.lambda;
+        }
+        let mut transmitters = vec![];
+        let mut receivers = vec![];
+        for index in 0..amount_of_threads {
+            if index >= self.lambda {
+                break;
+            }
+            let (tx_main, rx_thread) = mpsc::channel();
+            let (tx_thread, rx_main) = mpsc::channel();
+            transmitters.push(tx_main);
+            receivers.push(rx_main);
+            let crossover_method: CrossOverFunction = self.crossover_method.clone();
+            std::thread::spawn(move || loop {
+                let received_solution = rx_thread.recv();
+                let parents: Vec<TSPSolutionPerm>;
+                match received_solution {
+                    Ok(vec) => parents = vec,
+                    Err(_) => break,
+                }
+                let mut clone: TSPSolutionPerm =
+                    ComputationEAPerm::crossover_main(parents, &crossover_method);
+                clone.mutate();
+                clone.calculate_fitness();
+                tx_thread.send(clone).unwrap();
+            });
+        }
+
         let mut stop = false;
         while !self.end_conditions.end_condition_reached(
             self.generation_count,
@@ -59,12 +91,12 @@ impl Computation<EAPermData> for ComputationEAPerm {
             }
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolutionPerm> = vec![];
-            for _ in 0..self.lambda {
+            for i in 0..self.lambda {
                 let parents: Vec<TSPSolutionPerm> = population.select(2);
-                let mut clone: TSPSolutionPerm = self.crossover(parents);
-                clone.mutate();
-                clone.calculate_fitness();
-                offspring.push(clone);
+                transmitters[i % amount_of_threads].send(parents).unwrap();
+            }
+            for i in 0..self.lambda {
+                offspring.push(receivers[i % amount_of_threads].recv().unwrap());
             }
             if self.is_plus_ea {
                 // is mu + lambda ea
@@ -148,8 +180,16 @@ impl ComputationEAPerm {
             path,
         }
     }
+
     pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
-        match self.crossover_method {
+        ComputationEAPerm::crossover_main(parents, &self.crossover_method)
+    }
+
+    pub fn crossover_main(
+        parents: Vec<TSPSolutionPerm>,
+        crossover_method: &CrossOverFunction,
+    ) -> TSPSolutionPerm {
+        match crossover_method {
             CrossOverFunction::Order => {
                 let parent_1 = &parents[0];
                 let parent_2 = &parents[1];
