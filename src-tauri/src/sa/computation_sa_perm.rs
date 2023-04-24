@@ -30,7 +30,11 @@ impl Computation<EAPermData> for ComputationSAPerm {
         solution.calculate_fitness();
         let mut temperatures: Vec<usize> = vec![temperature];
         let mut fitnesses: Vec<usize> = vec![solution.get_fitness()];
+        let mut stop = false;
         while temperature > 0 {
+            if stop {
+                break;
+            }
             let mut new_solution: TSPSolutionPerm = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
@@ -68,6 +72,7 @@ impl Computation<EAPermData> for ComputationSAPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            stop = data_lock.stop;
             drop(data_lock)
         }
     }

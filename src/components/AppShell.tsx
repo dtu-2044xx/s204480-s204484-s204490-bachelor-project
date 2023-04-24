@@ -9,8 +9,7 @@ import {
 	Burger,
 	Loader,
 	Aside,
-	Group,
-	Text
+	Group
 } from "@mantine/core";
 import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
@@ -133,6 +132,7 @@ export default function AppShellMain(): JSX.Element {
 							style={{backgroundColor: "transparent"}}
 							hidden={appShellProps.hide?.BackToSetup ?? true}
 							component={Link}
+							onClick={appShellProps.stopBackendFunc}
 							to={appShellProps.backTo ?? "/"}
 						>
 							BACK TO SETUP

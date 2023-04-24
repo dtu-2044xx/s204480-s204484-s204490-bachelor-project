@@ -31,8 +31,15 @@ export default function ComputationBenchmark(): JSX.Element {
 				{description: "CPU-time", value: 0}
 			],
 			loading: !done
-		}
+		},
+		stopBackendFunc: stopBit
 	});
+
+	function stopBit(): void {
+		invoke("stop_bit")
+			.then(() => {})
+			.catch(() => {});
+	}
 
 	function getEA(): void {
 		if (doneRequesting) {

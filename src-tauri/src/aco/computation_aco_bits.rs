@@ -85,7 +85,11 @@ impl ComputationACOBits {
 impl Computation<EABitData> for ComputationACOBits {
     fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         let mut best_fitness: usize = self.solution.get_fitness();
+        let mut stop = false;
         while best_fitness != self.optimal_fitness {
+            if stop {
+                break;
+            }
             // Construct new solution
             let mut probs: Vec<f64> = Vec::with_capacity(self.bitstr_size);
             for i in 0..self.bitstr_size {
@@ -138,6 +142,7 @@ impl Computation<EABitData> for ComputationACOBits {
                 .fitnesses
                 .insert(index, self.solution.get_fitness());
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            stop = data_lock.stop;
             drop(data_lock);
         }
     }

@@ -21,6 +21,7 @@ export interface AppShellProps {
 	};
 	backTo?: string;
 	computation?: {validInput: boolean; start: any; link: string};
+	stopBackendFunc?: () => void;
 }
 
 type AppShellPropsUseState = React.Dispatch<React.SetStateAction<AppShellProps>>;

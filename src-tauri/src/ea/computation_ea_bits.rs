@@ -15,6 +15,7 @@ use crate::traits::{Population, TSPSolution};
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EABitData {
+    pub stop: bool,
     pub bitstr_size: usize,
     pub solutions: Vec<Vec<u8>>,
     pub optimal_sol: Vec<u8>,
@@ -47,7 +48,11 @@ impl Computation<EABitData> for ComputationEABits {
     fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
+        let mut stop = false;
         while best_fitness != self.optimal_fitness {
+            if stop {
+                break;
+            }
             let mut offsprings = self.population.select(self.lambda);
             for offspring in &mut offsprings {
                 offspring.mutate();
@@ -94,6 +99,7 @@ impl Computation<EABitData> for ComputationEABits {
             data_lock.fitnesses.append(&mut fitnesses);
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
             data_lock.generations[self.index] = self.current_generation;
+            stop = data_lock.stop;
             drop(data_lock);
         }
     }

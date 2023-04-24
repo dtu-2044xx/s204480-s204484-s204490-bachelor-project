@@ -36,8 +36,12 @@ impl Computation<EABitData> for ComputationSABits {
             self.fitness_function.clone(),
             self.mutate_function.clone(),
         );
+        let mut stop = false;
         //while temperature > 0 {
         while solution.get_fitness() < self.optimal_fitness && temperature > 0 {
+            if stop {
+                break;
+            }
             // println!("in while. fitness: {}", solution.get_fitness());
             let mut new_solution: TSPSolutionBits = solution.clone();
             new_solution.mutate();
@@ -83,6 +87,7 @@ impl Computation<EABitData> for ComputationSABits {
                 .insert(index, solution.get_solution().to_bytes());
             data_lock.fitnesses.insert(index, solution.get_fitness());
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            stop = data_lock.stop;
             drop(data_lock);
         }
         // println!("after while. Fitness: {}", solution.get_fitness());
