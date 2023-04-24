@@ -1,6 +1,5 @@
 use std::collections::VecDeque;
 use std::sync::{mpsc, Arc, Mutex};
-use ts_rs::TS;
 
 use super::end_conditions_ea::EndConditions;
 use crate::frontend_data::PermGenData;
@@ -13,19 +12,6 @@ use crate::{
     },
     tsp_parser::Node,
 };
-
-#[derive(Clone, serde::Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct EAPermData {
-    pub stop: bool,
-    pub fitnesses: Vec<usize>,
-    pub generations: Vec<usize>,
-    pub done: bool,
-    pub genes: Vec<Node>,
-    pub solution: Vec<usize>,
-    pub time_spent: usize,
-}
 
 pub struct ComputationEAPerm {
     generation_count: usize,

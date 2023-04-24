@@ -1,7 +1,6 @@
 use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
-use ts_rs::TS;
 
 use crate::enumerators::{EATypes, FitnessFunction, MutateFunction};
 use crate::frontend_data::{BitGenData, BitMultiData};
@@ -10,24 +9,6 @@ use crate::problems::tsp::bitstring::population_tsp_bits::PopulationTSPBits;
 use crate::problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits;
 use crate::traits::GenComputation;
 use crate::traits::{Population, TSPSolution};
-
-/// Data payload sent from backend to frontend
-#[derive(Debug, Clone, serde::Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-pub struct EABitData {
-    pub stop: bool,
-    pub bitstr_size: usize,
-    pub solutions: Vec<Vec<u8>>,
-    pub optimal_sol: Vec<u8>,
-    pub optimal_fit: usize,
-    pub fitnesses: Vec<usize>,
-    pub done: bool,
-    pub generations: Vec<usize>,
-    pub begun_runs: Vec<bool>,
-    pub finished_runs: Vec<bool>,
-    pub time_spent: usize,
-}
 
 /// Represents an object that computes EA with bitstrings
 #[derive(Debug, PartialEq, Clone)]

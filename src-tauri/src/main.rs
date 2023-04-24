@@ -15,11 +15,7 @@ pub mod tsp_parser;
 
 use aco::{computation_aco_bits::ComputationACOBits, computation_aco_perm::ComputationACOPerm};
 use bit_vec::BitVec;
-use ea::{
-    computation_ea_bits::{ComputationEABits, EABitData},
-    computation_ea_perm::{self, EAPermData},
-    end_conditions_ea,
-};
+use ea::{computation_ea_bits::ComputationEABits, computation_ea_perm, end_conditions_ea};
 use frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState};
 use sa::{
     computation_sa_bits::ComputationSABits,
@@ -33,9 +29,6 @@ use tauri::State;
 use traits::*;
 use ts_rs::TS;
 use tsp_parser::Node;
-
-struct EABitState(Arc<Mutex<EABitData>>, Arc<Mutex<u8>>);
-struct EAPermState(Arc<Mutex<EAPermData>>, Arc<Mutex<u8>>);
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -476,16 +469,6 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABenchSetup) {
 }
 
 #[tauri::command]
-fn get_bit_ea(arc: State<EABitState>) -> EABitData {
-    let next_lock = arc.1.lock().unwrap();
-    let data_lock = arc.0.lock().unwrap();
-    drop(next_lock);
-    let data = data_lock.clone();
-    drop(data_lock);
-    data
-}
-
-#[tauri::command]
 fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
     let next_lock = arc.2.lock().unwrap();
     let mut gen_data_lock = arc.0.lock().unwrap();
@@ -555,30 +538,6 @@ fn stop_bit(arc: State<BitState>) {
 }
 
 fn main() {
-    let init_ea_bit_data: EABitData = EABitData {
-        stop: false,
-        bitstr_size: 0,
-        solutions: vec![],
-        optimal_sol: vec![],
-        optimal_fit: 0,
-        fitnesses: vec![],
-        done: false,
-        generations: vec![],
-        begun_runs: vec![],
-        finished_runs: vec![],
-        time_spent: 0,
-    };
-
-    let init_ea_perm_data: EAPermData = EAPermData {
-        stop: false,
-        fitnesses: vec![],
-        generations: vec![],
-        done: false,
-        genes: vec![],
-        solution: vec![],
-        time_spent: 0,
-    };
-
     let init: BitMultiData = BitMultiData {
         generations: vec![],
         begun_runs: vec![],
@@ -588,14 +547,6 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(EABitState(
-            Arc::new(Mutex::new(init_ea_bit_data)),
-            Arc::new(Mutex::new(0)),
-        ))
-        .manage(EAPermState(
-            Arc::new(Mutex::new(init_ea_perm_data)),
-            Arc::new(Mutex::new(0)),
-        ))
         .manage(PermState(
             Arc::new(Mutex::new(VecDeque::new())),
             Arc::new(Mutex::new(vec![])),
@@ -611,7 +562,6 @@ fn main() {
         ))
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
-            get_bit_ea,
             setup_perm_ea,
             get_perm_gens,
             get_perm_genes,
