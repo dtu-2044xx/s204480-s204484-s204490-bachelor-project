@@ -55,7 +55,7 @@ impl GenComputation for ComputationEABits {
         stop: &Arc<Mutex<bool>>,
         multi: &Arc<Mutex<BitMultiData>>,
     ) {
-         let start_time = std::time::Instant::now();
+        let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();

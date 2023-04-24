@@ -172,7 +172,7 @@ impl GenComputation for ComputationACOBits {
                 solution,
                 fitness,
                 done,
-                time_spent: start_time.elapsed().as_millis() as usize
+                time_spent: start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = next.lock().unwrap();

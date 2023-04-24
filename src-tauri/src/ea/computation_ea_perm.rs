@@ -1,5 +1,5 @@
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex,mpsc};
+use std::sync::{mpsc, Arc, Mutex};
 use ts_rs::TS;
 
 use super::end_conditions_ea::EndConditions;
