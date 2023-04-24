@@ -7,6 +7,8 @@ import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "rechart
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	const [requester, setRequester] = useState<NodeJS.Timer>();
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [done, setDone] = useState<boolean>(false);
 	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
 		generations: [0],
 		finishedRuns: []
@@ -39,6 +41,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 					);
 					setData({generations: data.generations, finishedRuns: data.finishedRuns});
 					doneRequesting = data.done;
+					setDone(doneRequesting);
 				})
 				.catch(() => {
 					console.log("Failed to send request to backend.");
@@ -52,6 +55,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	return (
 		<div className="benchmarkContainer">
+			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
@@ -115,7 +119,7 @@ function TextAverage(props: {generations: number[]}): JSX.Element {
 	return (
 		<>
 			<br></br>
-			<Text>Average: {getAverage(props.generations)} </Text>
+			<Text id="averageNum">Average: {getAverage(props.generations)} </Text>
 		</>
 	);
 }
