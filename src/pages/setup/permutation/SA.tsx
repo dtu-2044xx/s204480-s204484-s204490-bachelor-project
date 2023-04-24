@@ -1,18 +1,16 @@
 import {Stack, Grid, NumberInput, Select} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {SASetupObj} from "../../../interfaces";
+import type {SAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationSA(): JSX.Element {
-	const //
-		// Defaul values
-		defaultFilePath = "eli51.tsp";
-	const defaultStartTemperature = 2000;
-	const defaultCoolingSchedule = "linear";
-	const defaultMutationMethod = "2-opt";
-	//
+	// Default values
+	const defaultFilePath = "eil51.tsp";
+	const defaultStartTemperature = 0;
+	const defaultCoolingSchedule = "exponential";
+	const defaultMutationMethod = "2-opt-normal";
 	// Set values
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	const [startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature);
@@ -22,27 +20,37 @@ export default function SetupPermutationSA(): JSX.Element {
 	const [problem, setProblem] = useState<string>();
 	//
 	// Object with user's parameters
-	const setupObj: SASetupObj = {
-		file_path: filePath,
-		start_temperature: startTemperature,
-		cooling_schedule: coolingSchedule,
-		mutation_method: mutationMethod
+	const setupObj: SAPermSetup = {
+		filePath,
+		startTemperature,
+		coolingSchedule,
+		mutationMethod
 	};
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
 		backTo: "/SetupPermutationSA",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
-		computation: {validInput: false, start: startSA, link: "/ComutationTSP"}
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
+		computation: {validInput: true, start: startSA, link: "/ComputationTSP"}
 	});
 
 	function startSA(): void {
-		invoke("setup_sa", {setup: setupObj})
+		invoke("setup_perm_sa", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully sent SA request to backend.");
 			})
-			.catch(() => {
-				console.log("Failed to send SA request to backend.");
+			.catch((err) => {
+				console.log(err);
 			});
 	}
 
@@ -63,7 +71,7 @@ export default function SetupPermutationSA(): JSX.Element {
 					<NumberInput
 						className="test"
 						label="Start Temperature"
-						placeholder={`Default is ${defaultStartTemperature}`}
+						placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of cities squared.`}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultStartTemperature;
@@ -92,7 +100,8 @@ export default function SetupPermutationSA(): JSX.Element {
 						label="Mutation method"
 						placeholder={`Default is ${defaultMutationMethod}`}
 						data={[
-							{value: "2-opt", label: "2-opt"},
+							{value: "2-opt-normal", label: "2-opt-normal"},
+							{value: "2-opt-cheats", label: "2-opt-cheats"},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}

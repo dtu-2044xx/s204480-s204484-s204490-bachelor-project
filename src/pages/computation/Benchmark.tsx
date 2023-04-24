@@ -1,4 +1,3 @@
-import {Grid} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
@@ -19,14 +18,28 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "Benchmark",
-		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
-		footerText: {
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
+		footer: {
 			data: [
 				{description: "Bit-string size: ", value: bitstrSize},
 				{description: "Done computing: ", value: Number(done)}
-			]
-		}
+			],
+			loading: !done
+		},
+		stopBackendFunc: stopBit
 	});
+
+	function stopBit(): void {
+		invoke("stop_bit")
+			.then(() => {})
+			.catch(() => {});
+	}
 
 	function getEA(): void {
 		if (doneRequesting) {
@@ -73,18 +86,14 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<Grid grow columns={1}>
-			<Grid.Col span={1}>
-				<BenchmarkGraph
-					bitstrSize={bitstrSize}
-					optimalSol={optimalSol}
-					solutions={solutions}
-					done={done}
-				/>
-			</Grid.Col>
-			<Grid.Col span={1}>
-				<FitnessPlot data={fitnesses} />
-			</Grid.Col>
-		</Grid>
+		<div className="benchmarkContainer">
+			<BenchmarkGraph
+				bitstrSize={bitstrSize}
+				optimalSol={optimalSol}
+				solutions={solutions}
+				done={done}
+			/>
+			<FitnessPlot data={fitnesses} />
+		</div>
 	);
 }

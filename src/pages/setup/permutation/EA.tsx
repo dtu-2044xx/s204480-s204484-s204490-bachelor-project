@@ -6,18 +6,17 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupPermutationEA(): JSX.Element {
-	const // Default values
-		defaultGenCount = 2_000;
+	// Default values
+	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt";
+	const defaultMutateMethod = "2-opt-normal";
 	const defaultCrossoverMethod = "none";
 	const defaultEAType = "+";
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	//
 	// Set states
 	const [genCount, setGenCount] = useState<number>(defaultGenCount);
 	const [mu, setMu] = useState<number>(defaultMu);
@@ -36,7 +35,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
-	//
 	// Object for containing all of the user's parameters
 	const setupObj: EAPermSetup = {
 		filePath,
@@ -53,11 +51,21 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
-		footerText: {
+		footer: {
 			message: [{text: validityLabel}]
 		},
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
 		backTo: "/SetupPermutationEA",
-		hide: {burger: false, startComputation: false, navBar: false, BackToSetup: true},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
 		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
 	});
 
@@ -91,10 +99,10 @@ export default function SetupPermutationEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.eaType === ",") {
+		} else if (setupObj.eaType === "," && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
-				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
+				"The amount of offspring cannot be smaller than the population for (µ,λ) EA."
 			);
 		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
@@ -223,7 +231,8 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
 						data={[
 							{value: "none", label: "None"},
-							{value: "2-opt", label: "2-opt"},
+							{value: "2-opt-normal", label: "2-opt-normal"},
+							{value: "2-opt-cheats", label: "2-opt-cheats"},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}
@@ -233,7 +242,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
-						withAsterisk
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -252,7 +260,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
-						withAsterisk
 					/>
 				</Grid.Col>
 			</Grid>

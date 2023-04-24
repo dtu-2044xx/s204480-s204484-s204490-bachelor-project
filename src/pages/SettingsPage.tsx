@@ -14,7 +14,13 @@ interface Settings {
 export default function SettingsPage(settings: Settings): JSX.Element {
 	appShellPropsSetter({
 		headerText: "Settings",
-		hide: {burger: false, startComputation: true, navBar: false, BackToSetup: true}
+		hide: {
+			burger: false,
+			activeNav: true,
+			startComputation: true,
+			navBar: false,
+			BackToSetup: true
+		}
 	});
 
 	return (

@@ -38,15 +38,29 @@ export default function ComputationTSP(): JSX.Element {
 	// console.log(solution, done, genes, setRequester);
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
-		hide: {burger: true, startComputation: true, navBar: true, BackToSetup: false},
-		footerText: {
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
+		footer: {
 			data: [
 				{description: "Best-so-far fitness: ", value: bestFitness},
 				{description: "Current generation: ", value: generation},
 				{description: "Done computing: ", value: Number(done)}
-			]
-		}
+			],
+			loading: !done
+		},
+		stopBackendFunc: stopPerm
 	});
+
+	function stopPerm(): void {
+		invoke("stop_perm")
+			.then(() => {})
+			.catch(() => {});
+	}
 
 	/** Retrieves data from the backend */
 	function getEAPerm(): void {
@@ -82,17 +96,17 @@ export default function ComputationTSP(): JSX.Element {
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
 		// getEAPerm();
-		setRequester(setInterval(getEAPerm, 1000));
+		setRequester(setInterval(getEAPerm, 500));
 	}, []);
 
 	// console.log("in TSP page");
 	/* The HTML for the page */
 	return (
-		<div className="TSP-Container">
-			<div className="split top" id="TSP-Solution-Container">
+		<div className="TSP-container">
+			<div className="TSP-split" id="TSP-Solution-Container">
 				<SolutionGraph data={data} start={startDrawing} />
 			</div>
-			<div className="split bottom">
+			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} />
 			</div>
 		</div>

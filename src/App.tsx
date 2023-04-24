@@ -12,6 +12,7 @@ import SetupPermutationACO from "./pages/setup/permutation/ACO";
 import SetupPermutationEA from "./pages/setup/permutation/EA";
 import SetupPermutationSA from "./pages/setup/permutation/SA";
 import SettingsPage from "./pages/SettingsPage";
+import Start from "./pages/Start";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
 import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
@@ -54,8 +55,9 @@ export default function App(): JSX.Element {
 					<MemoryRouter>
 						<Routes>
 							<Route element={<AppShellMain />}>
+								<Route path="/" element={<Start />} />
 								<Route
-									path="/"
+									path="/Settings"
 									element={
 										<SettingsPage
 											setSettings={setSettings}

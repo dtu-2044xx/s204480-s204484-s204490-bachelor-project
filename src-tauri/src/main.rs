@@ -19,7 +19,10 @@ use ea::{
     computation_ea_perm::{self, EAPermData},
     end_conditions_ea,
 };
-use sa::computation_sa_bits::ComputationSABits;
+use sa::{
+    computation_sa_bits::ComputationSABits,
+    computation_sa_perm::{self, ComputationSAPerm},
+};
 use std::sync::{Arc, Mutex};
 use tauri::State;
 use traits::*;
@@ -47,6 +50,16 @@ struct EAPermSetup {
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
+struct SAPermSetup {
+    start_temperature: usize,
+    cooling_schedule: String,
+    mutation_method: String,
+    file_path: String,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
 struct ACOPermSetup {
     change_limit: usize,
     fitness_limit: usize,
@@ -55,6 +68,7 @@ struct ACOPermSetup {
     file_path: String,
     evaporation: f64,
     mmas_type_str: String,
+    ants: usize,
     alpha: f64,
     beta: f64,
 }
@@ -98,6 +112,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
         let init_perm: EAPermData = EAPermData {
+            stop: false,
             fitnesses: vec![],
             generations: vec![],
             done: false,
@@ -137,6 +152,7 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
                 setup.lambda,
                 setup.mutate_method,
                 setup.cross_method,
+                setup.ea_type == "+",
                 true,
                 end_conditions,
                 setup.file_path,
@@ -147,10 +163,42 @@ fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
 }
 
 #[tauri::command]
+fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
+    {
+        let mut guard = arc.0.lock().unwrap();
+        let init_perm: EAPermData = EAPermData {
+            stop: false,
+            fitnesses: vec![],
+            generations: vec![],
+            done: false,
+            genes: vec![],
+            solution: vec![],
+        };
+        *guard = init_perm;
+    }
+
+    {
+        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
+        let next: Arc<Mutex<u8>> = arc.1.clone();
+        std::thread::spawn(move || {
+            let mut sa: ComputationSAPerm = computation_sa_perm::ComputationSAPerm::new(
+                setup.start_temperature,
+                setup.cooling_schedule,
+                setup.mutation_method,
+                true,
+                setup.file_path,
+            );
+            sa.run(&data, &next);
+        });
+    }
+}
+
+#[tauri::command]
 fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
         let init_perm: EAPermData = EAPermData {
+            stop: false,
             fitnesses: vec![],
             generations: vec![],
             done: false,
@@ -188,6 +236,7 @@ fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
             let mut aco: ComputationACOPerm = ComputationACOPerm::new(
                 setup.evaporation,
                 setup.mmas_type_str,
+                setup.ants,
                 setup.alpha,
                 setup.beta,
                 setup.file_path,
@@ -203,6 +252,7 @@ fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
         let init_dat: EABitData = EABitData {
+            stop: false,
             bitstr_size: 0,
             solutions: vec![],
             optimal_sol: vec![],
@@ -271,6 +321,7 @@ fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
         let init_dat: EABitData = EABitData {
+            stop: false,
             bitstr_size: 0,
             solutions: vec![],
             optimal_sol: vec![],
@@ -303,6 +354,7 @@ fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
     {
         let mut guard = arc.0.lock().unwrap();
         let init_dat: EABitData = EABitData {
+            stop: false,
             bitstr_size: 0,
             solutions: vec![],
             optimal_sol: vec![],
@@ -349,11 +401,31 @@ fn get_bit_ea(arc: State<EABitState>) -> EABitData {
 
 #[tauri::command]
 fn get_perm_ea(arc: State<EAPermState>) -> EAPermData {
-    arc.0.lock().unwrap().clone()
+    let next_lock = arc.1.lock().unwrap();
+    let data_lock = arc.0.lock().unwrap();
+    drop(next_lock);
+    let data = data_lock.clone();
+    drop(data_lock);
+    data
+}
+
+#[tauri::command]
+fn stop_perm(arc: State<EAPermState>) {
+    let mut data_lock = arc.0.lock().unwrap();
+    data_lock.stop = true;
+    drop(data_lock);
+}
+
+#[tauri::command]
+fn stop_bit(arc: State<EABitState>) {
+    let mut data_lock = arc.0.lock().unwrap();
+    data_lock.stop = true;
+    drop(data_lock);
 }
 
 fn main() {
     let init_ea_bit_data: EABitData = EABitData {
+        stop: false,
         bitstr_size: 0,
         solutions: vec![],
         optimal_sol: vec![],
@@ -366,6 +438,7 @@ fn main() {
     };
 
     let init_ea_perm_data: EAPermData = EAPermData {
+        stop: false,
         fitnesses: vec![],
         generations: vec![],
         done: false,
@@ -388,8 +461,11 @@ fn main() {
             setup_perm_ea,
             get_perm_ea,
             setup_bit_sa,
+            setup_perm_sa,
             setup_bit_aco,
             setup_perm_aco,
+            stop_perm,
+            stop_bit,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

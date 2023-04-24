@@ -17,6 +17,7 @@ use crate::{
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EAPermData {
+    pub stop: bool,
     pub fitnesses: Vec<usize>,
     pub generations: Vec<usize>,
     pub done: bool,
@@ -30,6 +31,7 @@ pub struct ComputationEAPerm {
     lambda: usize,
     mutate_method: MutateFunction,
     crossover_method: CrossOverFunction,
+    is_plus_ea: bool,
     minimize: bool,
     end_conditions: EndConditions,
     path: String,
@@ -46,35 +48,42 @@ impl Computation<EAPermData> for ComputationEAPerm {
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
+        let mut stop = false;
         while !self.end_conditions.end_condition_reached(
             self.generation_count,
             fitnesses[fitnesses.len() - 1],
             generations[generations.len() - 1],
         ) {
+            if stop {
+                break;
+            }
             self.generation_count += 1;
             let mut offspring: Vec<TSPSolutionPerm> = vec![];
-            for i in 0..self.lambda {
+            for _ in 0..self.lambda {
                 let parents: Vec<TSPSolutionPerm> = population.select(2);
                 let mut clone: TSPSolutionPerm = self.crossover(parents);
                 clone.mutate();
                 clone.calculate_fitness();
-                offspring.insert(i, clone);
+                offspring.push(clone);
             }
-            population.get_mut_population().append(&mut offspring);
+            if self.is_plus_ea {
+                // is mu + lambda ea
+                population.get_mut_population().append(&mut offspring);
+            } else {
+                // is mu, lambda ea
+                population.set_population(offspring);
+            }
             population.sort_by_fitness();
             let mut new_population: Vec<TSPSolutionPerm> = vec![];
             for i in 0..self.mu {
-                new_population.insert(i, population.get_population()[i].clone());
+                new_population.push(population.get_population()[i].clone());
             }
             population.set_population(new_population);
             population.calculate_fitness();
 
-            if population.get_fittest().get_fitness() != fitnesses[fitnesses.len() - 1]
-                && (self.minimize
-                    ^ (population.get_fittest().get_fitness() > fitnesses[fitnesses.len() - 1]))
-            {
-                generations.insert(generations.len(), self.generation_count);
-                fitnesses.insert(fitnesses.len(), population.get_fittest().get_fitness());
+            if population.get_fittest().get_fitness() != fitnesses[fitnesses.len() - 1] {
+                generations.push(self.generation_count);
+                fitnesses.push(population.get_fittest().get_fitness());
             }
 
             let next_lock = next.lock().unwrap();
@@ -97,6 +106,7 @@ impl Computation<EAPermData> for ComputationEAPerm {
                 *gene += 1
             }
             data_lock.solution = sol;
+            stop = data_lock.stop;
             drop(data_lock);
         }
     }
@@ -115,6 +125,7 @@ impl ComputationEAPerm {
         lambda: usize,
         mutate_method_str: String,
         crossover_method_str: String,
+        is_plus_ea: bool,
         minimize: bool,
         end_conditions: EndConditions,
         path: String,
@@ -131,6 +142,7 @@ impl ComputationEAPerm {
             lambda,
             mutate_method: HelperFunctions::string_to_mutate_enum(mutate_method_str),
             crossover_method,
+            is_plus_ea,
             minimize,
             end_conditions,
             path,
@@ -190,6 +202,7 @@ mod tests {
             1,
             "exchange".to_string(),
             "".to_string(),
+            true,
             true,
             end_conditions,
             "eil51.tsp".to_string(),

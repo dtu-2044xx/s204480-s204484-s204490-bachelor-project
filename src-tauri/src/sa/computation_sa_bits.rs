@@ -25,44 +25,35 @@ pub struct ComputationSABits {
     mut_prob: f64,
     optimal_fitness: usize,
     optimal_solution: BitVec,
+    alpha: f64,
 }
 
 impl Computation<EABitData> for ComputationSABits {
     fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
         let euler: f64 = std::f64::consts::E;
-        let mut temperature: usize = self.start_temperature;
+        let mut temperature: f64 = self.start_temperature as f64;
         let mut solution: TSPSolutionBits = TSPSolutionBits::new(
             self.optimal_solution.len(),
             self.fitness_function.clone(),
             self.mutate_function.clone(),
         );
-        //while temperature > 0 {
-        while solution.get_fitness() < self.optimal_fitness && temperature > 0 {
-            // println!("in while. fitness: {}", solution.get_fitness());
+        let end_temperature: f64 = 10_f64.powi(-20);
+        let mut stop: bool = false;
+        while solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
+            if stop {
+                break;
+            }
             let mut new_solution: TSPSolutionBits = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
             if new_solution.get_fitness() >= solution.get_fitness() {
                 solution = new_solution;
             } else {
-                // println!(
-                //     "new_sol: {}, sol: {}",
-                //     new_solution.get_fitness(),
-                //     solution.get_fitness()
-                // );
                 let diff: f64 = (solution.get_fitness() - new_solution.get_fitness()) as f64;
-                // println!(
-                //     "diff: {}, temperature: {}, eul: {}",
-                //     diff,
-                //     temperature,
-                //     euler.powf(-diff / temperature as f64)
-                // );
-                let p: f64 = euler.powf(-diff / temperature as f64);
+                let p: f64 = euler.powf(-diff / temperature);
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-                // println!("p: {}, r: {}", p, r);
                 if r <= p {
                     solution = new_solution;
-                    // println!("Choosing worse solution.");
                 }
             }
             temperature = self.cool(temperature);
@@ -70,35 +61,34 @@ impl Computation<EABitData> for ComputationSABits {
             let mut data_lock = data.lock().unwrap();
             drop(next_lock);
             data_lock.bitstr_size = self.optimal_solution.len();
-            //temperature > 0 {
-            if solution.get_fitness() < self.optimal_fitness {
+            if solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
                 data_lock.done = false
             } else {
                 data_lock.done = true;
             }
             data_lock.optimal_fit = self.optimal_fitness;
-            let index: usize = data_lock.solutions.len();
-            data_lock
-                .solutions
-                .insert(index, solution.get_solution().to_bytes());
-            data_lock.fitnesses.insert(index, solution.get_fitness());
+            data_lock.solutions.push(solution.get_solution().to_bytes());
+            data_lock.fitnesses.push(solution.get_fitness());
             data_lock.optimal_sol = self.optimal_solution.to_bytes();
+            stop = data_lock.stop;
             drop(data_lock);
         }
-        // println!("after while. Fitness: {}", solution.get_fitness());
     }
 }
 
 impl ComputationSABits {
     /// Creates a new SAComputation object based on parameters that will be sent from the frontend.
     pub fn new(
-        start_temperature: usize,
+        mut start_temperature: usize,
         cooling_schedule_str: String,
         bitstr_size: usize,
         fitness_function_str: String,
         mutation_str: String,
         mut_prob: f64,
     ) -> Self {
+        if start_temperature == 0 {
+            start_temperature = bitstr_size.pow(2);
+        }
         Self {
             start_temperature,
             cooling_schedule: HelperFunctions::string_to_cooling_enum(cooling_schedule_str),
@@ -107,13 +97,14 @@ impl ComputationSABits {
             fitness_function: HelperFunctions::string_to_fitness_enum(fitness_function_str),
             optimal_fitness: bitstr_size,
             optimal_solution: BitVec::from_elem(bitstr_size, true),
+            alpha: 1. - (1. / bitstr_size as f64),
         }
     }
 
-    pub fn cool(&self, temperature: usize) -> usize {
+    pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => return temperature - 1,
-            CoolingSchedule::Exponential => return 0,
+            CoolingSchedule::Linear => return temperature - 1.,
+            CoolingSchedule::Exponential => return temperature * self.alpha,
         }
     }
 }
@@ -152,8 +143,9 @@ mod test {
             fitness_function: FitnessFunction::LeadingOnes,
             optimal_fitness: 8,
             optimal_solution: BitVec::from_elem(8, true),
+            alpha: 0.,
         };
-        let temperature_1: usize = sa.cool(sa.start_temperature);
-        assert_eq!(temperature_1, 1999);
+        let temperature_1: f64 = sa.cool(sa.start_temperature as f64);
+        assert_eq!(temperature_1, 1999.);
     }
 }

@@ -52,15 +52,13 @@ describe("SA benchmark setup page", () => {
 		await $("#backBtn").click();
 	});
 	it("Should not allow temperatue and bitstring size to be 0 or less", async () => {
-		await page.temp.setValue(0);
 		await page.bitStrSize.setValue(0);
 		await browser.keys([Key.Tab]);
-		await expect(page.temp).toHaveValue("1");
 		await expect(page.bitStrSize).toHaveValue("1");
 		await page.temp.setValue(-1);
 		await page.bitStrSize.setValue(-1);
 		await browser.keys([Key.Tab]);
-		await expect(page.temp).toHaveValue("1");
+		await expect(page.temp).toHaveValue("0");
 		await expect(page.bitStrSize).toHaveValue("1");
 	});
 	it("Should not allow mutation probability to be negative", async () => {
