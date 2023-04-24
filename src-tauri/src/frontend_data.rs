@@ -1,0 +1,81 @@
+use crate::tsp_parser::Node;
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
+use ts_rs::TS;
+
+/// Object that contains information about a single generation from a permutation algorithm
+#[derive(Clone, serde::Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PermGenData {
+    /// Indicates if the associated run is complete
+    pub done: bool,
+    /// The current generation's number
+    pub generation: usize,
+    /// The current generation's best fitness value
+    pub fitness: usize,
+    /// The current generation's best fitness value's solution
+    pub solution: Vec<usize>,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
+}
+
+/// A state struct for sharing data about a permutation run
+/// 0. A vector containing `PermGenData` objects. It is used like a FIFO queue.
+/// 1. A vector containing the chosen problem's node/genes/cities. This never changes during a run.
+/// 2. A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
+/// 3. A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
+pub struct PermState(
+    pub Arc<Mutex<VecDeque<PermGenData>>>,
+    pub Arc<Mutex<Vec<Node>>>,
+    pub Arc<Mutex<u8>>,
+    pub Arc<Mutex<bool>>,
+);
+
+/// Object that contains information about a single generation from a bitstring/benchmark algorithm
+#[derive(Clone, serde::Serialize, TS, Debug)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BitGenData {
+    /// The current generation's solution
+    pub solution: Vec<u8>,
+    /// The current generation's best fitness value
+    pub fitness: usize,
+    /// Indicates if the associated run is complete
+    pub done: bool,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
+}
+
+/// Object that contains information about a batch from a bitstring/benchmark algorithm
+#[derive(Clone, serde::Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct BitMultiData {
+    /// Contains the different generation numbers from a batch
+    pub generations: Vec<usize>,
+    /// Keeps track of which runs has begun in a batch
+    pub begun_runs: Vec<bool>,
+    /// Keeps track of which runs has finished in a batch
+    pub finished_runs: Vec<bool>,
+    /// Indicates if the associated run is complete
+    pub done: bool,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
+}
+
+/// A state struct for sharing data about a benchmark run
+/// 0. A vector containing `BitGenData` objects. It is used like a FIFO queue.
+/// 1. The size of the bitstring
+/// 2. A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
+/// 3. A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
+/// 4. An object with data about the current batch, if multiple runs are desired
+pub struct BitState(
+    pub Arc<Mutex<Vec<BitGenData>>>,
+    pub Arc<Mutex<usize>>,
+    pub Arc<Mutex<u8>>,
+    pub Arc<Mutex<bool>>,
+    pub Arc<Mutex<BitMultiData>>,
+);

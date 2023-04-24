@@ -1,36 +1,52 @@
 import {Grid, Text} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import type {EABitData} from "../../RustTypes";
+import type {BitMultiData} from "../../RustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "recharts";
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
-	const [requester, setRequester] = useState<NodeJS.Timer>();
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [done, setDone] = useState<boolean>(false);
+	const [timeSpent, setTimeSpent] = useState<number>(0);
 	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
 		generations: [0],
 		finishedRuns: []
 	});
 	/* Used to change the page to render */
 	let doneRequesting = false;
-	let skipFunction = false;
+
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
 
 	appShellPropsSetter({
 		headerText: "Multiple Benchmark",
-		hide: {burger: true, aside: false, startComputation: true, navBar: true, BackToSetup: false}
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
+		stopBackendFunc: stopBit,
+		footer: {
+			data: [{description: "CPU time [ms]", value: timeSpent}]
+		}
 	});
 
-	function getEA(): void {
-		if (skipFunction) {
-			return;
-		}
+	function stopBit(): void {
+		invoke("stop_bit")
+			.then(() => {})
+			.catch(() => {});
+	}
+
+	function fetchFromBackend(): void {
 		if (doneRequesting) {
-			clearInterval(requester);
-			skipFunction = true;
+			clearInterval(intervalId);
 		} else {
-			invoke<EABitData>("get_bit_ea")
+			invoke<BitMultiData>("get_bit_multi")
 				.then((data) => {
-					console.log("multple benchmark data: ", data);
+					console.log("multiple benchmark data: ", data);
 					console.log(
 						"data to array of obj: ",
 						data.generations.map((gen) => {
@@ -38,20 +54,29 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 						})
 					);
 					setData({generations: data.generations, finishedRuns: data.finishedRuns});
+					setTimeSpent(data.timeSpent);
 					doneRequesting = data.done;
+					setDone(doneRequesting);
 				})
 				.catch(() => {
-					console.log("Failed to send EA request to backend.");
+					console.log("Failed to send request to backend.");
 				});
 		}
 	}
 
+	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(getEA, 1000));
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
 	}, []);
 
 	return (
 		<div className="benchmarkContainer">
+			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
@@ -115,7 +140,7 @@ function TextAverage(props: {generations: number[]}): JSX.Element {
 	return (
 		<>
 			<br></br>
-			<Text>Average: {getAverage(props.generations)} </Text>
+			<Text id="averageNum">Average: {getAverage(props.generations)} </Text>
 		</>
 	);
 }
