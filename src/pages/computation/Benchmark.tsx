@@ -12,12 +12,14 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [bitstrSize, setBitstrSize] = useState<number>(0);
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
-	const [requester, setRequester] = useState<NodeJS.Timer>();
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	let doneRequesting = false;
 	let fitnessPlotData: data_point[] = [];
 	const solutionHistory: number[][] = [];
 	let bitSize = 0;
+
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
 
 	appShellPropsSetter({
 		headerText: "Benchmark",
@@ -46,7 +48,7 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
-			clearInterval(requester);
+			clearInterval(intervalId);
 		} else {
 			if (bitSize === 0) {
 				invoke<number>("get_bitstr_size")
@@ -62,6 +64,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			}
 			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
+					console.log(data);
 					const tmpArr: data_point[] = [];
 					let genCount = fitnessPlotData.length;
 					data.forEach((gen) => {
@@ -90,8 +93,14 @@ export default function ComputationBenchmark(): JSX.Element {
 		}
 	}
 
+	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(fetchFromBackend, 1000));
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
 	}, []);
 
 	/* The HTML for the page */
@@ -103,7 +112,7 @@ export default function ComputationBenchmark(): JSX.Element {
 				solutions={solutions}
 				done={done}
 			/>
-			<FitnessPlot data={fitnesses} />
+			<FitnessPlot data={fitnesses} setHisGen={null} />
 		</div>
 	);
 }

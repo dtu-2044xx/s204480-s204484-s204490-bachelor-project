@@ -6,7 +6,6 @@ import {appShellPropsSetter} from "../../components/AppShellProps";
 import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "recharts";
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
-	const [requester, setRequester] = useState<NodeJS.Timer>();
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [done, setDone] = useState<boolean>(false);
 	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
@@ -15,20 +14,31 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 	});
 	/* Used to change the page to render */
 	let doneRequesting = false;
-	let skipFunction = false;
+
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
 
 	appShellPropsSetter({
 		headerText: "Multiple Benchmark",
-		hide: {burger: true, aside: false, startComputation: true, navBar: true, BackToSetup: false}
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
+		stopBackendFunc: stopBit
 	});
 
+	function stopBit(): void {
+		invoke("stop_bit")
+			.then(() => {})
+			.catch(() => {});
+	}
+
 	function fetchFromBackend(): void {
-		if (skipFunction) {
-			return;
-		}
 		if (doneRequesting) {
-			clearInterval(requester);
-			skipFunction = true;
+			clearInterval(intervalId);
 		} else {
 			invoke<BitMultiData>("get_bit_multi")
 				.then((data) => {
@@ -49,8 +59,14 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 		}
 	}
 
+	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(fetchFromBackend, 1000));
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
 	}, []);
 
 	return (
