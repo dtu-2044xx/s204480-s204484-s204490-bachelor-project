@@ -22,9 +22,8 @@ export default function ComputationTSP(): JSX.Element {
 	const [fitnessData, setFitnessData] = useState<data_point[]>([]);
 	/* Genes (e.g. cities) that is specific to the user chosen problem */
 	const [genes, setGenes] = useState<Node[]>([]);
-	/* Timer object for requesting data from the backend every X ms */
-	const [requester, setRequester] = useState<NodeJS.Timer>();
 	/* Indicates if no more requests should be sent to the backend */
+	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
 	/* Data received from backend */
 	const [Statedata, setStateData] = useState<t>({
@@ -36,7 +35,11 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 	let fitnessPlotData: data_point[] = [];
-	const solutionHistory: number[][] = [];
+	const tmpHis: number[][] = [];
+	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
+
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
 
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
@@ -49,15 +52,9 @@ export default function ComputationTSP(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{
-					description: "Best-so-far fitness: ",
-					value: bestFitness
-				},
-				{
-					description: "Current generation: ",
-					value: generation
-				},
-				{description: "Done computing: ", value: Number(Statedata.done)}
+				{description: "Fitness", value: bestFitness},
+				{description: "Generation", value: generation},
+				{description: "CPU-time", value: 0}
 			],
 			loading: !Statedata.done
 		},
@@ -73,7 +70,8 @@ export default function ComputationTSP(): JSX.Element {
 	/** Retrieves data from the backend */
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
-			clearInterval(requester);
+			clearInterval(intervalId);
+			console.log(solutionHistory);
 		} else {
 			if (genes.length === 0) {
 				invoke<Node[]>("get_perm_genes")
@@ -95,7 +93,8 @@ export default function ComputationTSP(): JSX.Element {
 							generations: [...Statedata.generations, state.generation],
 							solution: state.solution
 						});
-						solutionHistory.push(state.solution);
+						tmpHis.push(state.solution);
+						setSolutionHistory(tmpHis);
 						doneRequesting = state.done;
 						setBestFitness(state.fitness);
 						setGeneration(state.generation);
@@ -118,17 +117,30 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(fetchFromBackend, 1000));
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
 	}, []);
+
+	const solution =
+		hisGen < 0 ? solutionHistory[solutionHistory.length - 1] : solutionHistory[hisGen];
 
 	/* The HTML for the page */
 	return (
 		<div className="TSP-container">
 			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph StateData={Statedata} genes={genes} start={startDrawing} />
+				<SolutionGraph
+					StateData={Statedata}
+					genes={genes}
+					start={startDrawing}
+					solutionHis={solution}
+				/>
 			</div>
 			<div className="TSP-split">
-				<FitnessPlot data={fitnessData} />
+				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
 		</div>
 	);

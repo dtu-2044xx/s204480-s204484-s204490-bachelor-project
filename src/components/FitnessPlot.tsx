@@ -4,25 +4,26 @@ import type {data_point} from "../interfaces";
 /* A method for updating the computation statistics is passed as a prop */
 interface props {
 	data: data_point[];
+	setHisGen: React.Dispatch<React.SetStateAction<number>>;
 }
 
-function FitnessPlot({data}: props): JSX.Element {
+function FitnessPlot({data, setHisGen}: props): JSX.Element {
 	/* ReChart component */
 	const renderLineChart = (
 		<ResponsiveContainer width="100%" height={300}>
-			<LineChart data={data}>
+			<LineChart
+				data={data}
+				onMouseMove={(data) => {
+					if (data?.activePayload && data.activePayload.length > 0) {
+						setHisGen(data.activePayload[0].payload.genS - 1);
+					}
+				}}
+				onMouseLeave={() => {
+					setHisGen(-1);
+				}}
+			>
 				{/* <Line dot={false} type="linear" dataKey="fitness" stroke="#8884d8" /> */}
-				<Line
-					dot={false}
-					type="monotone"
-					dataKey="fitness"
-					stroke="#ff7300"
-					activeDot={{
-						onClick: (_event, payload) => {
-							console.log("payload: ", payload);
-						}
-					}}
-				/>
+				<Line dot={false} type="monotone" dataKey="fitness" stroke="#ff7300" />
 				<XAxis dataKey="genS" />
 				<YAxis />
 				<Tooltip />
