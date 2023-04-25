@@ -107,14 +107,18 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<div className="benchmarkContainer">
-			<BenchmarkGraph
-				bitstrSize={bitstrSize}
-				optimalSol={optimalSol}
-				solutions={solutions}
-				done={done}
-			/>
-			<FitnessPlot data={fitnesses} setHisGen={null} />
+		<div className="benchmark-container">
+			<div className="benchmark-top">
+				<BenchmarkGraph
+					bitstrSize={bitstrSize}
+					optimalSol={optimalSol}
+					solutions={solutions}
+					done={done}
+				/>
+			</div>
+			<div className="benchmark-bot">
+				<FitnessPlot data={fitnesses} setHisGen={null} />
+			</div>
 		</div>
 	);
 }

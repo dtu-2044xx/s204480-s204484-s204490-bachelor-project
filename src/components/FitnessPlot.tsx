@@ -10,8 +10,9 @@ interface props {
 function FitnessPlot({data, setHisGen}: props): JSX.Element {
 	/* ReChart component */
 	const renderLineChart = (
-		<ResponsiveContainer width="100%" height={300}>
+		<ResponsiveContainer width="100%" height="95%">
 			<LineChart
+
 				data={data}
 				onMouseMove={(data) => {
 					if (data?.activePayload && data.activePayload.length > 0) {
