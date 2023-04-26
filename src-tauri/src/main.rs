@@ -239,6 +239,7 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
                 setup.beta,
                 setup.file_path,
                 end_conditions,
+                true,
             );
             aco.run(&gen_data, &genes_data, &next, &stop);
         });

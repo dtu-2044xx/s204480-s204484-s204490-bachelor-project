@@ -25,6 +25,7 @@ pub struct ComputationACOPerm {
     alpha: Arc<f64>,
     beta: Arc<f64>,
     end_conditions: EndConditions,
+    minimize: Arc<bool>,
 }
 
 impl ComputationACOPerm {
@@ -36,6 +37,7 @@ impl ComputationACOPerm {
         beta: f64,
         path: String,
         end_conditions: EndConditions,
+        minimize: bool,
     ) -> Self {
         let mmas_type: MMASTypes;
         match mmas_type_str.as_str() {
@@ -75,6 +77,7 @@ impl ComputationACOPerm {
             alpha: Arc::new(alpha),
             beta: Arc::new(beta),
             end_conditions,
+            minimize: Arc::new(minimize),
         }
     }
 }
@@ -154,6 +157,7 @@ impl PermComputation for ComputationACOPerm {
                 let fitnesses = Arc::clone(&fitnesses);
                 let current_generation = Arc::clone(&self.current_generation);
                 let sol_inserted = Arc::clone(&sol_inserted);
+                let minimize = Arc::clone(&self.minimize);
 
                 let handle = std::thread::spawn(move || {
                     loop {
@@ -174,13 +178,27 @@ impl PermComputation for ComputationACOPerm {
                             let mut new_sol_chosen = false;
                             match *mmas_type {
                                 MMASTypes::NonStar => {
-                                    if new_sol.get_fitness() <= solution_lock.get_fitness() {
+                                    if new_sol.get_fitness() <= solution_lock.get_fitness()
+                                        && *minimize
+                                    {
+                                        *solution_lock = new_sol;
+                                        new_sol_chosen = true;
+                                    } else if new_sol.get_fitness() >= solution_lock.get_fitness()
+                                        && !*minimize
+                                    {
                                         *solution_lock = new_sol;
                                         new_sol_chosen = true;
                                     }
                                 }
                                 MMASTypes::Star => {
-                                    if new_sol.get_fitness() < solution_lock.get_fitness() {
+                                    if new_sol.get_fitness() < solution_lock.get_fitness()
+                                        && *minimize
+                                    {
+                                        *solution_lock = new_sol;
+                                        new_sol_chosen = true;
+                                    } else if new_sol.get_fitness() > solution_lock.get_fitness()
+                                        && !*minimize
+                                    {
                                         *solution_lock = new_sol;
                                         new_sol_chosen = true;
                                     }
