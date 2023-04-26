@@ -1,12 +1,14 @@
 use regex::Regex;
-use std::fs::File;
-use std::io::{self, BufRead};
-use std::path::Path;
+use std::{
+    fs::File,
+    io::{self, BufRead},
+    path::Path,
+};
 use ts_rs::TS;
 
-use crate::enumerators::MutateFunction;
-use crate::problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm;
-use crate::traits::TSPSolution;
+use crate::{enumerators::MutateFunction, problems::TSPSolution};
+
+use super::perm::tsp_solution_perm::TSPSolutionPerm;
 
 #[derive(Clone, Debug, serde::Serialize, Copy, TS)]
 #[serde(rename_all = "camelCase")]
@@ -158,7 +160,7 @@ where
 #[cfg(test)]
 mod tests {
 
-    use crate::tsp_parser::tsp_parser;
+    use super::*;
 
     #[test]
     fn test_tsp_parser_initializes_tspinstance_correct() {

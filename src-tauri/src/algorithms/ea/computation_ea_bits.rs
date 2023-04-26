@@ -2,13 +2,16 @@ use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
 
-use crate::enumerators::{EATypes, FitnessFunction, MutateFunction};
-use crate::frontend_data::{BitGenData, BitMultiData};
-use crate::helper_functions::HelperFunctions;
-use crate::problems::tsp::bitstring::population_tsp_bits::PopulationTSPBits;
-use crate::problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits;
-use crate::traits::GenComputation;
-use crate::traits::{Population, TSPSolution};
+use crate::{
+    computations::BitComputation,
+    enumerators::{EATypes, FitnessFunction, MutateFunction},
+    frontend_data::{BitGenData, BitMultiData},
+    helper_functions::HelperFunctions,
+    problems::{
+        tsp::bits::{population_tsp_bits::PopulationTSPBits, tsp_solution_bits::TSPSolutionBits},
+        Population, TSPSolution,
+    },
+};
 
 /// Represents an object that computes EA with bitstrings
 #[derive(Debug, PartialEq, Clone)]
@@ -27,7 +30,7 @@ pub struct ComputationEABits {
 }
 
 /// ComputationEABits derives from the Computation interface
-impl GenComputation for ComputationEABits {
+impl BitComputation for ComputationEABits {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<Vec<BitGenData>>>,

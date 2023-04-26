@@ -1,14 +1,16 @@
-use bit_vec::BitVec;
-use rand::Rng;
 use std::sync::{Arc, Mutex};
 
-use crate::frontend_data::{BitGenData, BitMultiData};
-use crate::traits::{GenComputation, TSPSolution};
+use bit_vec::BitVec;
+use rand::Rng;
+
 use crate::{
+    computations::BitComputation,
     enumerators::{FitnessFunction, MutateFunction},
+    frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
+    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
 };
+
 #[derive(Debug, PartialEq, Clone)]
 pub enum CoolingSchedule {
     Linear,
@@ -28,7 +30,7 @@ pub struct ComputationSABits {
     index: usize,
 }
 
-impl GenComputation for ComputationSABits {
+impl BitComputation for ComputationSABits {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<Vec<BitGenData>>>,

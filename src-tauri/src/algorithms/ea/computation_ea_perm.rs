@@ -1,16 +1,21 @@
-use std::collections::VecDeque;
-use std::sync::{mpsc, Arc, Mutex};
+use std::{
+    collections::VecDeque,
+    sync::{mpsc, Arc, Mutex},
+};
 
-use super::end_conditions_ea::EndConditions;
-use crate::frontend_data::PermGenData;
-use crate::traits::{PermComputation, Population, TSPSolution};
 use crate::{
+    algorithms::end_conditions::EndConditions,
+    computations::PermComputation,
     enumerators::{CrossOverFunction, MutateFunction},
+    frontend_data::PermGenData,
     helper_functions::HelperFunctions,
-    problems::tsp::permutation::{
-        population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm,
+    problems::{
+        tsp::{
+            perm::{population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm},
+            tsp_instance::Node,
+        },
+        Population, TSPSolution,
     },
-    tsp_parser::Node,
 };
 
 pub struct ComputationEAPerm {

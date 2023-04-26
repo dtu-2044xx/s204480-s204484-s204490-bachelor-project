@@ -3,14 +3,14 @@ use std::sync::{Arc, Mutex};
 use bit_vec::BitVec;
 
 use crate::{
+    computations::BitComputation,
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
-    traits::{GenComputation, TSPSolution},
+    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
 };
 
-use super::pheromones::Pheromones;
+use super::pheromones_bits::Pheromones;
 
 /// Represents an object that computes ACO with bitstrings
 #[derive(Debug, PartialEq, Clone)]
@@ -87,7 +87,7 @@ impl ComputationACOBits {
     }
 }
 
-impl GenComputation for ComputationACOBits {
+impl BitComputation for ComputationACOBits {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<Vec<BitGenData>>>,

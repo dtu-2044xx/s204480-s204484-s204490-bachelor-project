@@ -1,15 +1,22 @@
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
+
 use rand::Rng;
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+
+use crate::{
+    computations::PermComputation,
+    enumerators::MutateFunction,
+    frontend_data::PermGenData,
+    helper_functions::HelperFunctions,
+    problems::{
+        tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::Node},
+        TSPSolution,
+    },
+};
 
 use super::computation_sa_bits::CoolingSchedule;
-use crate::frontend_data::PermGenData;
-use crate::traits::{PermComputation, TSPSolution};
-use crate::tsp_parser::Node;
-use crate::{
-    enumerators::MutateFunction, helper_functions::HelperFunctions,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-};
 
 pub struct ComputationSAPerm {
     start_temperature: usize,

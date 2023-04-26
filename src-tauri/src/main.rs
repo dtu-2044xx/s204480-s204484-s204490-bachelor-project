@@ -3,32 +3,27 @@
     windows_subsystem = "windows"
 )]
 
-pub mod aco;
-pub mod ea;
-pub mod enumerators;
-pub mod frontend_data;
-pub mod helper_functions;
-pub mod problems;
-pub mod sa;
-pub mod traits;
-pub mod tsp_parser;
-
-use aco::{computation_aco_bits::ComputationACOBits, computation_aco_perm::ComputationACOPerm};
-use bit_vec::BitVec;
-use ea::{computation_ea_bits::ComputationEABits, computation_ea_perm, end_conditions_ea};
-use frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState};
-use sa::{
-    computation_sa_bits::ComputationSABits,
-    computation_sa_perm::{self, ComputationSAPerm},
-};
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
 };
+
+use bit_vec::BitVec;
 use tauri::State;
-use traits::*;
 use ts_rs::TS;
-use tsp_parser::Node;
+use venom::{
+    algorithms::{
+        aco::mmas::{
+            computation_aco_bits::ComputationACOBits, computation_aco_perm::ComputationACOPerm,
+        },
+        ea::{computation_ea_bits::ComputationEABits, computation_ea_perm::ComputationEAPerm},
+        end_conditions::EndConditions,
+        sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
+    },
+    computations::{BitComputation, PermComputation},
+    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState},
+    problems::tsp::tsp_instance::Node,
+};
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -139,7 +134,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
             if setup.change_limit != 0 {
                 bit_vec.set(3, true);
             }
-            let end_conditions = end_conditions_ea::EndConditions::new(
+            let end_conditions = EndConditions::new(
                 bit_vec,
                 setup.gen_count,
                 setup.time_limit,
@@ -147,7 +142,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
                 setup.change_limit,
                 true,
             );
-            let mut ea = computation_ea_perm::ComputationEAPerm::new(
+            let mut ea = ComputationEAPerm::new(
                 setup.mu,
                 setup.lambda,
                 setup.mutate_method,
@@ -180,7 +175,7 @@ fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
         let next: Arc<Mutex<u8>> = arc.2.clone();
         let stop = arc.3.clone();
         std::thread::spawn(move || {
-            let mut sa: ComputationSAPerm = computation_sa_perm::ComputationSAPerm::new(
+            let mut sa: ComputationSAPerm = ComputationSAPerm::new(
                 setup.start_temperature,
                 setup.cooling_schedule,
                 setup.mutation_method,
@@ -223,7 +218,7 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
             if setup.change_limit != 0 {
                 bit_vec.set(3, true);
             }
-            let end_conditions = end_conditions_ea::EndConditions::new(
+            let end_conditions = EndConditions::new(
                 bit_vec,
                 setup.gen_count,
                 setup.time_limit,

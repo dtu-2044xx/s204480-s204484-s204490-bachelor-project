@@ -1,17 +1,21 @@
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
-    vec,
 };
 
 use crate::{
-    ea::end_conditions_ea::EndConditions,
+    algorithms::end_conditions::EndConditions,
+    computations::PermComputation,
     enumerators::MMASTypes,
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-    traits::{PermComputation, TSPSolution},
-    tsp_parser::{tsp_parser, Node, TSPInstance},
+    problems::{
+        tsp::{
+            perm::tsp_solution_perm::TSPSolutionPerm,
+            tsp_instance::{tsp_parser, Node, TSPInstance},
+        },
+        TSPSolution,
+    },
 };
 
 use super::pheromones_perm::Pheromones;
