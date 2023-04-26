@@ -22,6 +22,9 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 	return (
 		<Group className="footer-data-container footer-data-group">
 			{input.footer?.data?.map((content, index) => {
+				if (content.value === -1) {
+					return <></>;
+				}
 				return (
 					<Group key={index} className="footer-data-category footer-data-group">
 						<Text className="footer-data-item footer-data-description">

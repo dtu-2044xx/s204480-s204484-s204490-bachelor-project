@@ -245,7 +245,9 @@ impl TSPSolutionPerm {
     pub fn set_solution_index(&mut self, index: usize, elem: usize) {
         self.solution[index] = elem;
     }
-
+    pub fn get_tsp_instance(&self) -> &TSPInstance {
+        &self.tsp_instance
+    }
     pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         self.tsp_instance.nodes.clone()
     }

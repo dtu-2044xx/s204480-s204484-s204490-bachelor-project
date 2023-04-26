@@ -94,12 +94,18 @@ impl PermComputation for ComputationSAPerm {
             for gene in solution_u8.iter_mut() {
                 *gene += 1
             }
+            let optimal_fitness: usize = solution.get_tsp_instance().get_optimal_fitness();
+            let (absolute_difference, percentage_difference): (usize, f64) =
+                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
                 generation,
                 fitness,
                 solution: solution_u8,
+                optimal_fitness,
+                absolute_difference,
+                percentage_difference,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
