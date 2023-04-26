@@ -5,11 +5,17 @@ import type {ACOBenchSetup} from "../../../RustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBencmarkACO(): JSX.Element {
+	const defaultEvaporation = 0.5;
+	const defaultBitstrSize = 24;
+	const defaultMMASTypeStr = "Star";
+	const defaultFitnessFunc = "OneMax";
+	const defaultAmountOfRuns = 1;
 	const [setupObj, setSetupObj] = useState<ACOBenchSetup>({
 		evaporation: 0.5,
 		bitstrSize: 24,
 		mmasTypeStr: "Star",
-		fitnessFuncStr: "OneMax"
+		fitnessFuncStr: "OneMax",
+		amountOfRuns: 1
 	});
 	appShellPropsSetter({
 		headerText: "ACO Benchmark Setup",
@@ -25,7 +31,14 @@ export default function SetupBencmarkACO(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput: true, link: "/ComputationBenchmark", start: startACO}
+		computation: {
+			validInput: true,
+			start: startACO,
+			link:
+				setupObj.amountOfRuns > 1
+					? "/ComputationBenchmarkMultiple"
+					: "/ComputationBenchmark"
+		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -49,6 +62,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				withAsterisk
 				min={1}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultBitstrSize;
 					setSetupObj({...setupObj, bitstrSize: val});
 				}}
 			/>
@@ -61,6 +75,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				precision={2}
 				step={0.01}
 				onChange={(val: number) => {
+					if (val === undefined) val = defaultEvaporation;
 					setSetupObj({...setupObj, evaporation: val});
 				}}
 			/>
@@ -79,6 +94,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 					}
 				]}
 				onChange={(val: string) => {
+					if (val === undefined) val = defaultFitnessFunc;
 					setSetupObj({...setupObj, fitnessFuncStr: val});
 				}}
 				searchable
@@ -92,7 +108,19 @@ export default function SetupBencmarkACO(): JSX.Element {
 					{label: "MMAS", value: "NonStar"}
 				]}
 				onChange={(val: string) => {
+					if (val === undefined) val = defaultMMASTypeStr;
 					setSetupObj({...setupObj, mmasTypeStr: val});
+				}}
+			/>
+			<NumberInput
+				id="numberOfRuns"
+				hideControls
+				label="Amount of Runs"
+				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
+				min={1}
+				onChange={(val: number) => {
+					if (val === undefined) val = defaultAmountOfRuns;
+					setSetupObj({...setupObj, amountOfRuns: val});
 				}}
 			/>
 		</Stack>

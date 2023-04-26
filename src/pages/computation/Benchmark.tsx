@@ -4,7 +4,7 @@ import BenchmarkGraph from "../../components/BenchmarkGraph";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
-import type {EABitData} from "../../RustTypes";
+import type {BitGenData} from "../../RustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 
 export default function ComputationBenchmark(): JSX.Element {
@@ -12,10 +12,15 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [bitstrSize, setBitstrSize] = useState<number>(0);
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
-	const [requester, setRequester] = useState<NodeJS.Timer>();
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	let doneRequesting = false;
+	let fitnessPlotData: data_point[] = [];
+	const solutionHistory: number[][] = [];
+	let bitSize = 0;
+
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
 
 	appShellPropsSetter({
 		headerText: "Benchmark",
@@ -28,9 +33,8 @@ export default function ComputationBenchmark(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{description: "Bit-string size: ", value: bitstrSize},
-				{description: "Done computing: ", value: Number(done)},
-				{description: "CPU time [ms]: ", value: timeSpent}
+				{description: "Bit-string size", value: bitstrSize},
+				{description: "CPU time [ms]", value: timeSpent}
 			],
 			loading: !done
 		},
@@ -43,48 +47,62 @@ export default function ComputationBenchmark(): JSX.Element {
 			.catch(() => {});
 	}
 
-	function getEA(): void {
+	function fetchFromBackend(): void {
 		if (doneRequesting) {
-			clearInterval(requester);
+			clearInterval(intervalId);
 		} else {
-			invoke<EABitData>("get_bit_ea")
+			if (bitSize === 0) {
+				invoke<number>("get_bitstr_size")
+					.then((size) => {
+						bitSize = size;
+						setBitstrSize(bitSize);
+						const optSol = new Array(size).fill(1);
+						setOptimalSol(optSol);
+					})
+					.catch((err) => {
+						console.log(err);
+					});
+			}
+			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
-					const solutionHelper: number[][] = [];
-					setDone(data.done);
-					setBitstrSize(data.bitstrSize);
-					doneRequesting = data.done;
-					data.solutions.forEach((sol) => {
+					console.log(data);
+					const tmpArr: data_point[] = [];
+					let genCount = fitnessPlotData.length;
+					data.forEach((gen) => {
+						tmpArr.push({
+							genS: genCount.toString(),
+							fitness: gen.fitness
+						});
+						genCount += 1;
+						setDone(gen.done);
+						doneRequesting = gen.done;
+
 						let b: string = "";
-						sol.forEach((byte) => {
+						gen.solution.forEach((byte) => {
 							b = b.concat((byte >>> 0).toString(2));
 						});
-						const str = strToBits(b, data.bitstrSize);
-						solutionHelper.push(str);
+						const str = strToBits(b, bitSize);
+						solutionHistory.push(str);
+						setTimeSpent(gen.timeSpent);
 					});
-					setSolutions(solutionHelper);
-					let b: string = "";
-					data.optimalSol.forEach((byte) => {
-						b = b.concat((byte >>> 0).toString(2));
-					});
-					setOptimalSol(strToBits(b, data.bitstrSize));
-					const fitnessHelper: data_point[] = [];
-					data.fitnesses.forEach((fit) => {
-						fitnessHelper.push({
-							genS: fitnessHelper.length.toString(),
-							fitness: fit
-						});
-					});
-					setFitnesses(fitnessHelper);
-					setTimeSpent(data.timeSpent);
+					fitnessPlotData = fitnessPlotData.concat(tmpArr);
+					setFitnesses(fitnessPlotData);
+					setSolutions(solutionHistory);
 				})
 				.catch(() => {
-					console.log("Failed to send EA request to backend.");
+					console.log("Failed to send request to backend.");
 				});
 		}
 	}
 
+	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		setRequester(setInterval(getEA, 1000));
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
 	}, []);
 
 	/* The HTML for the page */
@@ -96,7 +114,7 @@ export default function ComputationBenchmark(): JSX.Element {
 				solutions={solutions}
 				done={done}
 			/>
-			<FitnessPlot data={fitnesses} />
+			<FitnessPlot data={fitnesses} setHisGen={null} />
 		</div>
 	);
 }

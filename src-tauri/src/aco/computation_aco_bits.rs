@@ -3,11 +3,11 @@ use std::sync::{Arc, Mutex};
 use bit_vec::BitVec;
 
 use crate::{
-    ea::computation_ea_bits::EABitData,
     enumerators::{FitnessFunction, MMASTypes},
+    frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
     problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
-    traits::{Computation, TSPSolution},
+    traits::{GenComputation, TSPSolution},
 };
 
 use super::pheromones::Pheromones;
@@ -23,6 +23,7 @@ pub struct ComputationACOBits {
     solution: TSPSolutionBits,
     fitness_func: FitnessFunction,
     bitstr_size: usize,
+    index: usize,
 }
 
 impl ComputationACOBits {
@@ -78,17 +79,32 @@ impl ComputationACOBits {
             solution,
             fitness_func,
             bitstr_size,
+            index: 0,
         }
+    }
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }
 
-impl Computation<EABitData> for ComputationACOBits {
-    fn run(&mut self, data: &Arc<Mutex<EABitData>>, next: &Arc<Mutex<u8>>) {
+impl GenComputation for ComputationACOBits {
+    fn run(
+        &mut self,
+        gen_data: &Arc<Mutex<Vec<BitGenData>>>,
+        bitstr_size_front: &Arc<Mutex<usize>>,
+        next: &Arc<Mutex<u8>>,
+        stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<BitMultiData>>,
+    ) {
         let start_time = std::time::Instant::now();
+        let mut sent_bitstr_size = false;
         let mut best_fitness: usize = self.solution.get_fitness();
-        let mut stop = false;
         while best_fitness != self.optimal_fitness {
-            if stop {
+            // Check if the current run needs to be terminated now
+            let stop_lock = stop.lock().unwrap();
+            let stop_value = *stop_lock;
+            drop(stop_lock);
+            if stop_value {
                 break;
             }
             // Construct new solution
@@ -119,33 +135,61 @@ impl Computation<EABitData> for ComputationACOBits {
                     }
                 }
             }
+            self.current_generation += 1;
             best_fitness = self.solution.get_fitness();
 
             // Update pheromones w.r.t. best solution
             self.pheromones.update(self.solution.get_solution().clone());
 
             // Write data
-            let next_lock = next.lock().unwrap();
-            let mut data_lock = data.lock().unwrap();
-            drop(next_lock);
-            data_lock.bitstr_size = self.optimal_solution.len();
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             if best_fitness != self.optimal_fitness {
-                data_lock.done = false;
+                done = false
             } else {
-                data_lock.done = true;
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
-            data_lock.optimal_fit = self.optimal_fitness;
-            let index: usize = data_lock.solutions.len();
-            data_lock
-                .solutions
-                .insert(index, self.solution.get_solution().to_bytes());
-            data_lock
-                .fitnesses
-                .insert(index, self.solution.get_fitness());
-            data_lock.optimal_sol = self.optimal_solution.to_bytes();
-            data_lock.time_spent = start_time.elapsed().as_millis() as usize;
-            stop = data_lock.stop;
-            drop(data_lock);
+
+            multi_lock.generations[self.index] = self.current_generation;
+            multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            drop(multi_lock);
+
+            let fitness = self.solution.get_fitness();
+            let solution = self.solution.get_solution().to_bytes();
+
+            let data: BitGenData = BitGenData {
+                solution,
+                fitness,
+                done,
+                time_spent: start_time.elapsed().as_millis() as usize,
+            };
+
+            let next_lock = next.lock().unwrap();
+            let mut gen_data_lock = gen_data.lock().unwrap();
+
+            if !sent_bitstr_size {
+                let mut bitstr_size_front_lock = bitstr_size_front.lock().unwrap();
+                *bitstr_size_front_lock = self.solution.get_solution().len();
+                drop(bitstr_size_front_lock);
+                sent_bitstr_size = true;
+            }
+
+            drop(next_lock);
+
+            gen_data_lock.push(data);
+
+            drop(gen_data_lock);
         }
     }
 }

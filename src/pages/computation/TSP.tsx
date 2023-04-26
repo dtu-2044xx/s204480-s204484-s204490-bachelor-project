@@ -2,9 +2,16 @@ import {useEffect, useState} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import SolutionGraph from "../../components/SolutionGraph";
 import type {data_point} from "../../interfaces";
-import type {Node, EAPermData} from "../../RustTypes";
+import type {Node, PermGenData} from "../../RustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
+
+export interface t {
+	done: boolean;
+	fitnesses: number[];
+	generations: number[];
+	solution: number[];
+}
 
 export default function ComputationTSP(): JSX.Element {
 	/* The best-so-far fitness value */
@@ -13,33 +20,29 @@ export default function ComputationTSP(): JSX.Element {
 	const [generation, setGeneration] = useState<number>(1);
 	/* A list of all (x,y) points in the plot */
 	const [fitnessData, setFitnessData] = useState<data_point[]>([]);
-	/* The currently best solution */
-	const [, setSolution] = useState<number[]>([]);
-	/* Indicates whether the backend is done computing */
-	const [done, setDone] = useState<boolean>(false);
 	/* Genes (e.g. cities) that is specific to the user chosen problem */
-	const [, setGenes] = useState<Node[]>([]);
-	/* Timer object for requesting data from the backend every X ms */
-	const [requester, setRequester] = useState<NodeJS.Timer>();
+	const [genes, setGenes] = useState<Node[]>([]);
 	/* Indicates if no more requests should be sent to the backend */
+	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
 	/* Amount of CPU time spent in milliseconds */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Data received from backend */
-	const [data, setData] = useState<EAPermData>({
-		stop: false,
+	const [Statedata, setStateData] = useState<t>({
+		done: false,
 		fitnesses: [],
 		generations: [],
-		done: false,
-		genes: [],
-		solution: [],
-		timeSpent: 0
+		solution: []
 	});
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
+	let fitnessPlotData: data_point[] = [];
+	const tmpHis: number[][] = [];
+	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
 
-	// delete this console.log
-	// console.log(solution, done, genes, setRequester);
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
+
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {
@@ -51,12 +54,11 @@ export default function ComputationTSP(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{description: "Best-so-far fitness: ", value: bestFitness},
-				{description: "Current generation: ", value: generation},
-				{description: "Done computing: ", value: Number(done)},
-				{description: "CPU time [ms]: ", value: timeSpent}
+				{description: "Best-so-far fitness", value: bestFitness},
+				{description: "Current generation", value: generation},
+				{description: "CPU time [ms]", value: timeSpent}
 			],
-			loading: !done
+			loading: !Statedata.done
 		},
 		stopBackendFunc: stopPerm
 	});
@@ -68,52 +70,80 @@ export default function ComputationTSP(): JSX.Element {
 	}
 
 	/** Retrieves data from the backend */
-	function getEAPerm(): void {
+	function fetchFromBackend(): void {
 		if (doneRequesting) {
-			clearInterval(requester);
+			clearInterval(intervalId);
+			console.log(solutionHistory);
 		} else {
-			invoke<EAPermData>("get_perm_ea")
+			if (genes.length === 0) {
+				invoke<Node[]>("get_perm_genes")
+					.then((data) => {
+						setGenes(data);
+					})
+					.catch((err) => {
+						console.log("Failed to send request to backend: ", err);
+					});
+			}
+			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
-					console.log("data is: ", data);
-					setData(data);
-					setStartDrawing(true);
-					setDone(data.done);
-					doneRequesting = data.done;
-					setSolution(data.solution);
-					const tmpArr = [];
-					for (let i = 0; i < data.generations.length; i++) {
-						tmpArr.push({
-							genS: data.generations[i]?.toString() ?? "0",
-							fitness: data.fitnesses[i] ?? 0
+					const tmpArr: data_point[] = [];
+					data.forEach((state) => {
+						setStateData({
+							...Statedata,
+							done: state.done,
+							fitnesses: [...Statedata.fitnesses, state.fitness],
+							generations: [...Statedata.generations, state.generation],
+							solution: state.solution
 						});
-					}
-					setFitnessData(tmpArr);
-					setGeneration(data.generations[data.generations.length - 1]);
-					setBestFitness(data.fitnesses[data.fitnesses.length - 1]);
-					setGenes(data.genes);
-					setTimeSpent(data.timeSpent);
+						tmpHis.push(state.solution);
+						setSolutionHistory(tmpHis);
+						doneRequesting = state.done;
+						setBestFitness(state.fitness);
+						setGeneration(state.generation);
+						tmpArr.push({
+							genS: state.generation.toString(),
+							fitness: state.fitness
+						});
+						setTimeSpent(state.timeSpent);
+					});
+
+					fitnessPlotData = fitnessPlotData.concat(tmpArr);
+					setFitnessData(fitnessPlotData);
+
+					setStartDrawing(true);
 				})
 				.catch((err) => {
-					console.log("Failed to send EA request to backend: ", err);
+					console.log("Failed to send permutation data request to backend: ", err);
 				});
 		}
 	}
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		// getEAPerm();
-		setRequester(setInterval(getEAPerm, 500));
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
 	}, []);
 
-	// console.log("in TSP page");
+	const solution =
+		hisGen < 0 ? solutionHistory[solutionHistory.length - 1] : solutionHistory[hisGen];
+
 	/* The HTML for the page */
 	return (
 		<div className="TSP-container">
 			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph data={data} start={startDrawing} />
+				<SolutionGraph
+					StateData={Statedata}
+					genes={genes}
+					start={startDrawing}
+					solutionHis={solution}
+				/>
 			</div>
 			<div className="TSP-split">
-				<FitnessPlot data={fitnessData} />
+				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
 		</div>
 	);

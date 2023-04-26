@@ -10,6 +10,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunction = "OneMax";
 	const defaultMutationFunction = "EqualDistFlip";
+	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
 	const [setupObj, setSetupObj] = useState<SABenchSetup>({
 		startTemperature: defaultStartTemperature,
@@ -17,7 +18,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		bitstrSize: defaultBitstrSize,
 		fitnessFunc: defaultFitnessFunction,
 		mutationFunc: defaultMutationFunction,
-		mutationProbability: defaultMutationProbability
+		mutationProbability: defaultMutationProbability,
+		amountOfRuns: 1
 	});
 
 	appShellPropsSetter({
@@ -34,17 +36,24 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput: true, start: startSA, link: "/ComputationBenchmark"}
+		computation: {
+			validInput: true,
+			start: startSA,
+			link:
+				setupObj.amountOfRuns > 1
+					? "/ComputationBenchmarkMultiple"
+					: "/ComputationBenchmark"
+		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startSA(): void {
 		invoke("setup_bit_sa", {setup: setupObj})
 			.then(() => {
-				console.log("Successfully sent EA benchmark request to backend.");
+				console.log("Successfully sent SA benchmark request to backend.");
 			})
 			.catch(() => {
-				console.log("Failed to send EA benchmark request to backend.");
+				console.log("Failed to send SA benchmark request to backend.");
 			});
 	}
 
@@ -123,6 +132,17 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				onChange={(val: number) => {
 					if (val === undefined) val = 0;
 					setSetupObj({...setupObj, mutationProbability: val});
+				}}
+			/>
+			<NumberInput
+				id="numberOfRuns"
+				hideControls
+				label="Amount of Runs"
+				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
+				min={1}
+				onChange={(val: number) => {
+					if (val === undefined) val = defaultAmountOfRuns;
+					setSetupObj({...setupObj, amountOfRuns: val});
 				}}
 			/>
 		</Stack>

@@ -16,6 +16,7 @@ import {appShellPropsGetter} from "./AppShellProps";
 import FootBuilder from "./FootBuilder";
 import {type INavbar, NavLinkBuilder} from "./NavLinkBuilder";
 import {useHotkeys, useViewportSize} from "@mantine/hooks";
+import {IconCheck} from "@tabler/icons-react";
 
 const navbarData: INavbar = {
 	navSections: [
@@ -110,11 +111,12 @@ export default function AppShellMain(): JSX.Element {
 				</Aside>
 			}
 			header={
-				<Header className="main-header" height={40} px={0}>
+				<Header className="main-header" height={30} px={0}>
 					{/* Header content */}
 					<Group className="header-group header-left">
 						<Burger
 							pl="md"
+							py={0}
 							hidden={appShellProps.hide?.burger ?? false}
 							opened={navOpened}
 							onClick={() => {
@@ -124,6 +126,8 @@ export default function AppShellMain(): JSX.Element {
 						/>
 						<Button<typeof Link>
 							variant="subtle"
+							px="md"
+							compact
 							id="backBtn"
 							style={{backgroundColor: "transparent"}}
 							hidden={appShellProps.hide?.BackToSetup ?? true}
@@ -142,6 +146,8 @@ export default function AppShellMain(): JSX.Element {
 					<Group className="header-group header-right">
 						<Button
 							variant="subtle"
+							px="md"
+							compact
 							id="infoBtn"
 							style={{
 								backgroundColor: "transparent"
@@ -157,29 +163,45 @@ export default function AppShellMain(): JSX.Element {
 				</Header>
 			}
 			footer={
-				<Footer height={40}>
-					<FootBuilder footer={appShellProps.footer} />
-					<Button<typeof Link>
-						style={{backgroundColor: "transparent"}}
-						id="startBtn"
-						variant="subtle"
-						color="green"
-						fw="bold"
-						disabled={!(appShellProps.computation?.validInput ?? false)}
-						hidden={appShellProps.hide?.startComputation}
-						onClick={() => {
-							appShellProps.computation?.start();
-						}}
-						component={Link}
-						to={appShellProps.computation?.link ?? "/"}
-					>
-						Start Computation
-					</Button>
-					<Loader
-						size="sm"
-						mr="md"
-						display={appShellProps.footer?.loading ?? false ? "block" : "none"}
-					/>
+				<Footer className="main-footer" height={30} px={0}>
+					<Group className="footer-left">
+						<FootBuilder footer={appShellProps.footer} />
+					</Group>
+					<Group className="footer-right">
+						<Button<typeof Link>
+							style={{backgroundColor: "transparent"}}
+							size="md"
+							compact
+							px={0}
+							id="startBtn"
+							variant="subtle"
+							color="green"
+							fw="bold"
+							disabled={!(appShellProps.computation?.validInput ?? false)}
+							hidden={appShellProps.hide?.startComputation}
+							onClick={() => {
+								appShellProps.computation?.start();
+							}}
+							component={Link}
+							to={appShellProps.computation?.link ?? "/"}
+						>
+							Start Computation
+						</Button>
+						<Group
+							display={
+								appShellProps.hide?.startComputation ?? false ? "flex" : "none"
+							}
+						>
+							{/* <Text>Computing:</Text> */}
+							<Loader
+								size="sm"
+								display={appShellProps.footer?.loading ?? false ? "block" : "none"}
+							/>
+							<IconCheck
+								display={appShellProps.footer?.loading ?? true ? "none" : "block"}
+							/>
+						</Group>
+					</Group>
 				</Footer>
 			}
 			styles={(theme) => ({
