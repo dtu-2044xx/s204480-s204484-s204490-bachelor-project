@@ -9,7 +9,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
-	const defaultAnts = 1;
+	const defaultAnts = navigator.hardwareConcurrency * 3;
 	const defaultAlpha = 1;
 	const defaultBeta = 1;
 	const defaultTimeLimit = 0;
@@ -180,7 +180,7 @@ export default function SetupPermutationACO(): JSX.Element {
 					<NumberInput
 						id="ants"
 						label="Number of ants"
-						placeholder={`The number of ants that traverse each generation. Default is ${defaultAnts}.`}
+						placeholder={`The number of ants that traverse each generation. Default is ${defaultAnts} (3 * threadcount).`}
 						withAsterisk
 						min={1}
 						step={1}
