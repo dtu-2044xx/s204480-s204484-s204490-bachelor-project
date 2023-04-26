@@ -3,7 +3,18 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {BitMultiData} from "../../RustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
-import {Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip} from "recharts";
+import {
+	Bar,
+	BarChart,
+	ResponsiveContainer,
+	XAxis,
+	YAxis,
+	Tooltip,
+	type TooltipProps
+} from "recharts";
+import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
+
+let average: number;
 
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -18,6 +29,8 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
+
+	average = getAverage(data.generations);
 
 	appShellPropsSetter({
 		headerText: "Multiple Benchmark",
@@ -75,7 +88,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 	}, []);
 
 	return (
-		<div className="benchmarkContainer">
+		<div className="benchmark-multiple-container">
 			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
@@ -89,8 +102,29 @@ function getAverage(generations: number[]): number {
 	return Math.round(sum / generations.length);
 }
 
+const CustomTooltip = ({
+	active,
+	payload,
+	label
+}: TooltipProps<ValueType, NameType>): JSX.Element => {
+	if ((active ?? false) && payload && payload.length) {
+		const gen = payload[0].payload.generation;
+		const genAvg =
+			gen < average ? `${average - gen} under average` : `${gen - average} over average`;
+		return (
+			<div className="custom-tooltip">
+				<p>Run: {label} </p>
+				<p>Generations: {gen}</p>
+				<p>({genAvg})</p>
+			</div>
+		);
+	}
+
+	return <></>;
+};
+
 function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
-	const average = getAverage(props.generations);
+	// const average = getAverage(props.generations);
 
 	const data = props.generations.map((gen, index) => {
 		const ua = gen < average ? gen : average;
@@ -103,10 +137,18 @@ function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
 	return (
 		<ResponsiveContainer width="100%" height="60%">
 			<BarChart data={data}>
-				{/* <Bar dataKey="generation" fill={"#8884d8"} /> */}
 				<Bar dataKey="ua" stackId="a" fill="#82ca9d" />
 				<Bar dataKey="oa" stackId="a" fill="#cc2020" />
-				<Tooltip cursor={false} />
+				<Tooltip
+					cursor={false}
+					content={<CustomTooltip />}
+					wrapperStyle={{
+						backgroundColor: "white",
+						borderStyle: "ridge",
+						paddingLeft: "10px",
+						paddingRight: "10px"
+					}}
+				/>
 				<XAxis dataKey="index" />
 				<YAxis dataKey="generation" />
 			</BarChart>
@@ -140,7 +182,8 @@ function TextAverage(props: {generations: number[]}): JSX.Element {
 	return (
 		<>
 			<br></br>
-			<Text id="averageNum">Average: {getAverage(props.generations)} </Text>
+			{/* <Text id="averageNum">Average: {getAverage(props.generations)} </Text> */}
+			<Text id="averageNum">Average: {average} </Text>
 		</>
 	);
 }
