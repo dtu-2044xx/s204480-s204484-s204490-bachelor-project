@@ -49,10 +49,12 @@
   align-content: center;
 }
 
+/* 
 .footer-data-category {
-  /* border: 2px solid black; */
+  border: 2px solid black;
   
-}
+} 
+*/
 
 .footer-data-group {
   column-gap: 0px;

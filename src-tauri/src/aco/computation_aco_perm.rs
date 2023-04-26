@@ -8,6 +8,7 @@ use crate::{
     ea::end_conditions_ea::EndConditions,
     enumerators::MMASTypes,
     frontend_data::PermGenData,
+    helper_functions::HelperFunctions,
     problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
     traits::{PermComputation, TSPSolution},
     tsp_parser::{tsp_parser, Node, TSPInstance},
@@ -267,12 +268,18 @@ impl PermComputation for ComputationACOPerm {
             for gene in solution.iter_mut() {
                 *gene += 1
             }
+            let optimal_fitness: usize = sol_lock.get_tsp_instance().get_optimal_fitness();
+            let (absolute_difference, percentage_difference): (usize, f64) =
+                HelperFunctions::calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
 
             let data: PermGenData = PermGenData {
                 done,
                 generation,
                 fitness,
                 solution,
+                optimal_fitness,
+                absolute_difference,
+                percentage_difference,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 

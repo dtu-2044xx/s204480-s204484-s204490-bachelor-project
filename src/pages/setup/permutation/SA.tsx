@@ -69,6 +69,7 @@ export default function SetupPermutationSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
+						id="StartTemperature"
 						className="test"
 						label="Start Temperature"
 						placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of cities squared.`}
@@ -81,6 +82,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
+						id="CoolingSchedule"
 						label="Cooling Schedule"
 						placeholder={`Default is ${defaultCoolingSchedule}`}
 						data={[
@@ -97,6 +99,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
+						id="MutationMethod"
 						label="Mutation method"
 						placeholder={`Default is ${defaultMutationMethod}`}
 						data={[
