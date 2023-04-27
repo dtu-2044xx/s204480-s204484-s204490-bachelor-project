@@ -3,6 +3,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use ts_rs::TS;
+
 use crate::{
     algorithms::end_conditions::EndConditions,
     computations::PermComputation,
@@ -20,7 +22,23 @@ use crate::{
 
 use super::pheromones_perm::Pheromones;
 
-pub struct ComputationACOPerm {
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MMASPermSetup {
+    pub change_limit: usize,
+    pub fitness_limit: usize,
+    pub gen_count: usize,
+    pub time_limit: usize,
+    pub file_path: String,
+    pub evaporation: f64,
+    pub mmas_type_str: String,
+    pub ants: usize,
+    pub alpha: f64,
+    pub beta: f64,
+}
+
+pub struct ComputationMMASPerm {
     current_generation: Arc<Mutex<usize>>,
     pheromones: Arc<Mutex<Pheromones>>,
     mmas_type: Arc<MMASTypes>,
@@ -32,7 +50,7 @@ pub struct ComputationACOPerm {
     end_conditions: EndConditions,
 }
 
-impl ComputationACOPerm {
+impl ComputationMMASPerm {
     pub fn new(
         evaporation: f64,
         mmas_type_str: String,
@@ -84,7 +102,7 @@ impl ComputationACOPerm {
     }
 }
 
-impl PermComputation for ComputationACOPerm {
+impl PermComputation for ComputationMMASPerm {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,

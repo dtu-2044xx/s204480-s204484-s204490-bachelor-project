@@ -3,6 +3,8 @@ use std::{
     sync::{mpsc, Arc, Mutex},
 };
 
+use ts_rs::TS;
+
 use crate::{
     algorithms::end_conditions::EndConditions,
     computations::PermComputation,
@@ -17,6 +19,22 @@ use crate::{
         Population, TSPSolution,
     },
 };
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct EAPermSetup {
+    pub change_limit: usize,
+    pub cross_method: String,
+    pub ea_type: String,
+    pub fitness_limit: usize,
+    pub gen_count: usize,
+    pub lambda: usize,
+    pub mu: usize,
+    pub mutate_method: String,
+    pub time_limit: usize,
+    pub file_path: String,
+}
 
 pub struct ComputationEAPerm {
     generation_count: usize,

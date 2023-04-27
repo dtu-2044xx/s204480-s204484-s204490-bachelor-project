@@ -4,6 +4,7 @@ use std::{
 };
 
 use rand::Rng;
+use ts_rs::TS;
 
 use crate::{
     computations::PermComputation,
@@ -17,6 +18,16 @@ use crate::{
 };
 
 use super::computation_sa_bits::CoolingSchedule;
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SAPermSetup {
+    pub start_temperature: usize,
+    pub cooling_schedule: String,
+    pub mutation_method: String,
+    pub file_path: String,
+}
 
 pub struct ComputationSAPerm {
     start_temperature: usize,

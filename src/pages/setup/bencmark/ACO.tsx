@@ -1,8 +1,8 @@
 import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import type {ACOBenchSetup} from "../../../RustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {type MMASBitsSetup} from "../../../RustTypes";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
@@ -10,7 +10,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 	const defaultMMASTypeStr = "Star";
 	const defaultFitnessFunc = "OneMax";
 	const defaultAmountOfRuns = 1;
-	const [setupObj, setSetupObj] = useState<ACOBenchSetup>({
+	const [setupObj, setSetupObj] = useState<MMASBitsSetup>({
 		evaporation: 0.5,
 		bitstrSize: 24,
 		mmasTypeStr: "Star",

@@ -2,6 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
 use rand::Rng;
+use ts_rs::TS;
 
 use crate::{
     computations::BitComputation,
@@ -15,6 +16,19 @@ use crate::{
 pub enum CoolingSchedule {
     Linear,
     Exponential,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SABitsSetup {
+    pub start_temperature: usize,
+    pub cooling_schedule: String,
+    pub bitstr_size: usize,
+    pub fitness_func: String,
+    pub mutation_func: String,
+    pub mutation_probability: f64,
+    pub amount_of_runs: usize,
 }
 
 #[derive(Debug, PartialEq, Clone)]

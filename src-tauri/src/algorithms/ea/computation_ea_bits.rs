@@ -1,6 +1,7 @@
 use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
+use ts_rs::TS;
 
 use crate::{
     computations::BitComputation,
@@ -12,6 +13,18 @@ use crate::{
         Population, TSPSolution,
     },
 };
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct EABitsSetup {
+    pub mu: usize,
+    pub lambda: usize,
+    pub bitstr_size: usize,
+    pub fitness_func: String,
+    pub mutation_func: String,
+    pub amount_of_runs: usize,
+}
 
 /// Represents an object that computes EA with bitstrings
 #[derive(Debug, PartialEq, Clone)]
