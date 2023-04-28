@@ -1,7 +1,7 @@
 use crate::{
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
-    traits::{Population, TSPSolution},
+    problems::{Population, TSPSolution},
 };
 
 use super::tsp_solution_perm::TSPSolutionPerm;
@@ -103,8 +103,9 @@ impl PopulationTSPPerm {
 
 #[cfg(test)]
 mod tests {
+    use crate::problems::tsp::tsp_instance::{tsp_parser, TSPInstance};
+
     use super::*;
-    use crate::tsp_parser::{tsp_parser, TSPInstance};
 
     #[test]
     fn test_create_population() {

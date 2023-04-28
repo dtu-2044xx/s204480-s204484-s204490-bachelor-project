@@ -1,17 +1,40 @@
-use std::collections::VecDeque;
-use std::sync::{mpsc, Arc, Mutex};
-
-use super::end_conditions_ea::EndConditions;
-use crate::frontend_data::PermGenData;
-use crate::traits::{PermComputation, Population, TSPSolution};
-use crate::{
-    enumerators::{CrossOverFunction, MutateFunction},
-    helper_functions::HelperFunctions,
-    problems::tsp::permutation::{
-        population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm,
-    },
-    tsp_parser::Node,
+use std::{
+    collections::VecDeque,
+    sync::{mpsc, Arc, Mutex},
 };
+
+use ts_rs::TS;
+
+use crate::{
+    algorithms::end_conditions::EndConditions,
+    computations::PermComputation,
+    enumerators::{CrossOverFunction, MutateFunction},
+    frontend_data::PermGenData,
+    helper_functions::HelperFunctions,
+    problems::{
+        tsp::{
+            perm::{population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm},
+            tsp_instance::Node,
+        },
+        Population, TSPSolution,
+    },
+};
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct EAPermSetup {
+    pub change_limit: usize,
+    pub cross_method: String,
+    pub ea_type: String,
+    pub fitness_limit: usize,
+    pub gen_count: usize,
+    pub lambda: usize,
+    pub mu: usize,
+    pub mutate_method: String,
+    pub time_limit: usize,
+    pub file_path: String,
+}
 
 pub struct ComputationEAPerm {
     generation_count: usize,

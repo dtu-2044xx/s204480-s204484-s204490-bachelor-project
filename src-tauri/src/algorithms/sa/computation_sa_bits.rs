@@ -1,18 +1,34 @@
-use bit_vec::BitVec;
-use rand::Rng;
 use std::sync::{Arc, Mutex};
 
-use crate::frontend_data::{BitGenData, BitMultiData};
-use crate::traits::{GenComputation, TSPSolution};
+use bit_vec::BitVec;
+use rand::Rng;
+use ts_rs::TS;
+
 use crate::{
+    computations::BitComputation,
     enumerators::{FitnessFunction, MutateFunction},
+    frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
+    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
 };
+
 #[derive(Debug, PartialEq, Clone)]
 pub enum CoolingSchedule {
     Linear,
     Exponential,
+}
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SABitsSetup {
+    pub start_temperature: usize,
+    pub cooling_schedule: String,
+    pub bitstr_size: usize,
+    pub fitness_func: String,
+    pub mutation_func: String,
+    pub mutation_probability: f64,
+    pub amount_of_runs: usize,
 }
 
 #[derive(Debug, PartialEq, Clone)]
@@ -28,7 +44,7 @@ pub struct ComputationSABits {
     index: usize,
 }
 
-impl GenComputation for ComputationSABits {
+impl BitComputation for ComputationSABits {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<Vec<BitGenData>>>,
