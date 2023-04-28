@@ -43,7 +43,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startACO(): void {
-		invoke("setup_bit_aco", {setup: setupObj})
+		invoke("setup_bit_mmas", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully sent ACO benchmark request to backend.");
 			})
