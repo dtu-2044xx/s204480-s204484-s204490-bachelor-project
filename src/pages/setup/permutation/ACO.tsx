@@ -9,7 +9,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
-	const defaultAnts = 1;
+	const defaultAnts = navigator.hardwareConcurrency;
 	const defaultAlpha = 1;
 	const defaultBeta = 1;
 	const defaultTimeLimit = 0;
@@ -66,7 +66,7 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* When called it starts the ACO computation with the user's parameters. */
 	function startPermACO(): void {
-		invoke("setup_perm_aco", {setup: setupObj})
+		invoke("setup_perm_mmas", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully started perm ACO");
 			})
@@ -180,7 +180,7 @@ export default function SetupPermutationACO(): JSX.Element {
 					<NumberInput
 						id="ants"
 						label="Number of ants"
-						placeholder={`The number of ants that traverse each generation. Default is ${defaultAnts}.`}
+						placeholder={`The number of ants that traverse each generation. Default is ${defaultAnts}, one for every logical CPU.`}
 						withAsterisk
 						min={1}
 						step={1}

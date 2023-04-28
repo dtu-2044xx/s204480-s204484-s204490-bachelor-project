@@ -162,6 +162,7 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
                 setup.beta,
                 setup.file_path,
                 end_conditions,
+                true,
             );
             mmas.run(&gen_data, &genes_data, &next, &stop);
         });
