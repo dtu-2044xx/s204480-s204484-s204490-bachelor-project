@@ -1,20 +1,32 @@
 use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
+use ts_rs::TS;
 
 use crate::{
+    computations::BitComputation,
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
-    traits::{GenComputation, TSPSolution},
+    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
 };
 
-use super::pheromones::Pheromones;
+use super::pheromones_bits::Pheromones;
 
-/// Represents an object that computes ACO with bitstrings
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MMASBitsSetup {
+    pub evaporation: f64,
+    pub bitstr_size: usize,
+    pub mmas_type_str: String,
+    pub fitness_func_str: String,
+    pub amount_of_runs: usize,
+}
+
+/// Represents an object that computes MMAS with bitstrings
 #[derive(Debug, PartialEq, Clone)]
-pub struct ComputationACOBits {
+pub struct ComputationMMASBits {
     current_generation: usize,
     optimal_fitness: usize,
     optimal_solution: BitVec,
@@ -26,7 +38,7 @@ pub struct ComputationACOBits {
     index: usize,
 }
 
-impl ComputationACOBits {
+impl ComputationMMASBits {
     pub fn new(
         evaporation: f64,
         bitstr_size: usize,
@@ -87,7 +99,7 @@ impl ComputationACOBits {
     }
 }
 
-impl GenComputation for ComputationACOBits {
+impl BitComputation for ComputationMMASBits {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<Vec<BitGenData>>>,
@@ -200,8 +212,8 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let aco: ComputationACOBits =
-            ComputationACOBits::new(0.5, 4, "Star".to_string(), "OneMax".to_string());
+        let aco: ComputationMMASBits =
+            ComputationMMASBits::new(0.5, 4, "Star".to_string(), "OneMax".to_string());
         assert_eq!(aco.current_generation, 0);
         assert_eq!(aco.optimal_fitness, 4);
         assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));

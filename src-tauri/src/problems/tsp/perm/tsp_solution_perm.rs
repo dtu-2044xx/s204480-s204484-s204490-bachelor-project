@@ -1,11 +1,14 @@
+use rand::Rng;
+
 use crate::{
-    aco::pheromones_perm::Pheromones,
+    algorithms::aco::mmas::pheromones_perm::Pheromones,
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
-    traits::TSPSolution,
-    tsp_parser::{tsp_parser, Node, TSPInstance},
+    problems::{
+        tsp::tsp_instance::{tsp_parser, Node, TSPInstance},
+        TSPSolution,
+    },
 };
-use rand::Rng;
 
 #[derive(Clone, Debug)]
 pub struct TSPSolutionPerm {
@@ -245,7 +248,9 @@ impl TSPSolutionPerm {
     pub fn set_solution_index(&mut self, index: usize, elem: usize) {
         self.solution[index] = elem;
     }
-
+    pub fn get_tsp_instance(&self) -> &TSPInstance {
+        &self.tsp_instance
+    }
     pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         self.tsp_instance.nodes.clone()
     }
@@ -253,10 +258,7 @@ impl TSPSolutionPerm {
 
 #[cfg(test)]
 mod tests {
-
     use super::*;
-    use crate::aco::pheromones_perm::Pheromones;
-    use crate::tsp_parser::tsp_parser;
 
     #[test]
     fn test_new() {

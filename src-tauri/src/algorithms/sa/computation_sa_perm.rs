@@ -1,15 +1,33 @@
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
+
 use rand::Rng;
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use ts_rs::TS;
+
+use crate::{
+    computations::PermComputation,
+    enumerators::MutateFunction,
+    frontend_data::PermGenData,
+    helper_functions::HelperFunctions,
+    problems::{
+        tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::Node},
+        TSPSolution,
+    },
+};
 
 use super::computation_sa_bits::CoolingSchedule;
-use crate::frontend_data::PermGenData;
-use crate::traits::{PermComputation, TSPSolution};
-use crate::tsp_parser::Node;
-use crate::{
-    enumerators::MutateFunction, helper_functions::HelperFunctions,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-};
+
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SAPermSetup {
+    pub start_temperature: usize,
+    pub cooling_schedule: String,
+    pub mutation_method: String,
+    pub file_path: String,
+}
 
 pub struct ComputationSAPerm {
     start_temperature: usize,
@@ -94,12 +112,18 @@ impl PermComputation for ComputationSAPerm {
             for gene in solution_u8.iter_mut() {
                 *gene += 1
             }
+            let optimal_fitness: usize = solution.get_tsp_instance().get_optimal_fitness();
+            let (absolute_difference, percentage_difference): (usize, f64) =
+                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
                 generation,
                 fitness,
                 solution: solution_u8,
+                optimal_fitness,
+                absolute_difference,
+                percentage_difference,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 

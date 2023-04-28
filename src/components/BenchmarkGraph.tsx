@@ -68,7 +68,7 @@ export default function BenchmarkGraph({
 	}
 
 	// Calculate the highest and lowest values of the x- and y-ranges.
-	const dim = 350;
+
 	const pad = 10;
 	const res = 30;
 	const lowX = 0;
@@ -81,10 +81,19 @@ export default function BenchmarkGraph({
 	const highY = calcY(L);
 
 	const setup = (p5: p5Types, canvasParentRef: Element): void => {
+		const container = document.querySelector(".benchmark-top");
+		const dim = (container?.clientHeight ?? 200) - 10;
 		p5.createCanvas(dim, dim).parent(canvasParentRef);
 		p5.translate(p5.width / 2, p5.height / 2);
 		p5.rotate(p5.HALF_PI * 3);
 		p5.translate(-(p5.width / 2), -(p5.height / 2));
+		drawHypercube(p5);
+	};
+
+	const windowResized = (p5: p5Types): void => {
+		const container = document.querySelector(".benchmark-top");
+		const dim = (container?.clientHeight ?? 200) - 10;
+		p5.resizeCanvas(dim, dim);
 		drawHypercube(p5);
 	};
 
@@ -121,5 +130,5 @@ export default function BenchmarkGraph({
 		);
 	};
 
-	return <Sketch setup={setup} draw={draw} />;
+	return <Sketch setup={setup} windowResized={windowResized} draw={draw} />;
 }

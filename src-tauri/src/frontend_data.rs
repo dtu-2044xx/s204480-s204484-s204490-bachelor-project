@@ -1,9 +1,11 @@
-use crate::tsp_parser::Node;
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
 };
+
 use ts_rs::TS;
+
+use crate::problems::tsp::tsp_instance::Node;
 
 /// Object that contains information about a single generation from a permutation algorithm
 #[derive(Clone, serde::Serialize, TS)]
@@ -18,6 +20,12 @@ pub struct PermGenData {
     pub fitness: usize,
     /// The current generation's best fitness value's solution
     pub solution: Vec<usize>,
+    /// Fitness of the optimal solution
+    pub optimal_fitness: usize,
+    /// Absolute difference between the best found solution and the optimal one
+    pub absolute_difference: usize,
+    /// How much smaller the fitness of the optimal solution is compared to the current best solution
+    pub percentage_difference: f64,
     /// How much CPU time the run has used
     pub time_spent: usize,
 }

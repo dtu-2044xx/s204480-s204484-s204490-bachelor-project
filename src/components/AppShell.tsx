@@ -52,30 +52,42 @@ export default function AppShellMain(): JSX.Element {
 	});
 	const navigate = useNavigate();
 
-	useHotkeys([
+	useHotkeys(
 		[
-			"mod+,",
-			() => {
-				if (appShellProps.headerText !== "Settings") {
-					navigate("/Settings");
-				} else {
-					navigate(appShellProps.backTo ?? "/");
+			[
+				"mod+,",
+				() => {
+					if (appShellProps.headerText !== "Settings") {
+						navigate("/Settings");
+					} else {
+						navigate(appShellProps.backTo ?? "/");
+					}
 				}
-			}
+			],
+			[
+				"h",
+				() => {
+					navigate("/");
+				}
+			],
+			[
+				"p",
+				() => {
+					console.log(appShellProps);
+				}
+			],
+			[
+				"mod+Enter",
+				() => {
+					const hotStart: HTMLElement = document.querySelector(
+						"#startBtn"
+					) as HTMLElement;
+					hotStart.click();
+				}
+			]
 		],
-		[
-			"h",
-			() => {
-				navigate("/");
-			}
-		],
-		[
-			"p",
-			() => {
-				console.log(appShellProps);
-			}
-		]
-	]);
+		[""]
+	);
 
 	return (
 		<AppShell

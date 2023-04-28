@@ -1,21 +1,44 @@
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
-    vec,
 };
 
+use ts_rs::TS;
+
 use crate::{
-    ea::end_conditions_ea::EndConditions,
+    algorithms::end_conditions::EndConditions,
+    computations::PermComputation,
     enumerators::MMASTypes,
     frontend_data::PermGenData,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-    traits::{PermComputation, TSPSolution},
-    tsp_parser::{tsp_parser, Node, TSPInstance},
+    helper_functions::HelperFunctions,
+    problems::{
+        tsp::{
+            perm::tsp_solution_perm::TSPSolutionPerm,
+            tsp_instance::{tsp_parser, Node, TSPInstance},
+        },
+        TSPSolution,
+    },
 };
 
 use super::pheromones_perm::Pheromones;
 
-pub struct ComputationACOPerm {
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MMASPermSetup {
+    pub change_limit: usize,
+    pub fitness_limit: usize,
+    pub gen_count: usize,
+    pub time_limit: usize,
+    pub file_path: String,
+    pub evaporation: f64,
+    pub mmas_type_str: String,
+    pub ants: usize,
+    pub alpha: f64,
+    pub beta: f64,
+}
+
+pub struct ComputationMMASPerm {
     current_generation: Arc<Mutex<usize>>,
     pheromones: Arc<Mutex<Pheromones>>,
     mmas_type: Arc<MMASTypes>,
@@ -28,7 +51,7 @@ pub struct ComputationACOPerm {
     minimize: Arc<bool>,
 }
 
-impl ComputationACOPerm {
+impl ComputationMMASPerm {
     pub fn new(
         evaporation: f64,
         mmas_type_str: String,
@@ -82,7 +105,7 @@ impl ComputationACOPerm {
     }
 }
 
-impl PermComputation for ComputationACOPerm {
+impl PermComputation for ComputationMMASPerm {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
@@ -258,12 +281,18 @@ impl PermComputation for ComputationACOPerm {
             for gene in solution.iter_mut() {
                 *gene += 1
             }
+            let optimal_fitness: usize = sol_lock.get_tsp_instance().get_optimal_fitness();
+            let (absolute_difference, percentage_difference): (usize, f64) =
+                HelperFunctions::calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
 
             let data: PermGenData = PermGenData {
                 done,
                 generation,
                 fitness,
                 solution,
+                optimal_fitness,
+                absolute_difference,
+                percentage_difference,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 

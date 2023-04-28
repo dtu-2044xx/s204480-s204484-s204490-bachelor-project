@@ -3,110 +3,33 @@
     windows_subsystem = "windows"
 )]
 
-pub mod aco;
-pub mod ea;
-pub mod enumerators;
-pub mod frontend_data;
-pub mod helper_functions;
-pub mod problems;
-pub mod sa;
-pub mod traits;
-pub mod tsp_parser;
-
-use aco::{computation_aco_bits::ComputationACOBits, computation_aco_perm::ComputationACOPerm};
-use bit_vec::BitVec;
-use ea::{computation_ea_bits::ComputationEABits, computation_ea_perm, end_conditions_ea};
-use frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState};
-use sa::{
-    computation_sa_bits::ComputationSABits,
-    computation_sa_perm::{self, ComputationSAPerm},
-};
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
 };
+
+use bit_vec::BitVec;
 use tauri::State;
-use traits::*;
-use ts_rs::TS;
-use tsp_parser::Node;
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct EAPermSetup {
-    change_limit: usize,
-    cross_method: String,
-    ea_type: String,
-    fitness_limit: usize,
-    gen_count: usize,
-    lambda: usize,
-    mu: usize,
-    mutate_method: String,
-    time_limit: usize,
-    file_path: String,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct SAPermSetup {
-    start_temperature: usize,
-    cooling_schedule: String,
-    mutation_method: String,
-    file_path: String,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct ACOPermSetup {
-    change_limit: usize,
-    fitness_limit: usize,
-    gen_count: usize,
-    time_limit: usize,
-    file_path: String,
-    evaporation: f64,
-    mmas_type_str: String,
-    ants: usize,
-    alpha: f64,
-    beta: f64,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct EABenchSetup {
-    mu: usize,
-    lambda: usize,
-    bitstr_size: usize,
-    fitness_func: String,
-    mutation_func: String,
-    amount_of_runs: usize,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct SABenchSetup {
-    start_temperature: usize,
-    cooling_schedule: String,
-    bitstr_size: usize,
-    fitness_func: String,
-    mutation_func: String,
-    mutation_probability: f64,
-    amount_of_runs: usize,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct ACOBenchSetup {
-    evaporation: f64,
-    bitstr_size: usize,
-    mmas_type_str: String,
-    fitness_func_str: String,
-    amount_of_runs: usize,
-}
+use venom::{
+    algorithms::{
+        aco::mmas::{
+            computation_mmas_bits::{ComputationMMASBits, MMASBitsSetup},
+            computation_mmas_perm::{ComputationMMASPerm, MMASPermSetup},
+        },
+        ea::{
+            computation_ea_bits::{ComputationEABits, EABitsSetup},
+            computation_ea_perm::{ComputationEAPerm, EAPermSetup},
+        },
+        end_conditions::EndConditions,
+        sa::{
+            computation_sa_bits::{ComputationSABits, SABitsSetup},
+            computation_sa_perm::{ComputationSAPerm, SAPermSetup},
+        },
+    },
+    computations::{BitComputation, PermComputation},
+    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState},
+    problems::tsp::tsp_instance::Node,
+};
 
 #[tauri::command]
 fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
@@ -139,7 +62,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
             if setup.change_limit != 0 {
                 bit_vec.set(3, true);
             }
-            let end_conditions = end_conditions_ea::EndConditions::new(
+            let end_conditions = EndConditions::new(
                 bit_vec,
                 setup.gen_count,
                 setup.time_limit,
@@ -147,7 +70,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
                 setup.change_limit,
                 true,
             );
-            let mut ea = computation_ea_perm::ComputationEAPerm::new(
+            let mut ea = ComputationEAPerm::new(
                 setup.mu,
                 setup.lambda,
                 setup.mutate_method,
@@ -180,7 +103,7 @@ fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
         let next: Arc<Mutex<u8>> = arc.2.clone();
         let stop = arc.3.clone();
         std::thread::spawn(move || {
-            let mut sa: ComputationSAPerm = computation_sa_perm::ComputationSAPerm::new(
+            let mut sa: ComputationSAPerm = ComputationSAPerm::new(
                 setup.start_temperature,
                 setup.cooling_schedule,
                 setup.mutation_method,
@@ -193,7 +116,7 @@ fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
 }
 
 #[tauri::command]
-fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
+fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
     {
         let mut gen_data_lock = arc.0.lock().unwrap();
         let mut genes_data_lock = arc.1.lock().unwrap();
@@ -223,7 +146,7 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
             if setup.change_limit != 0 {
                 bit_vec.set(3, true);
             }
-            let end_conditions = end_conditions_ea::EndConditions::new(
+            let end_conditions = EndConditions::new(
                 bit_vec,
                 setup.gen_count,
                 setup.time_limit,
@@ -231,7 +154,7 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
                 setup.change_limit,
                 true,
             );
-            let mut aco: ComputationACOPerm = ComputationACOPerm::new(
+            let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(
                 setup.evaporation,
                 setup.mmas_type_str,
                 setup.ants,
@@ -241,13 +164,13 @@ fn setup_perm_aco(arc: State<PermState>, setup: ACOPermSetup) {
                 end_conditions,
                 true,
             );
-            aco.run(&gen_data, &genes_data, &next, &stop);
+            mmas.run(&gen_data, &genes_data, &next, &stop);
         });
     }
 }
 
 #[tauri::command]
-fn setup_bit_ea(arc: State<BitState>, setup: EABenchSetup) {
+fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup) {
     {
         let mut gen_data_lock = arc.0.lock().unwrap();
         let mut bitstr_size_front_lock = arc.1.lock().unwrap();
@@ -321,7 +244,7 @@ fn setup_bit_ea(arc: State<BitState>, setup: EABenchSetup) {
 }
 
 #[tauri::command]
-fn setup_bit_aco(arc: State<BitState>, setup: ACOBenchSetup) {
+fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup) {
     {
         let mut gen_data_lock = arc.0.lock().unwrap();
         let mut bitstr_size_front_lock = arc.1.lock().unwrap();
@@ -378,21 +301,21 @@ fn setup_bit_aco(arc: State<BitState>, setup: ACOBenchSetup) {
                 }
                 drop(multi_lock);
 
-                let mut aco: ComputationACOBits = ComputationACOBits::new(
+                let mut mmas: ComputationMMASBits = ComputationMMASBits::new(
                     setup_clone.evaporation,
                     setup_clone.bitstr_size,
                     setup_clone.mmas_type_str.clone(),
                     setup_clone.fitness_func_str.clone(),
                 );
-                aco.set_index(index);
-                aco.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                mmas.set_index(index);
+                mmas.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
             }));
         }
     }
 }
 
 #[tauri::command]
-fn setup_bit_sa(arc: State<BitState>, setup: SABenchSetup) {
+fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup) {
     {
         let mut gen_data_lock = arc.0.lock().unwrap();
         let mut bitstr_size_front_lock = arc.1.lock().unwrap();
@@ -568,8 +491,8 @@ fn main() {
             get_perm_genes,
             setup_bit_sa,
             setup_perm_sa,
-            setup_bit_aco,
-            setup_perm_aco,
+            setup_bit_mmas,
+            setup_perm_mmas,
             stop_perm,
             stop_bit,
             get_bit_gens,

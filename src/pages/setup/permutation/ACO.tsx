@@ -1,7 +1,7 @@
 import {NumberInput, SegmentedControl, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {ACOPermSetup} from "../../../RustTypes";
+import type {MMASPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
@@ -33,7 +33,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 	/* Object for containing all of the user's parameters */
-	const setupObj: ACOPermSetup = {
+	const setupObj: MMASPermSetup = {
 		filePath,
 		genCount,
 		timeLimit,
