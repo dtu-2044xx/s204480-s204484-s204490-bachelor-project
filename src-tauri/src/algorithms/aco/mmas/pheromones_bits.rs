@@ -1,5 +1,7 @@
 use bit_vec::BitVec;
 
+use crate::algorithms::aco::Pheromones;
+
 #[derive(Debug, PartialEq, Clone)]
 pub struct Edge {
     index: usize,
@@ -8,13 +10,13 @@ pub struct Edge {
 }
 
 #[derive(Debug, PartialEq, Clone)]
-pub struct Pheromones {
+pub struct PheromonesBits {
     pheromones: Vec<Edge>,
     evaporation: f64,
     bitstr_size: f64,
 }
 
-impl Pheromones {
+impl PheromonesBits {
     pub fn new(bitstr_size: usize, evaporation: f64) -> Self {
         let mut pheromones: Vec<Edge> = Vec::with_capacity(bitstr_size * 2);
         for i in 0..bitstr_size {
@@ -35,21 +37,10 @@ impl Pheromones {
             bitstr_size: bitstr_size as f64,
         }
     }
+}
 
-    pub fn lookup(&self, index: usize, bit: bool) -> f64 {
-        let bit_int: usize;
-        match bit {
-            true => bit_int = 1,
-            false => bit_int = 0,
-        }
-        self.pheromones
-            .get(index * 2 + bit_int)
-            .unwrap()
-            .pheromone
-            .clone()
-    }
-
-    pub fn update(&mut self, solution: BitVec) {
+impl Pheromones<BitVec> for PheromonesBits {
+    fn update(&mut self, solution: BitVec) {
         for e in &mut self.pheromones {
             if solution.get(e.index) == Some(e.bit) {
                 e.pheromone = f64::min(
@@ -61,6 +52,20 @@ impl Pheromones {
             }
         }
     }
+
+    fn lookup(&self, index: usize, bit: usize) -> f64 {
+        let bit_int: usize;
+        match bit {
+            1 => bit_int = 1,
+            0 => bit_int = 0,
+            _ => panic!("A non-boolean value was given to be looked up."),
+        }
+        self.pheromones
+            .get(index * 2 + bit_int)
+            .unwrap()
+            .pheromone
+            .clone()
+    }
 }
 
 #[cfg(test)]
@@ -69,7 +74,7 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let pheromones: Pheromones = Pheromones::new(8, 0.5);
+        let pheromones: PheromonesBits = PheromonesBits::new(8, 0.5);
         assert_eq!(pheromones.evaporation, 0.5);
         assert_eq!(pheromones.pheromones.len(), 16);
         assert_eq!(pheromones.bitstr_size, 8 as f64);
@@ -83,24 +88,24 @@ mod tests {
 
     #[test]
     fn test_lookup() {
-        let pheromones: Pheromones = Pheromones::new(2, 0.5);
-        assert_eq!(pheromones.lookup(0, false), 0.5);
-        assert_eq!(pheromones.lookup(0, true), 0.5);
-        assert_eq!(pheromones.lookup(1, false), 0.5);
-        assert_eq!(pheromones.lookup(1, true), 0.5);
+        let pheromones: PheromonesBits = PheromonesBits::new(2, 0.5);
+        assert_eq!(pheromones.lookup(0, false as usize), 0.5);
+        assert_eq!(pheromones.lookup(0, true as usize), 0.5);
+        assert_eq!(pheromones.lookup(1, false as usize), 0.5);
+        assert_eq!(pheromones.lookup(1, true as usize), 0.5);
     }
 
     #[test]
     fn test_update() {
-        let mut pheromones: Pheromones = Pheromones::new(4, 0.5);
+        let mut pheromones: PheromonesBits = PheromonesBits::new(4, 0.5);
         pheromones.update(BitVec::from_bytes(&[0b11010000]));
-        assert_eq!(pheromones.lookup(0, false), 0.25);
-        assert_eq!(pheromones.lookup(0, true), 0.75);
-        assert_eq!(pheromones.lookup(1, false), 0.25);
-        assert_eq!(pheromones.lookup(1, true), 0.75);
-        assert_eq!(pheromones.lookup(2, false), 0.75);
-        assert_eq!(pheromones.lookup(2, true), 0.25);
-        assert_eq!(pheromones.lookup(3, false), 0.25);
-        assert_eq!(pheromones.lookup(3, true), 0.75);
+        assert_eq!(pheromones.lookup(0, false as usize), 0.25);
+        assert_eq!(pheromones.lookup(0, true as usize), 0.75);
+        assert_eq!(pheromones.lookup(1, false as usize), 0.25);
+        assert_eq!(pheromones.lookup(1, true as usize), 0.75);
+        assert_eq!(pheromones.lookup(2, false as usize), 0.75);
+        assert_eq!(pheromones.lookup(2, true as usize), 0.25);
+        assert_eq!(pheromones.lookup(3, false as usize), 0.25);
+        assert_eq!(pheromones.lookup(3, true as usize), 0.75);
     }
 }

@@ -1,7 +1,7 @@
 use rand::Rng;
 
 use crate::{
-    algorithms::aco::mmas::pheromones_perm::Pheromones,
+    algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
     problems::{
@@ -152,7 +152,7 @@ impl TSPSolutionPerm {
         }
     }
 
-    pub fn new_probs(path: &str, alpha: f64, beta: f64, pheromones: &Pheromones) -> Self {
+    pub fn new_probs(path: &str, alpha: f64, beta: f64, pheromones: &PheromonesPerm) -> Self {
         let tsp_instance: TSPInstance = tsp_parser(path);
         let mut solution: Vec<usize> = vec![0]; // Gene_0 is always the starting gene
         let size = tsp_instance.matrix_dim;
@@ -269,7 +269,7 @@ mod tests {
 
     #[test]
     fn test_new_probs() {
-        let mut phero = Pheromones::new(4, 0.5);
+        let mut phero = PheromonesPerm::new(4, 0.5);
         let phero_before = phero.clone();
         let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs("tsp_test.txt", 1., 1., &phero);
         sol.calculate_fitness();

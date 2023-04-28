@@ -6,7 +6,7 @@ use std::{
 use ts_rs::TS;
 
 use crate::{
-    algorithms::end_conditions::EndConditions,
+    algorithms::{aco::Pheromones, end_conditions::EndConditions},
     computations::PermComputation,
     enumerators::MMASTypes,
     frontend_data::PermGenData,
@@ -20,7 +20,7 @@ use crate::{
     },
 };
 
-use super::pheromones_perm::Pheromones;
+use super::pheromones_perm::PheromonesPerm;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -40,7 +40,7 @@ pub struct MMASPermSetup {
 
 pub struct ComputationMMASPerm {
     current_generation: Arc<Mutex<usize>>,
-    pheromones: Arc<Mutex<Pheromones>>,
+    pheromones: Arc<Mutex<PheromonesPerm>>,
     mmas_type: Arc<MMASTypes>,
     solution: Arc<Mutex<TSPSolutionPerm>>,
     path: Arc<String>,
@@ -80,7 +80,7 @@ impl ComputationMMASPerm {
         let size = tsp_instance.matrix_dim;
 
         // Create initial pheromone table
-        let mut pheromones: Pheromones = Pheromones::new(size, evaporation);
+        let mut pheromones: PheromonesPerm = PheromonesPerm::new(size, evaporation);
 
         // Construct first solution
         let mut solution: TSPSolutionPerm =

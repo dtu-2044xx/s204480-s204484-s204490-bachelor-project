@@ -4,6 +4,7 @@ use bit_vec::BitVec;
 use ts_rs::TS;
 
 use crate::{
+    algorithms::aco::Pheromones,
     computations::BitComputation,
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
@@ -11,7 +12,7 @@ use crate::{
     problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
 };
 
-use super::pheromones_bits::Pheromones;
+use super::pheromones_bits::PheromonesBits;
 
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -30,7 +31,7 @@ pub struct ComputationMMASBits {
     current_generation: usize,
     optimal_fitness: usize,
     optimal_solution: BitVec,
-    pheromones: Pheromones,
+    pheromones: PheromonesBits,
     mmas_type: MMASTypes,
     solution: TSPSolutionBits,
     fitness_func: FitnessFunction,
@@ -62,14 +63,14 @@ impl ComputationMMASBits {
             HelperFunctions::string_to_fitness_enum(fitness_func_str);
 
         // Set all pheromones to 1/2
-        let mut pheromones: Pheromones = Pheromones::new(bitstr_size, evaporation);
+        let mut pheromones: PheromonesBits = PheromonesBits::new(bitstr_size, evaporation);
 
         // Construct first solution
         let mut probs: Vec<f64> = Vec::with_capacity(bitstr_size);
         for i in 0..bitstr_size {
             probs.push(
-                (pheromones.lookup(i, true))
-                    / (pheromones.lookup(i, false) + pheromones.lookup(i, true)),
+                (pheromones.lookup(i, true as usize))
+                    / (pheromones.lookup(i, false as usize) + pheromones.lookup(i, true as usize)),
             )
         }
         let mut solution: TSPSolutionBits = TSPSolutionBits::new_probs(
@@ -123,8 +124,9 @@ impl BitComputation for ComputationMMASBits {
             let mut probs: Vec<f64> = Vec::with_capacity(self.bitstr_size);
             for i in 0..self.bitstr_size {
                 probs.push(
-                    (self.pheromones.lookup(i, true))
-                        / (self.pheromones.lookup(i, false) + self.pheromones.lookup(i, true)),
+                    (self.pheromones.lookup(i, true as usize))
+                        / (self.pheromones.lookup(i, false as usize)
+                            + self.pheromones.lookup(i, true as usize)),
                 )
             }
             let mut new_sol: TSPSolutionBits = TSPSolutionBits::new_probs(
