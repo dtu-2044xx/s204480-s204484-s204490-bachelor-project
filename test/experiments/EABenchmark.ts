@@ -1,5 +1,5 @@
 import {beforeEach} from "mocha";
-import {type ChainablePromiseElement} from "webdriverio";
+import {Key, type ChainablePromiseElement} from "webdriverio";
 
 class SetupBenchmarkEA {
 	get title(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -39,16 +39,27 @@ class SetupBenchmarkEA {
 	}
 }
 
+async function changeSelect(
+	selectElem: ChainablePromiseElement<WebdriverIO.Element>,
+	value: string
+): Promise<void> {
+	await selectElem.setValue("a");
+	await browser.keys([Key.Ctrl, "a", Key.Backspace]);
+	await selectElem.setValue(value);
+	await browser.keys([Key.ArrowDown, Key.Enter]);
+}
+
 describe("EA benchmark experiment", () => {
 	const page = new SetupBenchmarkEA();
-	const res: number[] = [];
+	const onemax: number[] = [];
+	const leadingones: number[] = [];
 
 	beforeEach(async () => {
 		await page.open();
 	});
 
 	it("OneMax", async () => {
-		for (let index = 100; index <= 1500; index += 100) {
+		for (let index = 100; index <= 3000; index += 100) {
 			await page.numberOfRuns.setValue(100);
 			await page.bitStrSize.setValue(index);
 			await page.startBtn.click();
@@ -58,12 +69,36 @@ describe("EA benchmark experiment", () => {
 					return (await t.getText()) === "true";
 				},
 				{
-					timeout: 1000000
+					timeout: 10000000
 				}
 			);
-			res.push(parseInt(await $("#averageNum").getText()));
+			onemax.push(parseInt(await $("#averageNum").getText()));
 			await $("#backBtn").click();
-			console.log("result", res);
+		}
+	});
+
+	it("LeadingOnes", async () => {
+		for (let index = 100; index <= 1000; index += 100) {
+			await page.numberOfRuns.setValue(100);
+			await page.bitStrSize.setValue(index);
+			await changeSelect(
+				page.fitnessFunc,
+				"Fitness is measured by amount of 1-bits before t"
+			);
+			await page.startBtn.click();
+			const t = await $("#doneIndicator");
+			await t.waitUntil(
+				async function () {
+					return (await t.getText()) === "true";
+				},
+				{
+					timeout: 10000000
+				}
+			);
+			leadingones.push(parseInt(await $("#averageNum").getText()));
+			await $("#backBtn").click();
+			console.log("onemax result", onemax);
+			console.log("leadingones", leadingones);
 		}
 	});
 });

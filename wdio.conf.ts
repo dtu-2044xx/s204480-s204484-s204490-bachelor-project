@@ -31,7 +31,7 @@ export const config = {
 			project: "./tsconfig.json"
 		}
 	},
-	specs: ["./test/e2e/**/*.ts"],
+	specs: ["./test/experiments/**/*.ts"],
 	maxInstances: 1,
 	capabilities: [
 		{
@@ -56,7 +56,7 @@ export const config = {
 	framework: "mocha",
 	mochaOpts: {
 		ui: "bdd",
-		timeout: 60000
+		timeout: 10000000
 	},
 	port: 4444,
 

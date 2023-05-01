@@ -89,7 +89,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	return (
 		<div className="benchmark-multiple-container">
-			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
+			<Text id="doneIndicator">{done.toString()}</Text>
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
@@ -183,7 +183,7 @@ function TextAverage(props: {generations: number[]}): JSX.Element {
 		<>
 			<br></br>
 			{/* <Text id="averageNum">Average: {getAverage(props.generations)} </Text> */}
-			<Text id="averageNum">Average: {average} </Text>
+			<Text id="averageNum">{average} </Text>
 		</>
 	);
 }
