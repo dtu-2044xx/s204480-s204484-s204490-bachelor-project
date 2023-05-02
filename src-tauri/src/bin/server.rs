@@ -1,41 +1,102 @@
-use venom::MessageState;
-use ws::{listen, Handler, Handshake, Message, Sender};
+use std::sync::{Arc, Mutex};
 
+use venom::{problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm, MessageState};
+use ws::{listen, Handler, Message, Sender};
+
+#[derive(Debug)]
 struct Central {
     out: Sender,
+    sols: Arc<Mutex<Vec<TSPSolutionPerm>>>,
+    workers: Arc<Mutex<usize>>,
+    request_amount: Arc<Mutex<usize>>,
 }
 
 impl Handler for Central {
-    fn on_open(&mut self, _: Handshake) -> Result<(), ws::Error> {
-        println!("Worker connected");
-        let state = MessageState {
-            msg: String::from("Hello"),
-        };
-        let json = serde_json::to_string(&state).unwrap();
-        let _ = self.out.broadcast(json);
-        Ok(())
+    fn on_close(&mut self, code: ws::CloseCode, _: &str) {
+        match code {
+            ws::CloseCode::Abnormal => {
+                let mut workers_lock = self.workers.lock().unwrap();
+                *workers_lock -= 1;
+                println!("Workers connected: {}", *workers_lock);
+                drop(workers_lock);
+            }
+            _ => {}
+        }
     }
 
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
             match serde_json::from_str::<MessageState>(&text) {
-                Ok(status) => {
-                    println!("Received {} from {:#?}", status.msg, self.out);
-                }
+                Ok(status) => match status.state {
+                    // Receiving solutions from worker
+                    venom::AlgoStates::TSPPermSols { sols } => {
+                        let mut sols_lock = self.sols.lock().unwrap();
+                        for sol in sols {
+                            sols_lock.push(sol);
+                        }
+                        drop(sols_lock);
+                    }
+                    // Receiving request from user
+                    venom::AlgoStates::MMASSolReq {
+                        amount,
+                        path,
+                        alpha,
+                        beta,
+                        phero,
+                    } => {
+                        *self.request_amount.lock().unwrap() = amount;
+                        let w = *self.workers.lock().unwrap();
+                        let state = MessageState {
+                            state: venom::AlgoStates::MMASSolReq {
+                                amount: amount / w,
+                                path,
+                                alpha,
+                                beta,
+                                phero,
+                            },
+                        };
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
+                    }
+                    venom::AlgoStates::WorkerConnected => {
+                        let mut workers_lock = self.workers.lock().unwrap();
+                        *workers_lock += 1;
+                        println!("Workers connected: {}", *workers_lock);
+                        drop(workers_lock);
+                    }
+                },
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);
                 }
             }
+            // Check if all solutions has been made
+            let d = *self.request_amount.lock().unwrap();
+            let sol_len = self.sols.lock().unwrap().len();
+            if d != 0 && d == sol_len {
+                let state = MessageState {
+                    state: venom::AlgoStates::TSPPermSols {
+                        sols: self.sols.lock().unwrap().clone(),
+                    },
+                };
+                let json = serde_json::to_string(&state).unwrap();
+                let _ = self.out.broadcast(json);
+                *self.sols.lock().unwrap() = vec![];
+                *self.request_amount.lock().unwrap() = 0;
+            }
         }
-        let state = MessageState {
-            msg: String::from("Hello"),
-        };
-        let json = serde_json::to_string(&state).unwrap();
-        let _ = self.out.broadcast(json);
         Ok(())
     }
 }
 
 fn main() {
-    listen("0.0.0.0:5556", |out| Central { out }).unwrap()
+    let request_amount = Arc::new(Mutex::new(0));
+    let sols = Arc::new(Mutex::new(vec![]));
+    let workers = Arc::new(Mutex::new(0));
+    listen("127.0.0.1:5556", |out| Central {
+        out,
+        sols: Arc::clone(&sols),
+        request_amount: Arc::clone(&request_amount),
+        workers: Arc::clone(&workers),
+    })
+    .unwrap()
 }

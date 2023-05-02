@@ -1,3 +1,5 @@
+use serde::{Deserialize, Serialize};
+
 /// Represents the different fitness functions.
 #[derive(Debug, PartialEq, Clone)]
 pub enum FitnessFunction {
@@ -6,7 +8,7 @@ pub enum FitnessFunction {
 }
 
 /// Represents the different mutation functions.
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum MutateFunction {
     EqualDistFlip,
     Exchange,

@@ -4,6 +4,7 @@ use std::{
 };
 
 use ts_rs::TS;
+use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
@@ -18,6 +19,7 @@ use crate::{
         },
         TSPSolution,
     },
+    MessageState,
 };
 
 use super::pheromones_perm::PheromonesPerm;
@@ -154,7 +156,7 @@ impl PermComputation for ComputationMMASPerm {
             // Solutions that are found per generation
             let solutions = Arc::new(Mutex::<Vec<Vec<usize>>>::new(vec![]));
             let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
-            let mut handles = vec![];
+            let mut handles: Vec<std::thread::JoinHandle<()>> = vec![];
             let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
             amount_of_threads *= 3;
 
@@ -163,7 +165,7 @@ impl PermComputation for ComputationMMASPerm {
             }
 
             // Create threads for handling the ants
-            for _ in 0..amount_of_threads {
+            /*for _ in 0..amount_of_threads {
                 let ants = self.ants.clone();
                 let ants_left = Arc::clone(&ants_left);
 
@@ -173,7 +175,7 @@ impl PermComputation for ComputationMMASPerm {
                 let pheromones = Arc::clone(&self.pheromones);
                 let solutions_made = Arc::clone(&solutions_made);
 
-                let handle = std::thread::spawn(move || {
+                 let handle = std::thread::spawn(move || {
                     loop {
                         let mut ants_lock = ants_left.lock().unwrap();
                         if *ants_lock != ants {
@@ -196,11 +198,53 @@ impl PermComputation for ComputationMMASPerm {
                     }
                 });
                 handles.push(handle);
-            }
+            }*/
 
             for handle in handles {
                 handle.join().unwrap();
             }
+
+            connect("ws://127.0.0.1:5556", |out| {
+                let phero_lock = self.pheromones.lock().unwrap();
+                let state = MessageState {
+                    state: crate::AlgoStates::MMASSolReq {
+                        amount: self.ants,
+                        path: String::from(&*self.path),
+                        alpha: *self.alpha,
+                        beta: *self.beta,
+                        phero: phero_lock.clone(),
+                    },
+                };
+                let json = serde_json::to_string(&state).unwrap();
+                let _ = out.send(json);
+                let solutions_made = Arc::clone(&solutions_made);
+
+                move |msg: Message| {
+                    let mut done = false;
+                    if let Ok(text) = msg.into_text() {
+                        match serde_json::from_str::<MessageState>(&text) {
+                            Ok(status) => match status.state {
+                                crate::AlgoStates::TSPPermSols { sols } => {
+                                    let mut solutions_made_lock = solutions_made.lock().unwrap();
+                                    *solutions_made_lock = sols;
+                                    done = true;
+                                }
+                                _ => {
+                                    done = false;
+                                }
+                            },
+                            Err(e) => {
+                                println!("Could not parse status: {}\n", e);
+                            }
+                        }
+                    }
+                    if done {
+                        out.close(CloseCode::Normal).unwrap();
+                    }
+                    Ok(())
+                }
+            })
+            .unwrap();
 
             // Compare fitness and save best
             let solutions_made_lock = solutions_made.lock().unwrap();
