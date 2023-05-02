@@ -1,7 +1,7 @@
 use std::{thread, time};
 
 use venom::MessageState;
-use ws::{connect, Handler, Handshake, Sender};
+use ws::{connect, Handler, Handshake, Message, Sender};
 
 struct Client {
     out: Sender,
@@ -9,31 +9,33 @@ struct Client {
 impl Handler for Client {
     fn on_open(&mut self, _: Handshake) -> Result<(), ws::Error> {
         println!("Connected");
-        let sender = self.out.clone();
-        thread::spawn(move || {
-            send_msg(sender);
-        });
         Ok(())
     }
-}
 
-fn send_msg(sender: Sender) {
-    // Create initial message
-    let mut state = MessageState {
-        msg: String::from("Hello"),
-    };
+    fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
+        if let Ok(text) = msg.into_text() {
+            match serde_json::from_str::<MessageState>(&text) {
+                Ok(status) => {
+                    println!("Received {} from {:#?}", status.msg, self.out);
+                }
+                Err(e) => {
+                    println!("Could not parse status: {}\n", e);
+                }
+            }
+        }
+        // Create initial message
+        let state = MessageState {
+            msg: String::from("Hello"),
+        };
 
-    loop {
         // Serialise the updated status and send it
         let json = serde_json::to_string(&state).unwrap();
         println!("Transmitting JSON: {}", json);
-        let _ = sender.send(json);
+        let _ = self.out.send(json);
 
         // Send a new update every two seconds
-        thread::sleep(time::Duration::from_millis(2000));
-
-        // Update message
-        state.msg += " Hello";
+        thread::sleep(time::Duration::from_millis(500));
+        Ok(())
     }
 }
 
