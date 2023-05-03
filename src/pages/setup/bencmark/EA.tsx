@@ -1,7 +1,7 @@
 import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import type {EABitsSetup} from "../../../RustTypes";
+import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 
 export default function SetupBenchmarkEA(): JSX.Element {
