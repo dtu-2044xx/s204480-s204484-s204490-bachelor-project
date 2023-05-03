@@ -17,35 +17,29 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	const [genCount, setGenCount] = useState<number>(defaultGenCount);
-	const [ants, setAnts] = useState<number>(defaultAnts);
-	const [alpha, setAlpha] = useState<number>(defaultAlpha);
-	const [beta, setBeta] = useState<number>(defaultBeta);
-	const [evaporation, setEvaporation] = useState<number>(defaultEvaporation);
-	const [mmasTypeStr, setMMASTypeStr] = useState<string>(defaultMMASTypeStr);
-	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
-	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
-	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
+
 	/* Object for containing all of the user's parameters */
-	const setupObj: MMASPermSetup = {
-		filePath,
-		genCount,
-		timeLimit,
-		fitnessLimit,
-		changeLimit,
-		ants,
-		alpha,
-		beta,
-		evaporation,
-		mmasTypeStr
-	};
+	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
+		filePath: defaultFilePath,
+		genCount: defaultGenCount,
+		timeLimit: defaultTimeLimit,
+		fitnessLimit: defaultFitnessLimit,
+		changeLimit: defaultChangeLimit,
+		ants: defaultAnts,
+		alpha: defaultAlpha,
+		beta: defaultBeta,
+		evaporation: defaultEvaporation,
+		mmasTypeStr: defaultMMASTypeStr
+	});
 
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
@@ -135,11 +129,11 @@ export default function SetupPermutationACO(): JSX.Element {
 								important="0 disables this option"
 							/>
 						}
-						placeholder={String(genCount)}
+						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
-							setGenCount(val);
+							setSetupObj({...setupObj, genCount: val});
 						}}
 					/>
 				</Grid.Col>
@@ -154,14 +148,14 @@ export default function SetupPermutationACO(): JSX.Element {
 								example="Examples: '5s', '1h1m5s'."
 							/>
 						}
-						placeholder={String(timeLimit)}
+						placeholder={String(defaultTimeLimit)}
 						min={1}
 						onChange={(event) => {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
 							else timeLimit = convertTimeLimit(val);
-							setTimeLimit(timeLimit);
+							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -175,11 +169,11 @@ export default function SetupPermutationACO(): JSX.Element {
 								important="Leave blank to disable this option."
 							/>
 						}
-						placeholder={String(fitnessLimit)}
+						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultFitnessLimit;
-							setFitnessLimit(val);
+							setSetupObj({...setupObj, fitnessLimit: val});
 						}}
 					/>
 				</Grid.Col>
@@ -193,11 +187,11 @@ export default function SetupPermutationACO(): JSX.Element {
 								important="Leave blank to disable this option."
 							/>
 						}
-						placeholder={String(changeLimit)}
+						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultChangeLimit;
-							setChangeLimit(val);
+							setSetupObj({...setupObj, changeLimit: val});
 						}}
 					/>
 				</Grid.Col>
@@ -210,13 +204,13 @@ export default function SetupPermutationACO(): JSX.Element {
 								info="The number of ants that traverse each generation. One for every logical CPU"
 							/>
 						}
-						placeholder={String(ants)}
+						placeholder={String(defaultAnts)}
 						min={1}
 						step={1}
 						precision={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAnts;
-							setAnts(val);
+							setSetupObj({...setupObj, ants: val});
 						}}
 					/>
 				</Grid.Col>
@@ -229,13 +223,13 @@ export default function SetupPermutationACO(): JSX.Element {
 								info="How much the pheromone weight statistically."
 							/>
 						}
-						placeholder={String(alpha)}
+						placeholder={String(defaultAlpha)}
 						min={0.01}
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAlpha;
-							setAlpha(val);
+							setSetupObj({...setupObj, alpha: val});
 						}}
 					/>
 				</Grid.Col>
@@ -248,13 +242,13 @@ export default function SetupPermutationACO(): JSX.Element {
 								info="How much the edge length weight statistically."
 							/>
 						}
-						placeholder={String(beta)}
+						placeholder={String(defaultBeta)}
 						min={0.01}
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultBeta;
-							setBeta(val);
+							setSetupObj({...setupObj, beta: val});
 						}}
 					/>
 				</Grid.Col>
@@ -267,13 +261,13 @@ export default function SetupPermutationACO(): JSX.Element {
 								info="How much the pheromone evaporates each generation."
 							/>
 						}
-						placeholder={String(evaporation)}
+						placeholder={String(defaultEvaporation)}
 						min={0.01}
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultEvaporation;
-							setEvaporation(val);
+							setSetupObj({...setupObj, evaporation: val});
 						}}
 					/>
 				</Grid.Col>
@@ -284,7 +278,10 @@ export default function SetupPermutationACO(): JSX.Element {
 					{label: "MMAS*", value: "Star"},
 					{label: "MMAS", value: "NonStar"}
 				]}
-				onChange={setMMASTypeStr}
+				onChange={(val: string) => {
+					if (val === undefined) val = defaultMMASTypeStr;
+					setSetupObj({...setupObj, mmasTypeStr: val});
+				}}
 			/>
 		</Stack>
 	);

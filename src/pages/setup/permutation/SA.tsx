@@ -12,21 +12,19 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = "exponential";
 	const defaultMutationMethod = "2-opt-normal";
-	// Set values
+
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
-	const [startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature);
-	const [coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule);
-	const [mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
-	//
+
 	// Object with user's parameters
-	const setupObj: SAPermSetup = {
-		filePath,
-		startTemperature,
-		coolingSchedule,
-		mutationMethod
-	};
+	const [setupObj, setSetupObj] = useState<SAPermSetup>({
+		filePath: defaultFilePath,
+		startTemperature: defaultStartTemperature,
+		coolingSchedule: defaultCoolingSchedule,
+		mutationMethod: defaultMutationMethod
+	});
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
@@ -78,11 +76,11 @@ export default function SetupPermutationSA(): JSX.Element {
 								important="A start temperature of 0 sets the start temperature to the number of cities squared."
 							/>
 						}
-						placeholder={String(startTemperature)}
+						placeholder={String(defaultStartTemperature)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultStartTemperature;
-							setStartTemperature(val);
+							setSetupObj({...setupObj, startTemperature: val});
 						}}
 					/>
 				</Grid.Col>
@@ -90,14 +88,14 @@ export default function SetupPermutationSA(): JSX.Element {
 					<Select
 						id="CoolingSchedule"
 						label={<TextWithTooltip text="Cooling Schedule" info="Write info here" />}
-						placeholder={coolingSchedule}
+						placeholder={defaultCoolingSchedule}
 						data={[
 							{value: "linear", label: "linear"},
 							{value: "exponential", label: "exponential"}
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultCoolingSchedule;
-							setCoolingSchedule(val);
+							setSetupObj({...setupObj, coolingSchedule: val});
 						}}
 						searchable
 						nothingFound="Cooling Schedule not found"
@@ -107,7 +105,7 @@ export default function SetupPermutationSA(): JSX.Element {
 					<Select
 						id="MutationMethod"
 						label={<TextWithTooltip text="Mutation method" info="Write info here" />}
-						placeholder={mutationMethod}
+						placeholder={defaultMutationMethod}
 						data={[
 							{value: "2-opt-normal", label: "2-opt-normal"},
 							{value: "2-opt-cheats", label: "2-opt-cheats"},
@@ -116,7 +114,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultMutationMethod;
-							setMutationMethod(val);
+							setSetupObj({...setupObj, mutationMethod: val});
 						}}
 						searchable
 						nothingFound="Mutate Method not found"

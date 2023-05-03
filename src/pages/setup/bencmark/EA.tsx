@@ -13,12 +13,12 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMutationFunc = "EqualDistFlip";
 	const defaultAmountOfRuns = 1;
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
-		mu: 1,
-		lambda: 1,
-		bitstrSize: 24,
-		fitnessFunc: "OneMax",
-		mutationFunc: "EqualDistFlip",
-		amountOfRuns: 1
+		mu: defaultMu,
+		lambda: defaultLambda,
+		bitstrSize: defaultBitstrSize,
+		fitnessFunc: defaultFitnessFunc,
+		mutationFunc: defaultMutationFunc,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	appShellPropsSetter({

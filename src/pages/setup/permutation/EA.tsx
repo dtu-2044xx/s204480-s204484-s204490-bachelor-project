@@ -18,37 +18,29 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	// Set states
-	const [genCount, setGenCount] = useState<number>(defaultGenCount);
-	const [mu, setMu] = useState<number>(defaultMu);
-	const [lambda, setLambda] = useState<number>(defaultLambda);
-	const [mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod);
-	const [crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod);
-	const [eaType, setEAType] = useState<string>(defaultEAType);
-	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
-	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
-	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+
+	// Object for containing all of the user's parameters
+	const [setupObj, setSetupObj] = useState<EAPermSetup>({
+		filePath: defaultFilePath,
+		genCount: defaultGenCount,
+		mu: defaultMu,
+		lambda: defaultLambda,
+		mutateMethod: defaultMutateMethod,
+		crossMethod: defaultCrossoverMethod,
+		eaType: defaultEAType,
+		timeLimit: defaultTimeLimit,
+		fitnessLimit: defaultFitnessLimit,
+		changeLimit: defaultChangeLimit
+	});
+
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Used to change the page to render */
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
-	// Object for containing all of the user's parameters
-	const setupObj: EAPermSetup = {
-		filePath,
-		genCount,
-		mu,
-		lambda,
-		mutateMethod,
-		crossMethod,
-		eaType,
-		timeLimit,
-		fitnessLimit,
-		changeLimit
-	};
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -166,7 +158,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
-							setGenCount(val);
+							setSetupObj({...setupObj, genCount: val});
 						}}
 					/>
 				</Grid.Col>
@@ -181,14 +173,14 @@ export default function SetupPermutationEA(): JSX.Element {
 								example="Examples: '5s', '1h1m5s'."
 							/>
 						}
-						placeholder={String(timeLimit)}
+						placeholder={String(defaultTimeLimit)}
 						min={1}
 						onChange={(event) => {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
 							else timeLimit = convertTimeLimit(val);
-							setTimeLimit(timeLimit);
+							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -202,11 +194,11 @@ export default function SetupPermutationEA(): JSX.Element {
 								important="Leave blank to disable this option."
 							/>
 						}
-						placeholder={String(fitnessLimit)}
+						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultFitnessLimit;
-							setFitnessLimit(val);
+							setSetupObj({...setupObj, fitnessLimit: val});
 						}}
 					/>
 				</Grid.Col>
@@ -220,11 +212,11 @@ export default function SetupPermutationEA(): JSX.Element {
 								important="Leave blank to disable this option."
 							/>
 						}
-						placeholder={String(changeLimit)}
+						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultChangeLimit;
-							setChangeLimit(val);
+							setSetupObj({...setupObj, changeLimit: val});
 						}}
 					/>
 				</Grid.Col>
@@ -237,11 +229,11 @@ export default function SetupPermutationEA(): JSX.Element {
 								info="Amount of individuals in the population"
 							/>
 						}
-						placeholder={String(mu)}
+						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultMu;
-							setMu(val);
+							setSetupObj({...setupObj, mu: val});
 						}}
 					/>
 				</Grid.Col>
@@ -254,11 +246,11 @@ export default function SetupPermutationEA(): JSX.Element {
 								info="Amount of offspring created each generation"
 							/>
 						}
-						placeholder={String(lambda)}
+						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultLambda;
-							setLambda(val);
+							setSetupObj({...setupObj, lambda: val});
 						}}
 					/>
 				</Grid.Col>
@@ -271,7 +263,7 @@ export default function SetupPermutationEA(): JSX.Element {
 								info="Method used for mutating offspring"
 							/>
 						}
-						placeholder={mutateMethod}
+						placeholder={defaultMutateMethod}
 						data={[
 							{value: "none", label: "None"},
 							{value: "2-opt-normal", label: "2-opt-normal"},
@@ -281,7 +273,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultMutateMethod;
-							setMutateMethod(val);
+							setSetupObj({...setupObj, mutateMethod: val});
 						}}
 						searchable
 						nothingFound="That method was not found"
@@ -296,7 +288,7 @@ export default function SetupPermutationEA(): JSX.Element {
 								info="Method used for mixing parents to create offspring"
 							/>
 						}
-						placeholder={crossMethod}
+						placeholder={defaultCrossoverMethod}
 						data={[
 							{value: "none", label: "None (clone an individual)"},
 							{value: "order", label: "Order crossover"},
@@ -304,7 +296,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultCrossoverMethod;
-							setCrossMethod(val);
+							setSetupObj({...setupObj, crossMethod: val});
 						}}
 						searchable
 						nothingFound="That method was not found"
@@ -317,7 +309,10 @@ export default function SetupPermutationEA(): JSX.Element {
 					{label: "(µ+λ)", value: "+"},
 					{label: "(µ,λ)", value: ","}
 				]}
-				onChange={setEAType}
+				onChange={(val: string) => {
+					if (val === undefined) val = defaultEAType;
+					setSetupObj({...setupObj, eaType: val});
+				}}
 			/>
 		</Stack>
 	);
