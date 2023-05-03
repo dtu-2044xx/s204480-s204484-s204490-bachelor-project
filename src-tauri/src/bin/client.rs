@@ -1,5 +1,9 @@
 use venom::{
-    problems::{tsp::perm::tsp_solution_perm::TSPSolutionPerm, TSPSolution},
+    algorithms::{
+        aco::mmas::computation_mmas_perm::ComputationMMASPerm,
+        ea::computation_ea_perm::ComputationEAPerm,
+    },
+    problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm,
     MessageState,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
@@ -24,7 +28,7 @@ impl Handler for Worker {
         if let Ok(text) = msg.into_text() {
             match serde_json::from_str::<MessageState>(&text) {
                 Ok(status) => match status.state {
-                    venom::AlgoStates::MMASSolReq {
+                    venom::AlgoStates::MMASPermReq {
                         amount,
                         path,
                         alpha,
@@ -33,9 +37,27 @@ impl Handler for Worker {
                     } => {
                         let mut sols: Vec<TSPSolutionPerm> = vec![];
                         for _ in 0..amount {
-                            let mut sol = TSPSolutionPerm::new_probs(&path, alpha, beta, &phero);
-                            sol.calculate_fitness();
-                            sols.push(sol);
+                            ComputationMMASPerm::create_new_solution(
+                                &path, alpha, beta, &phero, &mut sols,
+                            );
+                        }
+                        let state = MessageState {
+                            state: venom::AlgoStates::TSPPermSols { sols },
+                        };
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.send(json);
+                    }
+                    venom::AlgoStates::EAPermReq {
+                        amount,
+                        parents,
+                        crossover_method,
+                    } => {
+                        let mut sols: Vec<TSPSolutionPerm> = vec![];
+                        for _ in 0..amount {
+                            sols.push(ComputationEAPerm::create_new_solution(
+                                parents.clone(),
+                                &crossover_method,
+                            ));
                         }
                         let state = MessageState {
                             state: venom::AlgoStates::TSPPermSols { sols },

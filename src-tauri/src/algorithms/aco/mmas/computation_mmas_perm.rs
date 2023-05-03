@@ -38,6 +38,7 @@ pub struct MMASPermSetup {
     pub ants: usize,
     pub alpha: f64,
     pub beta: f64,
+    pub local_computation: bool,
 }
 
 pub struct ComputationMMASPerm {
@@ -51,6 +52,7 @@ pub struct ComputationMMASPerm {
     beta: Arc<f64>,
     end_conditions: EndConditions,
     minimize: Arc<bool>,
+    local_computation: bool,
 }
 
 impl ComputationMMASPerm {
@@ -63,6 +65,7 @@ impl ComputationMMASPerm {
         path: String,
         end_conditions: EndConditions,
         minimize: bool,
+        local_computation: bool,
     ) -> Self {
         let mmas_type: MMASTypes;
         match mmas_type_str.as_str() {
@@ -103,7 +106,20 @@ impl ComputationMMASPerm {
             beta: Arc::new(beta),
             end_conditions,
             minimize: Arc::new(minimize),
+            local_computation,
         }
+    }
+
+    pub fn create_new_solution(
+        path: &str,
+        alpha: f64,
+        beta: f64,
+        pheromones: &PheromonesPerm,
+        sols: &mut Vec<TSPSolutionPerm>,
+    ) {
+        let mut sol = TSPSolutionPerm::new_probs(path, alpha, beta, pheromones);
+        sol.calculate_fitness();
+        sols.push(sol);
     }
 }
 
@@ -148,103 +164,114 @@ impl PermComputation for ComputationMMASPerm {
                 break;
             }
 
+            // Increment the generation counter
             let mut cur_gen_lock = self.current_generation.lock().unwrap();
             *cur_gen_lock += 1;
             drop(cur_gen_lock);
 
-            let ants_left = Arc::new(Mutex::new(0));
+            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
             // Solutions that are found per generation
             let solutions = Arc::new(Mutex::<Vec<Vec<usize>>>::new(vec![]));
-            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
-            let mut handles: Vec<std::thread::JoinHandle<()>> = vec![];
-            let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
-            amount_of_threads *= 3;
 
-            if amount_of_threads > self.ants {
-                amount_of_threads = self.ants;
-            }
+            // Determine how to compute solutions
+            if self.local_computation {
+                // Using local multithreading:
+                let ants_left = Arc::new(Mutex::new(0));
+                let mut handles: Vec<std::thread::JoinHandle<()>> = vec![];
+                let mut amount_of_threads: usize =
+                    std::thread::available_parallelism().unwrap().into();
+                amount_of_threads *= 3;
 
-            // Create threads for handling the ants
-            /*for _ in 0..amount_of_threads {
-                let ants = self.ants.clone();
-                let ants_left = Arc::clone(&ants_left);
+                if amount_of_threads > self.ants {
+                    amount_of_threads = self.ants;
+                }
 
-                let alpha = Arc::clone(&self.alpha);
-                let beta = Arc::clone(&self.beta);
-                let path = Arc::clone(&self.path);
-                let pheromones = Arc::clone(&self.pheromones);
-                let solutions_made = Arc::clone(&solutions_made);
+                // Create threads for handling the ants
+                for _ in 0..amount_of_threads {
+                    let ants = self.ants.clone();
+                    let ants_left = Arc::clone(&ants_left);
 
-                 let handle = std::thread::spawn(move || {
-                    loop {
-                        let mut ants_lock = ants_left.lock().unwrap();
-                        if *ants_lock != ants {
-                            *ants_lock += 1;
-                            drop(ants_lock);
+                    let alpha = Arc::clone(&self.alpha);
+                    let beta = Arc::clone(&self.beta);
+                    let path = Arc::clone(&self.path);
+                    let pheromones = Arc::clone(&self.pheromones);
+                    let solutions_made = Arc::clone(&solutions_made);
 
-                            // Create new solution
-                            let phero_lock = pheromones.lock().unwrap();
-                            let mut new_sol: TSPSolutionPerm =
-                                TSPSolutionPerm::new_probs(&*path, *alpha, *beta, &phero_lock);
-                            new_sol.calculate_fitness();
-                            let mut solutions_made_lock = solutions_made.lock().unwrap();
-                            solutions_made_lock.push(new_sol);
-                            drop(solutions_made_lock);
-                            drop(phero_lock);
-                        } else {
-                            drop(ants_lock);
-                            break;
-                        }
-                    }
-                });
-                handles.push(handle);
-            }*/
+                    let handle = std::thread::spawn(move || {
+                        loop {
+                            let mut ants_lock = ants_left.lock().unwrap();
+                            if *ants_lock != ants {
+                                *ants_lock += 1;
+                                drop(ants_lock);
 
-            for handle in handles {
-                handle.join().unwrap();
-            }
-
-            connect("ws://127.0.0.1:5556", |out| {
-                let phero_lock = self.pheromones.lock().unwrap();
-                let state = MessageState {
-                    state: crate::AlgoStates::MMASSolReq {
-                        amount: self.ants,
-                        path: String::from(&*self.path),
-                        alpha: *self.alpha,
-                        beta: *self.beta,
-                        phero: phero_lock.clone(),
-                    },
-                };
-                let json = serde_json::to_string(&state).unwrap();
-                let _ = out.send(json);
-                let solutions_made = Arc::clone(&solutions_made);
-
-                move |msg: Message| {
-                    let mut done = false;
-                    if let Ok(text) = msg.into_text() {
-                        match serde_json::from_str::<MessageState>(&text) {
-                            Ok(status) => match status.state {
-                                crate::AlgoStates::TSPPermSols { sols } => {
-                                    let mut solutions_made_lock = solutions_made.lock().unwrap();
-                                    *solutions_made_lock = sols;
-                                    done = true;
-                                }
-                                _ => {
-                                    done = false;
-                                }
-                            },
-                            Err(e) => {
-                                println!("Could not parse status: {}\n", e);
+                                // Create new solution
+                                let phero_lock = pheromones.lock().unwrap();
+                                let mut solutions_made_lock = solutions_made.lock().unwrap();
+                                ComputationMMASPerm::create_new_solution(
+                                    &*path,
+                                    *alpha,
+                                    *beta,
+                                    &phero_lock,
+                                    &mut solutions_made_lock,
+                                );
+                                drop(solutions_made_lock);
+                                drop(phero_lock);
+                            } else {
+                                drop(ants_lock);
+                                break;
                             }
                         }
-                    }
-                    if done {
-                        out.close(CloseCode::Normal).unwrap();
-                    }
-                    Ok(())
+                    });
+                    handles.push(handle);
                 }
-            })
-            .unwrap();
+                for handle in handles {
+                    handle.join().unwrap();
+                }
+            } else {
+                // Using cluster
+                connect("ws://127.0.0.1:5556", |out| {
+                    let phero_lock = self.pheromones.lock().unwrap();
+                    let state = MessageState {
+                        state: crate::AlgoStates::MMASPermReq {
+                            amount: self.ants,
+                            path: String::from(&*self.path),
+                            alpha: *self.alpha,
+                            beta: *self.beta,
+                            phero: phero_lock.clone(),
+                        },
+                    };
+                    let json = serde_json::to_string(&state).unwrap();
+                    let _ = out.send(json);
+                    let solutions_made = Arc::clone(&solutions_made);
+
+                    move |msg: Message| {
+                        let mut done = false;
+                        if let Ok(text) = msg.into_text() {
+                            match serde_json::from_str::<MessageState>(&text) {
+                                Ok(status) => match status.state {
+                                    crate::AlgoStates::TSPPermSols { sols } => {
+                                        let mut solutions_made_lock =
+                                            solutions_made.lock().unwrap();
+                                        *solutions_made_lock = sols;
+                                        done = true;
+                                    }
+                                    _ => {
+                                        done = false;
+                                    }
+                                },
+                                Err(e) => {
+                                    println!("Could not parse status: {}\n", e);
+                                }
+                            }
+                        }
+                        if done {
+                            out.close(CloseCode::Normal).unwrap();
+                        }
+                        Ok(())
+                    }
+                })
+                .unwrap();
+            }
 
             // Compare fitness and save best
             let solutions_made_lock = solutions_made.lock().unwrap();

@@ -5,6 +5,7 @@ pub mod frontend_data;
 pub mod helper_functions;
 pub mod problems;
 use algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
+use enumerators::CrossOverFunction;
 use problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm;
 use serde::{Deserialize, Serialize};
 
@@ -16,12 +17,17 @@ pub struct MessageState {
 
 #[derive(Serialize, Deserialize, Debug)]
 pub enum AlgoStates {
-    MMASSolReq {
+    MMASPermReq {
         amount: usize,
         path: String,
         alpha: f64,
         beta: f64,
         phero: PheromonesPerm,
+    },
+    EAPermReq {
+        amount: usize,
+        parents: Vec<TSPSolutionPerm>,
+        crossover_method: CrossOverFunction,
     },
     TSPPermSols {
         sols: Vec<TSPSolutionPerm>,

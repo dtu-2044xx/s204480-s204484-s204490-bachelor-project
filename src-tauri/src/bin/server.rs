@@ -37,7 +37,7 @@ impl Handler for Central {
                         drop(sols_lock);
                     }
                     // Receiving request from user
-                    venom::AlgoStates::MMASSolReq {
+                    venom::AlgoStates::MMASPermReq {
                         amount,
                         path,
                         alpha,
@@ -47,12 +47,29 @@ impl Handler for Central {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
                         let state = MessageState {
-                            state: venom::AlgoStates::MMASSolReq {
+                            state: venom::AlgoStates::MMASPermReq {
                                 amount: amount / w,
                                 path,
                                 alpha,
                                 beta,
                                 phero,
+                            },
+                        };
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
+                    }
+                    venom::AlgoStates::EAPermReq {
+                        amount,
+                        parents,
+                        crossover_method,
+                    } => {
+                        *self.request_amount.lock().unwrap() = amount;
+                        let w = *self.workers.lock().unwrap();
+                        let state = MessageState {
+                            state: venom::AlgoStates::EAPermReq {
+                                amount: amount / w,
+                                parents,
+                                crossover_method,
                             },
                         };
                         let json = serde_json::to_string(&state).unwrap();

@@ -79,6 +79,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
                 true,
                 end_conditions,
                 setup.file_path,
+                setup.local_computation,
             );
             ea.run(&gen_data, &genes_data, &next, &stop);
         });
@@ -163,6 +164,7 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
                 setup.file_path,
                 end_conditions,
                 true,
+                setup.local_computation,
             );
             mmas.run(&gen_data, &genes_data, &next, &stop);
         });
