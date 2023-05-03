@@ -82,7 +82,35 @@ export default function AppShellMain(): JSX.Element {
 					const hotStart: HTMLElement = document.querySelector(
 						"#startBtn"
 					) as HTMLElement;
-					hotStart.click();
+					if (appShellProps.computation?.validInput ?? false) {
+						hotStart.click();
+					}
+				}
+			],
+			[
+				"mod+i",
+				() => {
+					const hotInfo: HTMLElement = document.querySelector("#infoBtn") as HTMLElement;
+					hotInfo.click();
+				}
+			],
+			[
+				"Escape",
+				() => {
+					const hotBack: HTMLElement = document.querySelector("#backBtn") as HTMLElement;
+					hotBack.click();
+				}
+			],
+			[
+				"mod+e",
+				() => {
+					setNavOpened((o) => !o);
+				}
+			],
+			[
+				"mod+k",
+				() => {
+					console.log("new color");
 				}
 			]
 		],
@@ -134,7 +162,7 @@ export default function AppShellMain(): JSX.Element {
 							onClick={() => {
 								setNavOpened((o) => !o);
 							}}
-							size="md"
+							size="sm"
 						/>
 						<Button<typeof Link>
 							variant="subtle"

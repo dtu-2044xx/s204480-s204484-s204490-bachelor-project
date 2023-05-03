@@ -4,6 +4,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -11,21 +12,19 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = "exponential";
 	const defaultMutationMethod = "2-opt-normal";
-	// Set values
+
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
-	const [startTemperature, setStartTemperature] = useState<number>(defaultStartTemperature);
-	const [coolingSchedule, setCoolingSchedule] = useState<string>(defaultCoolingSchedule);
-	const [mutationMethod, setMutationMethod] = useState<string>(defaultMutationMethod);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
-	//
+
 	// Object with user's parameters
-	const setupObj: SAPermSetup = {
-		filePath,
-		startTemperature,
-		coolingSchedule,
-		mutationMethod
-	};
+	const [setupObj, setSetupObj] = useState<SAPermSetup>({
+		filePath: defaultFilePath,
+		startTemperature: defaultStartTemperature,
+		coolingSchedule: defaultCoolingSchedule,
+		mutationMethod: defaultMutationMethod
+	});
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
@@ -71,27 +70,32 @@ export default function SetupPermutationSA(): JSX.Element {
 					<NumberInput
 						id="StartTemperature"
 						className="test"
-						label="Start Temperature"
-						placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of cities squared.`}
+						label={
+							<TextWithTooltip
+								text="Start Temperature"
+								important="A start temperature of 0 sets the start temperature to the number of cities squared."
+							/>
+						}
+						placeholder={String(defaultStartTemperature)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultStartTemperature;
-							setStartTemperature(val);
+							setSetupObj({...setupObj, startTemperature: val});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="CoolingSchedule"
-						label="Cooling Schedule"
-						placeholder={`Default is ${defaultCoolingSchedule}`}
+						label={<TextWithTooltip text="Cooling Schedule" info="Write info here" />}
+						placeholder={defaultCoolingSchedule}
 						data={[
 							{value: "linear", label: "linear"},
 							{value: "exponential", label: "exponential"}
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultCoolingSchedule;
-							setCoolingSchedule(val);
+							setSetupObj({...setupObj, coolingSchedule: val});
 						}}
 						searchable
 						nothingFound="Cooling Schedule not found"
@@ -100,8 +104,8 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="MutationMethod"
-						label="Mutation method"
-						placeholder={`Default is ${defaultMutationMethod}`}
+						label={<TextWithTooltip text="Mutation method" info="Write info here" />}
+						placeholder={defaultMutationMethod}
 						data={[
 							{value: "2-opt-normal", label: "2-opt-normal"},
 							{value: "2-opt-cheats", label: "2-opt-cheats"},
@@ -110,7 +114,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultMutationMethod;
-							setMutationMethod(val);
+							setSetupObj({...setupObj, mutationMethod: val});
 						}}
 						searchable
 						nothingFound="Mutate Method not found"

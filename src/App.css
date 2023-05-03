@@ -40,6 +40,10 @@
   height: 100%;
 }
 
+.footer-data-item {
+  font-size: 0.75rem;
+}
+
 .footer-data-container {
   /* border: 2px dashed red; */
   width: 100%;
@@ -49,19 +53,12 @@
   align-content: center;
 }
 
-/* 
-.footer-data-category {
-  border: 2px solid black;
-  
-} 
-*/
-
 .footer-data-group {
   column-gap: 0px;
 }
 
 .footer-data-value {
-  width: 70px;
+  width: 60px;
 }
 
 .footer-left {
