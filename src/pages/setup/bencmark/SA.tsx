@@ -3,6 +3,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABenchSetup} from "../../../RustTypes";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -62,8 +63,13 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		<Stack>
 			<NumberInput
 				id="temp"
-				label="Start Temperature"
-				placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of bits squared`}
+				label={
+					<TextWithTooltip
+						text="Start Temperature"
+						info="A start temperature of 0 sets the start temperature to the number of bits squared"
+					/>
+				}
+				placeholder={String(defaultStartTemperature)}
 				min={0}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultStartTemperature;
@@ -72,8 +78,13 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			/>
 			<Select
 				id="cooling"
-				label="Cooling Schedule"
-				placeholder={`Method used for decreasing the temperature. Default is ${defaultCoolingSchedule}.`}
+				label={
+					<TextWithTooltip
+						text="Cooling Schedule"
+						info="Method used for decreasing the temperature."
+					/>
+				}
+				placeholder={String(defaultCoolingSchedule)}
 				data={[
 					{value: "exponential", label: "Exponential"},
 					{value: "linear", label: "Linear"}
@@ -86,8 +97,13 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			/>
 			<NumberInput
 				id="bitStrSize"
-				label="Bitstring size"
-				placeholder={`The amount of bits solutions consist of. Default is ${defaultBitstrSize}.`}
+				label={
+					<TextWithTooltip
+						text="Bitstring size"
+						info="The amount of bits solutions consist of."
+					/>
+				}
+				placeholder={String(defaultBitstrSize)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultBitstrSize;
@@ -96,8 +112,13 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			/>
 			<Select
 				id="fitnessFunc"
-				label="Fitness function"
-				placeholder={`Function used to determine the fitness of solutions. Default is ${defaultFitnessFunction}.`}
+				label={
+					<TextWithTooltip
+						text="Fitness function"
+						info="Function used to determine the fitness of solutions."
+					/>
+				}
+				placeholder={defaultFitnessFunction}
 				data={[
 					{value: "OneMax", label: "OneMax"},
 					{value: "LeadingOnes", label: "LeadingOnes"}
@@ -110,8 +131,13 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			/>
 			<Select
 				id="mutateMethod"
-				label="Mutation method"
-				placeholder={`Method used for mutating offspring. Default is ${defaultMutationFunction}.`}
+				label={
+					<TextWithTooltip
+						text="Mutation method"
+						info="Method used for mutating offspring."
+					/>
+				}
+				placeholder={defaultMutationFunction}
 				data={[
 					{
 						value: "EqualDistFlip",
@@ -126,8 +152,14 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			/>
 			<NumberInput
 				id="mutateProb"
-				label="Mutation Probability"
-				placeholder="Probability of flipping each bit. Default is 1 / bitstring-size. 0 sets it to default."
+				label={
+					<TextWithTooltip
+						text="Mutation Probability"
+						info="Probability of flipping each bit."
+						important="0 sets it to default."
+					/>
+				}
+				placeholder={String(defaultMutationProbability)}
 				min={0}
 				onChange={(val: number) => {
 					if (val === undefined) val = 0;
@@ -137,8 +169,13 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			<NumberInput
 				id="numberOfRuns"
 				hideControls
-				label="Amount of Runs"
-				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
+				label={
+					<TextWithTooltip
+						text="Amount of Runs"
+						info="The amount of times to run these configurations concurrently."
+					/>
+				}
+				placeholder={String(defaultAmountOfRuns)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultAmountOfRuns;

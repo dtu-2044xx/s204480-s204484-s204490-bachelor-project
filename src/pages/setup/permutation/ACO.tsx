@@ -4,6 +4,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import type {ACOPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -127,9 +128,14 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						label="Generation count"
-						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
-						withAsterisk
+						label={
+							<TextWithTooltip
+								text="Generation count"
+								info="Amount of generations to create before stopping the computaion"
+								important="0 disables this option"
+							/>
+						}
+						placeholder={String(genCount)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
@@ -140,8 +146,15 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
-						label="Time limit"
-						placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
+						label={
+							<TextWithTooltip
+								text="Time limit"
+								info="Time before stopping the computation."
+								important="Leave blank to disable this option."
+								example="Examples: '5s', '1h1m5s'."
+							/>
+						}
+						placeholder={String(timeLimit)}
 						min={1}
 						onChange={(event) => {
 							const val = event.currentTarget.value;
@@ -155,8 +168,14 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						label="Desired fitness value"
-						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
+						label={
+							<TextWithTooltip
+								text="Desired fitness value"
+								info="Fitness value to reach to stop the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(fitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultFitnessLimit;
@@ -167,8 +186,14 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						label="Limit without change"
-						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
+						label={
+							<TextWithTooltip
+								text="Limit without change"
+								info="Amount of generations created without an improvement before stopping the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(changeLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultChangeLimit;
@@ -179,9 +204,13 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="ants"
-						label="Number of ants"
-						placeholder={`The number of ants that traverse each generation. Default is ${defaultAnts}.`}
-						withAsterisk
+						label={
+							<TextWithTooltip
+								text="Number of ants"
+								info="The number of ants that traverse each generation."
+							/>
+						}
+						placeholder={String(ants)}
 						min={1}
 						step={1}
 						precision={0}
@@ -194,9 +223,13 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="alpha"
-						label="Alpha parameter"
-						placeholder={`How much the pheromone weight statistically. Default is ${defaultAlpha}.`}
-						withAsterisk
+						label={
+							<TextWithTooltip
+								text="Alpha parameter"
+								info="How much the pheromone weight statistically."
+							/>
+						}
+						placeholder={String(alpha)}
 						min={0.01}
 						step={0.01}
 						precision={2}
@@ -209,9 +242,13 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="beta"
-						label="Beta parameter"
-						placeholder={`How much the edge length weight statistically. Default is ${defaultBeta}.`}
-						withAsterisk
+						label={
+							<TextWithTooltip
+								text="Beta parameter"
+								info="How much the edge length weight statistically."
+							/>
+						}
+						placeholder={String(beta)}
 						min={0.01}
 						step={0.01}
 						precision={2}
@@ -224,9 +261,13 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="evaporation"
-						label="Evaporation parameter"
-						placeholder={`How much the pheromone evaporates each generation. Default is ${defaultEvaporation}.`}
-						withAsterisk
+						label={
+							<TextWithTooltip
+								text="Evaporation parameter"
+								info="How much the pheromone evaporates each generation."
+							/>
+						}
+						placeholder={String(evaporation)}
 						min={0.01}
 						step={0.01}
 						precision={2}

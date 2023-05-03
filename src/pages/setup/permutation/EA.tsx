@@ -4,6 +4,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -152,8 +153,16 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						label="Generation count"
-						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
+						// label="Generation count"
+						label={
+							<TextWithTooltip
+								text="Generation count"
+								info="Amount of generations to create before stopping the
+								computaion."
+								important="0 disables this option"
+							/>
+						}
+						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
@@ -164,8 +173,15 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
-						label="Time limit"
-						placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
+						label={
+							<TextWithTooltip
+								text="Time limit"
+								info="Time before stopping the computation."
+								important="Leave blank to disable this option."
+								example="Examples: '5s', '1h1m5s'."
+							/>
+						}
+						placeholder={String(timeLimit)}
 						min={1}
 						onChange={(event) => {
 							const val = event.currentTarget.value;
@@ -179,8 +195,14 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						label="Desired fitness value"
-						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
+						label={
+							<TextWithTooltip
+								text="Desired fitness value."
+								info="Fitness value to reach to stop the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(fitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultFitnessLimit;
@@ -191,8 +213,14 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						label="Limit without change"
-						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
+						label={
+							<TextWithTooltip
+								text="Limit without change."
+								info="Amount of generations created without an improvement before stopping the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(changeLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultChangeLimit;
@@ -203,8 +231,13 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						label="Population size ('µ' or 'mu')"
-						placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
+						label={
+							<TextWithTooltip
+								text="Population size ('µ' or 'mu')"
+								info="Amount of individuals in the population"
+							/>
+						}
+						placeholder={String(mu)}
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultMu;
@@ -215,8 +248,13 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						label="Offspring count ('λ' or 'lambda')"
-						placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
+						label={
+							<TextWithTooltip
+								text="Offspring count ('λ' or 'lambda')"
+								info="Amount of offspring created each generation"
+							/>
+						}
+						placeholder={String(lambda)}
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultLambda;
@@ -227,8 +265,13 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
-						label="Mutation method"
-						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
+						label={
+							<TextWithTooltip
+								text="Mutation method"
+								info="Method used for mutating offspring"
+							/>
+						}
+						placeholder={mutateMethod}
 						data={[
 							{value: "none", label: "None"},
 							{value: "2-opt-normal", label: "2-opt-normal"},
@@ -247,8 +290,13 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
-						label="Crossover method"
-						placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
+						label={
+							<TextWithTooltip
+								text="Crossover method"
+								info="Method used for mixing parents to create offspring"
+							/>
+						}
+						placeholder={crossMethod}
 						data={[
 							{value: "none", label: "None (clone an individual)"},
 							{value: "order", label: "Order crossover"},

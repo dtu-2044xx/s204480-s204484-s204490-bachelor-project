@@ -4,6 +4,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../RustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -71,8 +72,13 @@ export default function SetupPermutationSA(): JSX.Element {
 					<NumberInput
 						id="StartTemperature"
 						className="test"
-						label="Start Temperature"
-						placeholder={`Default is ${defaultStartTemperature}. A start temperature of 0 sets the start temperature to the number of cities squared.`}
+						label={
+							<TextWithTooltip
+								text="Start Temperature"
+								important="A start temperature of 0 sets the start temperature to the number of cities squared."
+							/>
+						}
+						placeholder={String(startTemperature)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultStartTemperature;
@@ -83,8 +89,8 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="CoolingSchedule"
-						label="Cooling Schedule"
-						placeholder={`Default is ${defaultCoolingSchedule}`}
+						label={<TextWithTooltip text="Cooling Schedule" info="Write info here" />}
+						placeholder={coolingSchedule}
 						data={[
 							{value: "linear", label: "linear"},
 							{value: "exponential", label: "exponential"}
@@ -100,8 +106,8 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="MutationMethod"
-						label="Mutation method"
-						placeholder={`Default is ${defaultMutationMethod}`}
+						label={<TextWithTooltip text="Mutation method" info="Write info here" />}
+						placeholder={mutationMethod}
 						data={[
 							{value: "2-opt-normal", label: "2-opt-normal"},
 							{value: "2-opt-cheats", label: "2-opt-cheats"},
