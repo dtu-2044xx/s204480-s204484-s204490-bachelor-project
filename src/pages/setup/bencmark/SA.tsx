@@ -2,7 +2,7 @@ import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import type {SABitsSetup} from "../../../RustTypes";
+import type {SABitsSetup} from "../../../rustTypes";
 
 export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultStartTemperature = 0;

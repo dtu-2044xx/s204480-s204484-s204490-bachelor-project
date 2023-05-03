@@ -1,7 +1,7 @@
 import {Stack, Grid, NumberInput, Select} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {SAPermSetup} from "../../../RustTypes";
+import type {SAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 

@@ -2,7 +2,7 @@ import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import {type MMASBitsSetup} from "../../../RustTypes";
+import {type MMASBitsSetup} from "../../../rustTypes";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
