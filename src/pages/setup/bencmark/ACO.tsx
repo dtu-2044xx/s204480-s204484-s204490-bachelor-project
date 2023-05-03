@@ -1,9 +1,9 @@
 import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import type {ACOBenchSetup} from "../../../RustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {type MMASBitsSetup} from "../../../rustTypes";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
@@ -11,7 +11,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 	const defaultMMASTypeStr = "Star";
 	const defaultFitnessFunc = "OneMax";
 	const defaultAmountOfRuns = 1;
-	const [setupObj, setSetupObj] = useState<ACOBenchSetup>({
+	const [setupObj, setSetupObj] = useState<MMASBitsSetup>({
 		evaporation: 0.5,
 		bitstrSize: 24,
 		mmasTypeStr: "Star",
@@ -44,7 +44,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startACO(): void {
-		invoke("setup_bit_aco", {setup: setupObj})
+		invoke("setup_bit_mmas", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully sent ACO benchmark request to backend.");
 			})

@@ -1,7 +1,7 @@
 import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {EAPermSetup} from "../../../RustTypes";
+import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";

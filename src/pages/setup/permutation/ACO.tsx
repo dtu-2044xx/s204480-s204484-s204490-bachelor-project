@@ -1,7 +1,7 @@
 import {NumberInput, SegmentedControl, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {ACOPermSetup} from "../../../RustTypes";
+import type {MMASPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
@@ -10,7 +10,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
-	const defaultAnts = 1;
+	const defaultAnts = navigator.hardwareConcurrency;
 	const defaultAlpha = 1;
 	const defaultBeta = 1;
 	const defaultTimeLimit = 0;
@@ -34,7 +34,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 	/* Object for containing all of the user's parameters */
-	const setupObj: ACOPermSetup = {
+	const setupObj: MMASPermSetup = {
 		filePath,
 		genCount,
 		timeLimit,
@@ -67,7 +67,7 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* When called it starts the ACO computation with the user's parameters. */
 	function startPermACO(): void {
-		invoke("setup_perm_aco", {setup: setupObj})
+		invoke("setup_perm_mmas", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully started perm ACO");
 			})
@@ -207,7 +207,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						label={
 							<TextWithTooltip
 								text="Number of ants"
-								info="The number of ants that traverse each generation."
+								info="The number of ants that traverse each generation. One for every logical CPU"
 							/>
 						}
 						placeholder={String(ants)}

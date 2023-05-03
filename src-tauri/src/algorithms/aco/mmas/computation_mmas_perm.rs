@@ -1,24 +1,46 @@
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
-    vec,
 };
 
+use ts_rs::TS;
+
 use crate::{
-    ea::end_conditions_ea::EndConditions,
+    algorithms::{aco::Pheromones, end_conditions::EndConditions},
+    computations::PermComputation,
     enumerators::MMASTypes,
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-    traits::{PermComputation, TSPSolution},
-    tsp_parser::{tsp_parser, Node, TSPInstance},
+    problems::{
+        tsp::{
+            perm::tsp_solution_perm::TSPSolutionPerm,
+            tsp_instance::{tsp_parser, Node, TSPInstance},
+        },
+        TSPSolution,
+    },
 };
 
-use super::pheromones_perm::Pheromones;
+use super::pheromones_perm::PheromonesPerm;
 
-pub struct ComputationACOPerm {
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MMASPermSetup {
+    pub change_limit: usize,
+    pub fitness_limit: usize,
+    pub gen_count: usize,
+    pub time_limit: usize,
+    pub file_path: String,
+    pub evaporation: f64,
+    pub mmas_type_str: String,
+    pub ants: usize,
+    pub alpha: f64,
+    pub beta: f64,
+}
+
+pub struct ComputationMMASPerm {
     current_generation: Arc<Mutex<usize>>,
-    pheromones: Arc<Mutex<Pheromones>>,
+    pheromones: Arc<Mutex<PheromonesPerm>>,
     mmas_type: Arc<MMASTypes>,
     solution: Arc<Mutex<TSPSolutionPerm>>,
     path: Arc<String>,
@@ -26,9 +48,10 @@ pub struct ComputationACOPerm {
     alpha: Arc<f64>,
     beta: Arc<f64>,
     end_conditions: EndConditions,
+    minimize: Arc<bool>,
 }
 
-impl ComputationACOPerm {
+impl ComputationMMASPerm {
     pub fn new(
         evaporation: f64,
         mmas_type_str: String,
@@ -37,6 +60,7 @@ impl ComputationACOPerm {
         beta: f64,
         path: String,
         end_conditions: EndConditions,
+        minimize: bool,
     ) -> Self {
         let mmas_type: MMASTypes;
         match mmas_type_str.as_str() {
@@ -56,7 +80,7 @@ impl ComputationACOPerm {
         let size = tsp_instance.matrix_dim;
 
         // Create initial pheromone table
-        let mut pheromones: Pheromones = Pheromones::new(size, evaporation);
+        let mut pheromones: PheromonesPerm = PheromonesPerm::new(size, evaporation);
 
         // Construct first solution
         let mut solution: TSPSolutionPerm =
@@ -76,11 +100,12 @@ impl ComputationACOPerm {
             alpha: Arc::new(alpha),
             beta: Arc::new(beta),
             end_conditions,
+            minimize: Arc::new(minimize),
         }
     }
 }
 
-impl PermComputation for ComputationACOPerm {
+impl PermComputation for ComputationMMASPerm {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
@@ -128,6 +153,7 @@ impl PermComputation for ComputationACOPerm {
             let ants_left = Arc::new(Mutex::new(0));
             // Solutions that are found per generation
             let solutions = Arc::new(Mutex::<Vec<Vec<usize>>>::new(vec![]));
+            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
             let mut handles = vec![];
             let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
             amount_of_threads *= 3;
@@ -135,9 +161,6 @@ impl PermComputation for ComputationACOPerm {
             if amount_of_threads > self.ants {
                 amount_of_threads = self.ants;
             }
-
-            // Indicate if the current generation has found a better solution, compared to the previous generation
-            let sol_inserted = Arc::new(Mutex::new(false));
 
             // Create threads for handling the ants
             for _ in 0..amount_of_threads {
@@ -147,14 +170,8 @@ impl PermComputation for ComputationACOPerm {
                 let alpha = Arc::clone(&self.alpha);
                 let beta = Arc::clone(&self.beta);
                 let path = Arc::clone(&self.path);
-                let mmas_type = Arc::clone(&self.mmas_type);
                 let pheromones = Arc::clone(&self.pheromones);
-                let solution = Arc::clone(&self.solution);
-                let solutions = Arc::clone(&solutions);
-                let generations = Arc::clone(&generations);
-                let fitnesses = Arc::clone(&fitnesses);
-                let current_generation = Arc::clone(&self.current_generation);
-                let sol_inserted = Arc::clone(&sol_inserted);
+                let solutions_made = Arc::clone(&solutions_made);
 
                 let handle = std::thread::spawn(move || {
                     loop {
@@ -168,57 +185,10 @@ impl PermComputation for ComputationACOPerm {
                             let mut new_sol: TSPSolutionPerm =
                                 TSPSolutionPerm::new_probs(&*path, *alpha, *beta, &phero_lock);
                             new_sol.calculate_fitness();
+                            let mut solutions_made_lock = solutions_made.lock().unwrap();
+                            solutions_made_lock.push(new_sol);
+                            drop(solutions_made_lock);
                             drop(phero_lock);
-
-                            // Compare fitness and save best
-                            let mut solution_lock = solution.lock().unwrap();
-                            let mut new_sol_chosen = false;
-                            match *mmas_type {
-                                MMASTypes::NonStar => {
-                                    if new_sol.get_fitness() <= solution_lock.get_fitness() {
-                                        *solution_lock = new_sol;
-                                        new_sol_chosen = true;
-                                    }
-                                }
-                                MMASTypes::Star => {
-                                    if new_sol.get_fitness() < solution_lock.get_fitness() {
-                                        *solution_lock = new_sol;
-                                        new_sol_chosen = true;
-                                    }
-                                }
-                            }
-
-                            let mut fit_lock = fitnesses.lock().unwrap();
-                            let mut gen_lock = generations.lock().unwrap();
-                            let cur_gen_lock = current_generation.lock().unwrap();
-
-                            // If a better solution has been found, it needs to be saved, so that the other ants/threads can also see it
-                            if new_sol_chosen {
-                                let mut sol_inserted_lock = sol_inserted.lock().unwrap();
-
-                                // If a solution has already been added this generation, then it has to be removed, so that the better solution can be saved at its index
-                                if *sol_inserted_lock {
-                                    gen_lock.pop().unwrap();
-                                    fit_lock.pop().unwrap();
-                                }
-
-                                let gen_l = gen_lock.len();
-                                let fit_l = fit_lock.len();
-
-                                gen_lock.insert(gen_l, *cur_gen_lock);
-                                fit_lock.insert(fit_l, solution_lock.get_fitness());
-
-                                *sol_inserted_lock = true;
-                                drop(sol_inserted_lock);
-                            }
-
-                            let mut solutions_lock = solutions.lock().unwrap();
-                            solutions_lock.push(solution_lock.get_solution().clone());
-                            drop(fit_lock);
-                            drop(gen_lock);
-                            drop(cur_gen_lock);
-                            drop(solutions_lock);
-                            drop(solution_lock);
                         } else {
                             drop(ants_lock);
                             break;
@@ -231,6 +201,49 @@ impl PermComputation for ComputationACOPerm {
             for handle in handles {
                 handle.join().unwrap();
             }
+
+            // Compare fitness and save best
+            let solutions_made_lock = solutions_made.lock().unwrap();
+            let mut solution_lock = self.solution.lock().unwrap();
+            for sol in &*solutions_made_lock {
+                match *self.mmas_type {
+                    MMASTypes::NonStar => {
+                        if sol.get_fitness() <= solution_lock.get_fitness() && *self.minimize {
+                            *solution_lock = sol.clone();
+                        } else if sol.get_fitness() >= solution_lock.get_fitness()
+                            && !*self.minimize
+                        {
+                            *solution_lock = sol.clone();
+                        }
+                    }
+                    MMASTypes::Star => {
+                        if sol.get_fitness() < solution_lock.get_fitness() && *self.minimize {
+                            *solution_lock = sol.clone();
+                        } else if sol.get_fitness() > solution_lock.get_fitness() && !*self.minimize
+                        {
+                            *solution_lock = sol.clone();
+                        }
+                    }
+                }
+            }
+
+            let mut fit_lock = fitnesses.lock().unwrap();
+            let mut gen_lock = generations.lock().unwrap();
+            let cur_gen_lock = self.current_generation.lock().unwrap();
+
+            let gen_l = gen_lock.len();
+            let fit_l = fit_lock.len();
+
+            gen_lock.insert(gen_l, *cur_gen_lock);
+            fit_lock.insert(fit_l, solution_lock.get_fitness());
+
+            let mut solutions_lock = solutions.lock().unwrap();
+            solutions_lock.push(solution_lock.get_solution().clone());
+            drop(fit_lock);
+            drop(gen_lock);
+            drop(cur_gen_lock);
+            drop(solutions_lock);
+            drop(solution_lock);
 
             // Update pheromones w.r.t best solution
             let solutions_lock = solutions.lock().unwrap();

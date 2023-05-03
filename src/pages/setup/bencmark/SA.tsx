@@ -2,7 +2,7 @@ import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import type {SABenchSetup} from "../../../RustTypes";
+import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupBenchmarkSA(): JSX.Element {
@@ -13,7 +13,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultMutationFunction = "EqualDistFlip";
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
-	const [setupObj, setSetupObj] = useState<SABenchSetup>({
+	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
 		bitstrSize: defaultBitstrSize,

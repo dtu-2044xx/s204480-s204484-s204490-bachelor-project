@@ -1,24 +1,37 @@
 use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
+use ts_rs::TS;
 
 use crate::{
+    algorithms::aco::Pheromones,
+    computations::BitComputation,
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::tsp::bitstring::tsp_solution_bits::TSPSolutionBits,
-    traits::{GenComputation, TSPSolution},
+    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
 };
 
-use super::pheromones::Pheromones;
+use super::pheromones_bits::PheromonesBits;
 
-/// Represents an object that computes ACO with bitstrings
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct MMASBitsSetup {
+    pub evaporation: f64,
+    pub bitstr_size: usize,
+    pub mmas_type_str: String,
+    pub fitness_func_str: String,
+    pub amount_of_runs: usize,
+}
+
+/// Represents an object that computes MMAS with bitstrings
 #[derive(Debug, PartialEq, Clone)]
-pub struct ComputationACOBits {
+pub struct ComputationMMASBits {
     current_generation: usize,
     optimal_fitness: usize,
     optimal_solution: BitVec,
-    pheromones: Pheromones,
+    pheromones: PheromonesBits,
     mmas_type: MMASTypes,
     solution: TSPSolutionBits,
     fitness_func: FitnessFunction,
@@ -26,7 +39,7 @@ pub struct ComputationACOBits {
     index: usize,
 }
 
-impl ComputationACOBits {
+impl ComputationMMASBits {
     pub fn new(
         evaporation: f64,
         bitstr_size: usize,
@@ -50,14 +63,14 @@ impl ComputationACOBits {
             HelperFunctions::string_to_fitness_enum(fitness_func_str);
 
         // Set all pheromones to 1/2
-        let mut pheromones: Pheromones = Pheromones::new(bitstr_size, evaporation);
+        let mut pheromones: PheromonesBits = PheromonesBits::new(bitstr_size, evaporation);
 
         // Construct first solution
         let mut probs: Vec<f64> = Vec::with_capacity(bitstr_size);
         for i in 0..bitstr_size {
             probs.push(
-                (pheromones.lookup(i, true))
-                    / (pheromones.lookup(i, false) + pheromones.lookup(i, true)),
+                (pheromones.lookup(i, true as usize))
+                    / (pheromones.lookup(i, false as usize) + pheromones.lookup(i, true as usize)),
             )
         }
         let mut solution: TSPSolutionBits = TSPSolutionBits::new_probs(
@@ -87,7 +100,7 @@ impl ComputationACOBits {
     }
 }
 
-impl GenComputation for ComputationACOBits {
+impl BitComputation for ComputationMMASBits {
     fn run(
         &mut self,
         gen_data: &Arc<Mutex<Vec<BitGenData>>>,
@@ -111,8 +124,9 @@ impl GenComputation for ComputationACOBits {
             let mut probs: Vec<f64> = Vec::with_capacity(self.bitstr_size);
             for i in 0..self.bitstr_size {
                 probs.push(
-                    (self.pheromones.lookup(i, true))
-                        / (self.pheromones.lookup(i, false) + self.pheromones.lookup(i, true)),
+                    (self.pheromones.lookup(i, true as usize))
+                        / (self.pheromones.lookup(i, false as usize)
+                            + self.pheromones.lookup(i, true as usize)),
                 )
             }
             let mut new_sol: TSPSolutionBits = TSPSolutionBits::new_probs(
@@ -200,8 +214,8 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let aco: ComputationACOBits =
-            ComputationACOBits::new(0.5, 4, "Star".to_string(), "OneMax".to_string());
+        let aco: ComputationMMASBits =
+            ComputationMMASBits::new(0.5, 4, "Star".to_string(), "OneMax".to_string());
         assert_eq!(aco.current_generation, 0);
         assert_eq!(aco.optimal_fitness, 4);
         assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));

@@ -3,7 +3,7 @@ use rand::Rng;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
-    traits::TSPSolution,
+    problems::TSPSolution,
 };
 
 /// Represents a TSP Solution in a bitstring search space.

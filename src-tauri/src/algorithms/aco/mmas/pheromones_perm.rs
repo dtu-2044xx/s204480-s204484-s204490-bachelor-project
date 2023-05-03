@@ -1,5 +1,7 @@
+use crate::algorithms::aco::Pheromones;
+
 #[derive(Debug, PartialEq, Clone)]
-pub struct Pheromones {
+pub struct PheromonesPerm {
     values: Vec<Vec<f64>>,
     evaporation: f64,
     max_phero: f64,
@@ -7,7 +9,7 @@ pub struct Pheromones {
     size: usize,
 }
 
-impl Pheromones {
+impl PheromonesPerm {
     pub fn new(size: usize, evaporation: f64) -> Self {
         let mut values: Vec<Vec<f64>> = Vec::new();
         for i in 0..size {
@@ -24,8 +26,10 @@ impl Pheromones {
             size,
         }
     }
+}
 
-    pub fn update(&mut self, solution: Vec<usize>) {
+impl Pheromones<Vec<usize>> for PheromonesPerm {
+    fn update(&mut self, solution: Vec<usize>) {
         // Find edges that are part of given solution
         let mut sol_edges: Vec<(usize, usize)> = Vec::with_capacity(self.size);
         for i in 0..self.size {
@@ -54,7 +58,7 @@ impl Pheromones {
         }
     }
 
-    pub fn lookup(&self, src: usize, dest: usize) -> f64 {
+    fn lookup(&self, src: usize, dest: usize) -> f64 {
         self.values[src][dest].clone()
     }
 }
@@ -65,7 +69,7 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let pheromones: Pheromones = Pheromones::new(4, 0.5);
+        let pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5);
         assert_eq!(
             pheromones.values,
             vec![
@@ -83,7 +87,7 @@ mod tests {
 
     #[test]
     fn test_update() {
-        let mut pheromones: Pheromones = Pheromones::new(4, 0.5);
+        let mut pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5);
         // println!("{:#?}", pheromones.values);
         pheromones.update(vec![0, 1, 3, 2]);
         // println!("{:#?}", pheromones.values);
@@ -100,7 +104,7 @@ mod tests {
 
     #[test]
     fn test_lookup() {
-        let pheromones: Pheromones = Pheromones::new(4, 0.5);
+        let pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5);
         assert_eq!(pheromones.lookup(0, 1), 0.25);
     }
 }

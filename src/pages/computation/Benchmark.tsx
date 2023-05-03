@@ -4,7 +4,7 @@ import BenchmarkGraph from "../../components/BenchmarkGraph";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
-import type {BitGenData} from "../../RustTypes";
+import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 
 export default function ComputationBenchmark(): JSX.Element {

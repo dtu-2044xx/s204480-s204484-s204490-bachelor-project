@@ -1,7 +1,7 @@
 import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import type {EABenchSetup} from "../../../RustTypes";
+import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 
@@ -12,7 +12,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultFitnessFunc = "OneMax";
 	const defaultMutationFunc = "EqualDistFlip";
 	const defaultAmountOfRuns = 1;
-	const [setupObj, setSetupObj] = useState<EABenchSetup>({
+	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: 1,
 		lambda: 1,
 		bitstrSize: 24,

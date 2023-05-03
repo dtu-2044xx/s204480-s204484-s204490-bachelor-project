@@ -1,7 +1,7 @@
 import {Grid, Text} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import type {BitMultiData} from "../../RustTypes";
+import type {BitMultiData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {
 	Bar,
