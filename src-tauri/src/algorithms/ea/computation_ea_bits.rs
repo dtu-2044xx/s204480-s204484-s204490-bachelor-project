@@ -4,7 +4,7 @@ use bit_vec::BitVec;
 use ts_rs::TS;
 
 use crate::{
-    computations::BitComputation,
+    computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{EATypes, FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
@@ -31,6 +31,16 @@ pub struct EABitsSetup {
     pub mutation_func: String,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+}
+
+impl BitsSetup for EABitsSetup {
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
+    }
+
+    fn get_setup_obj(self) -> BitsSetupEnum {
+        BitsSetupEnum::EABitsSetup(self)
+    }
 }
 
 /// Represents an object that computes EA with bitstrings

@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use crate::{
     algorithms::aco::Pheromones,
-    computations::BitComputation,
+    computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
@@ -29,6 +29,16 @@ pub struct MMASBitsSetup {
     pub fitness_func_str: String,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+}
+
+impl BitsSetup for MMASBitsSetup {
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
+    }
+
+    fn get_setup_obj(self) -> BitsSetupEnum {
+        BitsSetupEnum::MMASBitsSetup(self)
+    }
 }
 
 /// Represents an object that computes MMAS with bitstrings

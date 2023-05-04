@@ -4,6 +4,10 @@ use std::{
 };
 
 use crate::{
+    algorithms::{
+        aco::mmas::computation_mmas_bits::MMASBitsSetup, ea::computation_ea_bits::EABitsSetup,
+        sa::computation_sa_bits::SABitsSetup,
+    },
     frontend_data::{BitGenData, BitMultiData, PermGenData},
     problems::tsp::tsp_instance::Node,
 };
@@ -27,4 +31,16 @@ pub trait BitComputation {
         stop: &Arc<Mutex<bool>>,
         multi: &Arc<Mutex<BitMultiData>>,
     );
+}
+
+pub enum BitsSetupEnum {
+    EABitsSetup(EABitsSetup),
+    MMASBitsSetup(MMASBitsSetup),
+    SABitsSetup(SABitsSetup),
+}
+
+pub trait BitsSetup {
+    fn get_amount_of_runs(self) -> usize;
+
+    fn get_setup_obj(self) -> BitsSetupEnum;
 }

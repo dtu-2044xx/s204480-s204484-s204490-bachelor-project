@@ -5,7 +5,7 @@ use rand::Rng;
 use ts_rs::TS;
 
 use crate::{
-    computations::BitComputation,
+    computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
@@ -36,6 +36,16 @@ pub struct SABitsSetup {
     pub mutation_probability: f64,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+}
+
+impl BitsSetup for SABitsSetup {
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
+    }
+
+    fn get_setup_obj(self) -> BitsSetupEnum {
+        BitsSetupEnum::SABitsSetup(self)
+    }
 }
 
 #[derive(Debug, PartialEq, Clone)]
