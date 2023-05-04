@@ -9,7 +9,7 @@ use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::end_conditions::EndConditions,
-    computations::PermComputation,
+    computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
@@ -50,6 +50,12 @@ pub struct EAPermSetup {
     pub file_path: String,
     /// Indicates if the algorithm should run locally or on a cluster
     pub local_computation: bool,
+}
+
+impl PermSetup for EAPermSetup {
+    fn get_setup_obj(self) -> PermSetupEnum {
+        PermSetupEnum::EAPermSetup(self)
+    }
 }
 
 pub struct ComputationEAPerm {

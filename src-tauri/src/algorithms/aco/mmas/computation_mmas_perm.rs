@@ -10,7 +10,7 @@ use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
-    computations::PermComputation,
+    computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MMASTypes,
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
@@ -57,6 +57,12 @@ pub struct MMASPermSetup {
     pub max_phero: f64,
     /// Lowest possible pheromone value
     pub min_phero: f64,
+}
+
+impl PermSetup for MMASPermSetup {
+    fn get_setup_obj(self) -> PermSetupEnum {
+        PermSetupEnum::MMASPermSetup(self)
+    }
 }
 
 pub struct ComputationMMASPerm {

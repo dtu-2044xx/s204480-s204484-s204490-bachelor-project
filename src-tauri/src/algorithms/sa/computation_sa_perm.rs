@@ -7,7 +7,7 @@ use rand::Rng;
 use ts_rs::TS;
 
 use crate::{
-    computations::PermComputation,
+    computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
@@ -35,6 +35,12 @@ pub struct SAPermSetup {
     pub mutation_method: String,
     /// A string with a path to a TSPLib file.
     pub file_path: String,
+}
+
+impl PermSetup for SAPermSetup {
+    fn get_setup_obj(self) -> PermSetupEnum {
+        PermSetupEnum::SAPermSetup(self)
+    }
 }
 
 pub struct ComputationSAPerm {

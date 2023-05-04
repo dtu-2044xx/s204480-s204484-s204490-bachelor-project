@@ -24,81 +24,58 @@ use venom::{
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
     },
-    computations::{BitComputation, BitsSetup, PermComputation},
+    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
     frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState},
     problems::tsp::tsp_instance::Node,
 };
 
+fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {
+    // Reset the BitState variable, i.e. clear the previous run's data
+    let mut gen_data_lock = arc.0.lock().unwrap();
+    let mut genes_data_lock = arc.1.lock().unwrap();
+    let mut stop_lock = arc.3.lock().unwrap();
+    *gen_data_lock = VecDeque::new();
+    *genes_data_lock = vec![];
+    *stop_lock = false;
+    drop(gen_data_lock);
+    drop(genes_data_lock);
+    drop(stop_lock);
+
+    // Create a new thread that runs the appropiate algorithm
+    let gen_data = arc.0.clone();
+    let genes_data = arc.1.clone();
+    let next: Arc<Mutex<u8>> = arc.2.clone();
+    let stop = arc.3.clone();
+    let setup_clone = setup.clone();
+    std::thread::spawn(move || match setup_clone.clone().get_setup_obj() {
+        venom::computations::PermSetupEnum::EAPermSetup(setup_obj) => {
+            let mut ea = ComputationEAPerm::new(setup_obj);
+            ea.run(&gen_data, &genes_data, &next, &stop);
+        }
+        venom::computations::PermSetupEnum::MMASPermSetup(setup_obj) => {
+            let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
+            mmas.run(&gen_data, &genes_data, &next, &stop);
+        }
+        venom::computations::PermSetupEnum::SAPermSetup(setup_obj) => {
+            let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
+            sa.run(&gen_data, &genes_data, &next, &stop);
+        }
+    });
+}
+
 #[tauri::command]
 fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut genes_data_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-
-        *gen_data_lock = VecDeque::new();
-        *genes_data_lock = vec![];
-        *stop_lock = false;
-    }
-
-    {
-        let gen_data = arc.0.clone();
-        let genes_data = arc.1.clone();
-        let next: Arc<Mutex<u8>> = arc.2.clone();
-        let stop = arc.3.clone();
-        std::thread::spawn(move || {
-            let mut ea = ComputationEAPerm::new(setup);
-            ea.run(&gen_data, &genes_data, &next, &stop);
-        });
-    }
+    setup_perm(arc, setup)
 }
 
 #[tauri::command]
 fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut genes_data_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-
-        *gen_data_lock = VecDeque::new();
-        *genes_data_lock = vec![];
-        *stop_lock = false;
-    }
-
-    {
-        let gen_data = arc.0.clone();
-        let genes_data = arc.1.clone();
-        let next: Arc<Mutex<u8>> = arc.2.clone();
-        let stop = arc.3.clone();
-        std::thread::spawn(move || {
-            let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup);
-            sa.run(&gen_data, &genes_data, &next, &stop);
-        });
-    }
+    setup_perm(arc, setup)
 }
 
 #[tauri::command]
 fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut genes_data_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-
-        *gen_data_lock = VecDeque::new();
-        *genes_data_lock = vec![];
-        *stop_lock = false;
-    }
-
-    {
-        let gen_data = arc.0.clone();
-        let genes_data = arc.1.clone();
-        let next: Arc<Mutex<u8>> = arc.2.clone();
-        let stop = arc.3.clone();
-        std::thread::spawn(move || {
-            let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup);
-            mmas.run(&gen_data, &genes_data, &next, &stop);
-        });
-    }
+    setup_perm(arc, setup)
 }
 
 fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup: T) {
