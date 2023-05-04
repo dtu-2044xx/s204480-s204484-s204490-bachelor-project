@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
@@ -61,127 +61,151 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<NumberInput
-				id="temp"
-				label={
-					<TextWithTooltip
-						text="Start Temperature"
-						info="A start temperature of 0 sets the start temperature to the number of bits squared"
+			<Grid>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="temp"
+						label={
+							<TextWithTooltip
+								text="Start Temperature"
+								info="A start temperature of 0 sets the start temperature to the number of bits squared"
+							/>
+						}
+						placeholder={String(defaultStartTemperature)}
+						min={0}
+						onChange={(val: number) => {
+							setSetupObj({
+								...setupObj,
+								startTemperature: val ?? defaultStartTemperature
+							});
+						}}
 					/>
-				}
-				placeholder={String(defaultStartTemperature)}
-				min={0}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultStartTemperature;
-					setSetupObj({...setupObj, startTemperature: val});
-				}}
-			/>
-			<Select
-				id="cooling"
-				label={
-					<TextWithTooltip
-						text="Cooling Schedule"
-						info="Method used for decreasing the temperature."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="cooling"
+						label={
+							<TextWithTooltip
+								text="Cooling Schedule"
+								info="Method used for decreasing the temperature."
+							/>
+						}
+						placeholder={String(defaultCoolingSchedule)}
+						data={[
+							{value: "exponential", label: "Exponential"},
+							{value: "linear", label: "Linear"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								coolingSchedule: val ?? defaultCoolingSchedule
+							});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
-				}
-				placeholder={String(defaultCoolingSchedule)}
-				data={[
-					{value: "exponential", label: "Exponential"},
-					{value: "linear", label: "Linear"}
-				]}
-				onChange={(val: string) => {
-					setSetupObj({...setupObj, coolingSchedule: val});
-				}}
-				searchable
-				nothingFound="That method was not found"
-			/>
-			<NumberInput
-				id="bitStrSize"
-				label={
-					<TextWithTooltip
-						text="Bitstring size"
-						info="The amount of bits solutions consist of."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="bitStrSize"
+						label={
+							<TextWithTooltip
+								text="Bitstring size"
+								info="The amount of bits solutions consist of."
+							/>
+						}
+						placeholder={String(defaultBitstrSize)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, bitstrSize: val ?? defaultBitstrSize});
+						}}
 					/>
-				}
-				placeholder={String(defaultBitstrSize)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultBitstrSize;
-					setSetupObj({...setupObj, bitstrSize: val});
-				}}
-			/>
-			<Select
-				id="fitnessFunc"
-				label={
-					<TextWithTooltip
-						text="Fitness function"
-						info="Function used to determine the fitness of solutions."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="fitnessFunc"
+						label={
+							<TextWithTooltip
+								text="Fitness function"
+								info="Function used to determine the fitness of solutions."
+							/>
+						}
+						placeholder={defaultFitnessFunction}
+						data={[
+							{value: "OneMax", label: "OneMax"},
+							{value: "LeadingOnes", label: "LeadingOnes"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunction});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
-				}
-				placeholder={defaultFitnessFunction}
-				data={[
-					{value: "OneMax", label: "OneMax"},
-					{value: "LeadingOnes", label: "LeadingOnes"}
-				]}
-				onChange={(val: string) => {
-					setSetupObj({...setupObj, fitnessFunc: val});
-				}}
-				searchable
-				nothingFound="That method was not found"
-			/>
-			<Select
-				id="mutateMethod"
-				label={
-					<TextWithTooltip
-						text="Mutation method"
-						info="Method used for mutating offspring."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="mutateMethod"
+						label={
+							<TextWithTooltip
+								text="Mutation method"
+								info="Method used for mutating offspring."
+							/>
+						}
+						placeholder={defaultMutationFunction}
+						data={[
+							{
+								value: "EqualDistFlip",
+								label: "All bits have equal probability of flipping"
+							}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								mutationFunc: val ?? defaultMutationFunction
+							});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
-				}
-				placeholder={defaultMutationFunction}
-				data={[
-					{
-						value: "EqualDistFlip",
-						label: "All bits have equal probability of flipping"
-					}
-				]}
-				onChange={(val: string) => {
-					setSetupObj({...setupObj, mutationFunc: val});
-				}}
-				searchable
-				nothingFound="That method was not found"
-			/>
-			<NumberInput
-				id="mutateProb"
-				label={
-					<TextWithTooltip
-						text="Mutation Probability"
-						info="Probability of flipping each bit."
-						important="0 sets it to default."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="mutateProb"
+						label={
+							<TextWithTooltip
+								text="Mutation Probability"
+								info="Probability of flipping each bit."
+								important="0 sets it to default."
+							/>
+						}
+						placeholder={String(defaultMutationProbability)}
+						min={0}
+						onChange={(val: number) => {
+							setSetupObj({
+								...setupObj,
+								mutationProbability: val ?? defaultMutationProbability
+							});
+						}}
 					/>
-				}
-				placeholder={String(defaultMutationProbability)}
-				min={0}
-				onChange={(val: number) => {
-					if (val === undefined) val = 0;
-					setSetupObj({...setupObj, mutationProbability: val});
-				}}
-			/>
-			<NumberInput
-				id="numberOfRuns"
-				hideControls
-				label={
-					<TextWithTooltip
-						text="Amount of Runs"
-						info="The amount of times to run these configurations concurrently."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						hideControls
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
 					/>
-				}
-				placeholder={String(defaultAmountOfRuns)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultAmountOfRuns;
-					setSetupObj({...setupObj, amountOfRuns: val});
-				}}
-			/>
+				</Grid.Col>
+			</Grid>
 		</Stack>
 	);
 }

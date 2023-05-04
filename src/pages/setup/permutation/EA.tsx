@@ -1,4 +1,4 @@
-import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -157,8 +157,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultGenCount;
-							setSetupObj({...setupObj, genCount: val});
+							setSetupObj({...setupObj, genCount: val ?? defaultGenCount});
 						}}
 					/>
 				</Grid.Col>
@@ -197,8 +196,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultFitnessLimit;
-							setSetupObj({...setupObj, fitnessLimit: val});
+							setSetupObj({...setupObj, fitnessLimit: val ?? defaultFitnessLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -215,8 +213,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultChangeLimit;
-							setSetupObj({...setupObj, changeLimit: val});
+							setSetupObj({...setupObj, changeLimit: val ?? defaultChangeLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -232,8 +229,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultMu;
-							setSetupObj({...setupObj, mu: val});
+							setSetupObj({...setupObj, mu: val ?? defaultMu});
 						}}
 					/>
 				</Grid.Col>
@@ -249,8 +245,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultLambda;
-							setSetupObj({...setupObj, lambda: val});
+							setSetupObj({...setupObj, lambda: val ?? defaultLambda});
 						}}
 					/>
 				</Grid.Col>
@@ -272,8 +267,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							{value: "jump", label: "Jump"}
 						]}
 						onChange={(val: string) => {
-							if (val === undefined) val = defaultMutateMethod;
-							setSetupObj({...setupObj, mutateMethod: val});
+							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
 						}}
 						searchable
 						nothingFound="That method was not found"
@@ -295,25 +289,30 @@ export default function SetupPermutationEA(): JSX.Element {
 							{value: "position", label: "Position based crossover"}
 						]}
 						onChange={(val: string) => {
-							if (val === undefined) val = defaultCrossoverMethod;
-							setSetupObj({...setupObj, crossMethod: val});
+							setSetupObj({
+								...setupObj,
+								crossMethod: val ?? defaultCrossoverMethod
+							});
 						}}
 						searchable
 						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="eaType"
+						label={<TextWithTooltip text="EA type" info="Some info here" />}
+						placeholder={defaultEAType}
+						data={[
+							{label: "(µ+λ)", value: "+"},
+							{label: "(µ,λ)", value: ","}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, eaType: val ?? defaultEAType});
+						}}
+					/>
+				</Grid.Col>
 			</Grid>
-			<SegmentedControl
-				id="eaType"
-				data={[
-					{label: "(µ+λ)", value: "+"},
-					{label: "(µ,λ)", value: ","}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultEAType;
-					setSetupObj({...setupObj, eaType: val});
-				}}
-			/>
 		</Stack>
 	);
 }

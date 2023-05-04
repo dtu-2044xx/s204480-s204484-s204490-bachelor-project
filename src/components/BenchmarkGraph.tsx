@@ -112,22 +112,34 @@ export default function BenchmarkGraph({
 		// drawHypercube(p5);
 
 		// Draw all the solutions in blue.
-		p5.fill(0, 0, 255);
-		solutions.forEach((solution) => {
+		p5.colorMode(p5.HSB);
+		const hsb = {h: 0, s: 50, b: 0};
+		// p5.fill(0, 0, 270);
+		p5.noStroke();
+		solutions.forEach((solution, index) => {
+			// console.log("Index: ", index, hsb);
+
+			if (hsb.h >= 360) {
+				hsb.s -= 1;
+				hsb.h = 0;
+			}
+			p5.fill((hsb.h += 10), hsb.s, 100);
 			p5.ellipse(
 				map(calcX(solution), lowX, highX, pad, p5.width - pad),
 				map(calcY(solution), lowY, highY, p5.height - pad, pad),
 				10
 			);
 		});
+		p5.colorMode(p5.RGB);
+		p5.stroke(0);
 
-		// Draw all the optimal solution in red
-		p5.fill(255, 0, 0);
-		p5.ellipse(
-			map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
-			map(calcY(optimalSol), lowY, highY, p5.height - pad, pad),
-			10
-		);
+		// // Draw all the optimal solution in red
+		// p5.fill(255);
+		// p5.ellipse(
+		// 	map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
+		// 	map(calcY(optimalSol), lowY, highY, p5.height - pad, pad),
+		// 	10
+		// );
 	};
 
 	return <Sketch setup={setup} windowResized={windowResized} draw={draw} />;

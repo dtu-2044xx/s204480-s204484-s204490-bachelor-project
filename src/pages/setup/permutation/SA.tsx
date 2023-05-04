@@ -79,8 +79,10 @@ export default function SetupPermutationSA(): JSX.Element {
 						placeholder={String(defaultStartTemperature)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultStartTemperature;
-							setSetupObj({...setupObj, startTemperature: val});
+							setSetupObj({
+								...setupObj,
+								startTemperature: val ?? defaultStartTemperature
+							});
 						}}
 					/>
 				</Grid.Col>
@@ -94,8 +96,10 @@ export default function SetupPermutationSA(): JSX.Element {
 							{value: "exponential", label: "exponential"}
 						]}
 						onChange={(val: string) => {
-							if (val === undefined) val = defaultCoolingSchedule;
-							setSetupObj({...setupObj, coolingSchedule: val});
+							setSetupObj({
+								...setupObj,
+								coolingSchedule: val ?? defaultCoolingSchedule
+							});
 						}}
 						searchable
 						nothingFound="Cooling Schedule not found"
@@ -113,8 +117,10 @@ export default function SetupPermutationSA(): JSX.Element {
 							{value: "jump", label: "Jump"}
 						]}
 						onChange={(val: string) => {
-							if (val === undefined) val = defaultMutationMethod;
-							setSetupObj({...setupObj, mutationMethod: val});
+							setSetupObj({
+								...setupObj,
+								mutationMethod: val ?? defaultMutationMethod
+							});
 						}}
 						searchable
 						nothingFound="Mutate Method not found"

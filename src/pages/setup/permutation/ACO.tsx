@@ -1,4 +1,4 @@
-import {NumberInput, SegmentedControl, Stack, TextInput, Grid} from "@mantine/core";
+import {NumberInput, Stack, TextInput, Grid, Select} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
@@ -132,8 +132,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultGenCount;
-							setSetupObj({...setupObj, genCount: val});
+							setSetupObj({...setupObj, genCount: val ?? defaultGenCount});
 						}}
 					/>
 				</Grid.Col>
@@ -172,8 +171,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultFitnessLimit;
-							setSetupObj({...setupObj, fitnessLimit: val});
+							setSetupObj({...setupObj, fitnessLimit: val ?? defaultFitnessLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -190,8 +188,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultChangeLimit;
-							setSetupObj({...setupObj, changeLimit: val});
+							setSetupObj({...setupObj, changeLimit: val ?? defaultChangeLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -209,8 +206,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={1}
 						precision={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultAnts;
-							setSetupObj({...setupObj, ants: val});
+							setSetupObj({...setupObj, ants: val ?? defaultAnts});
 						}}
 					/>
 				</Grid.Col>
@@ -228,8 +224,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultAlpha;
-							setSetupObj({...setupObj, alpha: val});
+							setSetupObj({...setupObj, alpha: val ?? defaultAlpha});
 						}}
 					/>
 				</Grid.Col>
@@ -247,8 +242,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultBeta;
-							setSetupObj({...setupObj, beta: val});
+							setSetupObj({...setupObj, beta: val ?? defaultBeta});
 						}}
 					/>
 				</Grid.Col>
@@ -266,23 +260,25 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultEvaporation;
-							setSetupObj({...setupObj, evaporation: val});
+							setSetupObj({...setupObj, evaporation: val ?? defaultEvaporation});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="mmasType"
+						label={<TextWithTooltip text="ACO type" info="Info here" />}
+						placeholder={defaultMMASTypeStr}
+						data={[
+							{label: "MMAS*", value: "Star"},
+							{label: "MMAS", value: "NonStar"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
 						}}
 					/>
 				</Grid.Col>
 			</Grid>
-			<SegmentedControl
-				id="mmasType"
-				data={[
-					{label: "MMAS*", value: "Star"},
-					{label: "MMAS", value: "NonStar"}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultMMASTypeStr;
-					setSetupObj({...setupObj, mmasTypeStr: val});
-				}}
-			/>
 		</Stack>
 	);
 }
