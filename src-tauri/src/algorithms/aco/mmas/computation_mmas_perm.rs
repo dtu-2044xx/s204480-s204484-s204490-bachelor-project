@@ -40,6 +40,8 @@ pub struct MMASPermSetup {
     pub alpha: f64,
     pub beta: f64,
     pub local_computation: bool,
+    pub max_phero: f64,
+    pub min_phero: f64,
 }
 
 pub struct ComputationMMASPerm {
@@ -67,6 +69,8 @@ impl ComputationMMASPerm {
         end_conditions: EndConditions,
         minimize: bool,
         local_computation: bool,
+        max_phero: f64,
+        min_phero: f64,
     ) -> Self {
         let mmas_type: MMASTypes;
         match mmas_type_str.as_str() {
@@ -86,7 +90,8 @@ impl ComputationMMASPerm {
         let size = tsp_instance.matrix_dim;
 
         // Create initial pheromone table
-        let mut pheromones: PheromonesPerm = PheromonesPerm::new(size, evaporation);
+        let mut pheromones: PheromonesPerm =
+            PheromonesPerm::new(size, evaporation, max_phero, min_phero);
 
         // Construct first solution
         let mut solution: TSPSolutionPerm =

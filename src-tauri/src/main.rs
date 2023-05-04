@@ -165,6 +165,8 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
                 end_conditions,
                 true,
                 setup.local_computation,
+                setup.max_phero,
+                setup.min_phero,
             );
             mmas.run(&gen_data, &genes_data, &next, &stop);
         });
