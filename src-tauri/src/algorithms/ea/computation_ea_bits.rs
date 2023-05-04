@@ -14,15 +14,22 @@ use crate::{
     },
 };
 
+/// Used to initialize an EA bitstring Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EABitsSetup {
+    /// Amount of individuals in each generation.
     pub mu: usize,
+    /// Amount of offspring produced in each generation.
     pub lambda: usize,
+    /// The amount of bits in the bitstring
     pub bitstr_size: usize,
+    /// Which fitness method to use, e.g. OneMax or LeadingOnes
     pub fitness_func: String,
+    /// Which mutation method to use
     pub mutation_func: String,
+    /// How many runs should be started in parallel
     pub amount_of_runs: usize,
 }
 
@@ -136,17 +143,9 @@ impl BitComputation for ComputationEABits {
 
 impl ComputationEABits {
     /// Creates a new ComputationEABits object based on parameters that will be sent from the frontend.
-    pub fn new(
-        mu: usize,
-        lambda: usize,
-        mutation_str: String,
-        mut_prob: f64,
-        ea_type_str: String,
-        bitstr_size: usize,
-        fitness_func_str: String,
-    ) -> Self {
+    pub fn new(setup: EABitsSetup) -> Self {
         let ea_type: EATypes;
-        match ea_type_str.as_str() {
+        match "Plus" {
             "Plus" => {
                 ea_type = EATypes::Plus;
             }
@@ -155,19 +154,25 @@ impl ComputationEABits {
             }
         }
         let fitness_func: FitnessFunction =
-            HelperFunctions::string_to_fitness_enum(fitness_func_str);
-        let mutate_func: MutateFunction = HelperFunctions::string_to_mutate_enum(mutation_str);
+            HelperFunctions::string_to_fitness_enum(setup.fitness_func);
+        let mutate_func: MutateFunction =
+            HelperFunctions::string_to_mutate_enum(setup.mutation_func);
         Self {
             current_generation: 0,
-            mu,
-            lambda,
+            mu: setup.mu,
+            lambda: setup.lambda,
             mutate_func: mutate_func.clone(),
             fitness_func: fitness_func.clone(),
-            mut_prob,
+            mut_prob: 1. / setup.bitstr_size as f64,
             ea_type,
-            population: PopulationTSPBits::new(mu, bitstr_size, fitness_func, mutate_func),
-            optimal_fitness: bitstr_size,
-            optimal_solution: BitVec::from_elem(bitstr_size, true),
+            population: PopulationTSPBits::new(
+                setup.mu,
+                setup.bitstr_size,
+                fitness_func,
+                mutate_func,
+            ),
+            optimal_fitness: setup.bitstr_size,
+            optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             index: 0,
         }
     }
@@ -182,15 +187,16 @@ mod test {
 
     #[test]
     fn test_new() {
-        let ea = ComputationEABits::new(
-            1,
-            1,
-            "EqualDistFlip".to_string(),
-            0.5,
-            "Plus".to_string(),
-            8,
-            "OneMax".to_string(),
-        );
+        let setup = EABitsSetup {
+            amount_of_runs: 1,
+            bitstr_size: 8,
+            fitness_func: "OneMax".to_string(),
+            lambda: 1,
+            mu: 1,
+            mutation_func: "EqualDistFlip".to_string(),
+        };
+
+        let ea = ComputationEABits::new(setup);
         assert_eq!(ea.current_generation, 0);
         assert_eq!(ea.mu, 1);
         assert_eq!(ea.lambda, 1);

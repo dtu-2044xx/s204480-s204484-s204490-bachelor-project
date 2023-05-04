@@ -159,15 +159,7 @@ fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup) {
                 }
                 drop(multi_lock);
 
-                let mut ea: ComputationEABits = ComputationEABits::new(
-                    setup_clone.mu,
-                    setup_clone.lambda,
-                    setup_clone.mutation_func.clone(),
-                    0.05,
-                    "Plus".to_string(),
-                    setup_clone.bitstr_size,
-                    setup_clone.fitness_func.clone(),
-                );
+                let mut ea: ComputationEABits = ComputationEABits::new(setup_clone.clone());
                 ea.set_index(index);
                 ea.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
             }));
