@@ -1,4 +1,12 @@
-import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid, Switch} from "@mantine/core";
+import {
+	NumberInput,
+	SegmentedControl,
+	Select,
+	Stack,
+	TextInput,
+	Grid,
+	Checkbox
+} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -19,6 +27,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
 	const defaultLocalComputation = true;
+	const defaultAmountOfRuns = 1;
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -32,7 +41,8 @@ export default function SetupPermutationEA(): JSX.Element {
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
-		localComputation: defaultLocalComputation
+		localComputation: defaultLocalComputation,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -63,7 +73,11 @@ export default function SetupPermutationEA(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
+		computation: {
+			validInput,
+			start: startPermEA,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -306,6 +320,32 @@ export default function SetupPermutationEA(): JSX.Element {
 						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAmountOfRuns;
+							if (val > 1) {
+								setLocalComputation(true);
+								setSetupObj({
+									...setupObj,
+									localComputation: true,
+									amountOfRuns: val
+								});
+							} else {
+								setSetupObj({...setupObj, amountOfRuns: val});
+							}
+						}}
+					/>
+				</Grid.Col>
 			</Grid>
 			<SegmentedControl
 				id="eaType"
@@ -318,7 +358,8 @@ export default function SetupPermutationEA(): JSX.Element {
 					setSetupObj({...setupObj, eaType: val});
 				}}
 			/>
-			<Switch
+			<Checkbox
+				disabled={setupObj.amountOfRuns > 1}
 				label="Use local computation"
 				checked={localComputation}
 				onChange={(event) => {

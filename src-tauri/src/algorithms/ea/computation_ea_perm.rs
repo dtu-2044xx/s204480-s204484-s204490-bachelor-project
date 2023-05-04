@@ -3,40 +3,65 @@ use std::{
     sync::{mpsc, Arc, Mutex},
 };
 
+use bit_vec::BitVec;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::end_conditions::EndConditions,
-    computations::PermComputation,
+    computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    frontend_data::PermGenData,
+    frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
             perm::{population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm},
-            tsp_instance::Node,
+            tsp_instance::{tsp_parser, Node},
         },
         Population, TSPSolution,
     },
     MessageState,
 };
 
+/// Used to initialize an EA Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EAPermSetup {
+    /// Used as an end condition: amount of consecutive generations without a fitness improvement that is allowed.
     pub change_limit: usize,
+    /// Name of a crossover method.
     pub cross_method: String,
+    /// Which type of EA is used. E.g. (mu + lambda) or (mu, lambda)
     pub ea_type: String,
+    /// Used as an end condition: When this fitness value is reached, the algorithm stops
     pub fitness_limit: usize,
+    /// Used as an end condition: When this generation is reached, the algorithm stops
     pub gen_count: usize,
+    /// Amount of offspring produced in each generation.
     pub lambda: usize,
+    /// Amount of individuals in each generation.
     pub mu: usize,
+    /// Name of a mutation method.
     pub mutate_method: String,
+    /// Used as an end condition: When this amount of time has elapsed, the algorithm stops
     pub time_limit: usize,
+    /// Path to the problem's file
     pub file_path: String,
+    /// Indicates if the algorithm should run locally or on a cluster
     pub local_computation: bool,
+    /// How many runs should be started in parallel
+    pub amount_of_runs: usize,
+}
+
+impl PermSetup for EAPermSetup {
+    fn get_setup_obj(self) -> PermSetupEnum {
+        PermSetupEnum::EAPermSetup(self)
+    }
+
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
+    }
 }
 
 pub struct ComputationEAPerm {
@@ -50,6 +75,7 @@ pub struct ComputationEAPerm {
     end_conditions: EndConditions,
     path: String,
     pub local_computation: bool,
+    index: usize,
 }
 
 impl PermComputation for ComputationEAPerm {
@@ -62,12 +88,16 @@ impl PermComputation for ComputationEAPerm {
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<PermMultiData>>,
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let path: String = String::from(&self.path);
-        let mut population =
-            PopulationTSPPerm::new(self.mu, self.minimize, path, self.mutate_method.clone());
+        let mut population = PopulationTSPPerm::new(
+            self.mu,
+            self.minimize,
+            tsp_parser(&self.path),
+            self.mutate_method.clone(),
+        );
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
@@ -196,7 +226,9 @@ impl PermComputation for ComputationEAPerm {
                 fitnesses.push(population.get_fittest().get_fitness());
             }
 
-            let done: bool;
+            // Write data
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             if !self.end_conditions.end_condition_reached(
                 self.generation_count,
                 fitnesses[fitnesses.len() - 1],
@@ -204,16 +236,31 @@ impl PermComputation for ComputationEAPerm {
             ) {
                 done = false;
             } else {
-                done = true
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
 
             let generation = self.generation_count;
             let fitness = population.get_fittest().get_fitness();
-
             let mut solution = population.get_fittest().get_solution().clone();
             for gene in solution.iter_mut() {
                 *gene += 1
             }
+            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.solutions[self.index] = solution.clone();
+            multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            drop(multi_lock);
+
             let optimal_fitness: usize = population
                 .get_fittest()
                 .get_tsp_instance()
@@ -252,46 +299,53 @@ impl PermComputation for ComputationEAPerm {
 }
 
 impl ComputationEAPerm {
-    /// Used to initialize an EA Computation.
-    /// Takes eight arguments.
-    /// mu: Amount of individuals in each generation.
-    /// lambda: Amount of offspring produced in each generation.
-    /// mutate_method_str: Name of a mutation method.
-    /// crossover_method_str: Name of a crossover method.
-    /// is_plus_ea: Whether or not it is (mu + lambda) EA. False means (mu, lambda) EA.
-    /// minimize: Whether fitness should be minimized or maximized. True means lower fitnesses are better and false means higher fitnesses are better.
-    /// end_conditions: An EndCondition object specifying when computation should terminate.
-    /// path: A string with a path to a file containing information of a problem.
-    pub fn new(
-        mu: usize,
-        lambda: usize,
-        mutate_method_str: String,
-        crossover_method_str: String,
-        is_plus_ea: bool,
-        minimize: bool,
-        end_conditions: EndConditions,
-        path: String,
-        local_computation: bool,
-    ) -> Self {
+    pub fn new(setup: EAPermSetup) -> Self {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        if setup.gen_count != 0 {
+            bit_vec.set(0, true);
+        }
+        if setup.time_limit != 0 {
+            bit_vec.set(1, true);
+        }
+        if setup.fitness_limit != 0 {
+            bit_vec.set(2, true);
+        }
+        if setup.change_limit != 0 {
+            bit_vec.set(3, true);
+        }
+        let end_conditions = EndConditions::new(
+            bit_vec,
+            setup.gen_count,
+            setup.time_limit,
+            setup.fitness_limit,
+            setup.change_limit,
+            true,
+        );
         let crossover_method: CrossOverFunction;
-        match crossover_method_str.as_str() {
+        match setup.cross_method.as_str() {
             "order" => crossover_method = CrossOverFunction::Order,
             "none" => crossover_method = CrossOverFunction::None,
             _ => crossover_method = CrossOverFunction::None,
         }
         Self {
             generation_count: 0,
-            mu,
-            lambda,
-            mutate_method: HelperFunctions::string_to_mutate_enum(mutate_method_str),
+            mu: setup.mu,
+            lambda: setup.mu,
+            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutate_method),
             crossover_method,
-            is_plus_ea,
-            minimize,
+            is_plus_ea: setup.ea_type == "+",
+            minimize: true,
             end_conditions,
-            path,
-            local_computation,
+            path: setup.file_path,
+            local_computation: setup.local_computation,
+            index: 0,
         }
     }
+
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     /// Calls crossover_main with the parents given as argument and the crossover method of the object it's called upon.
     pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
         ComputationEAPerm::crossover_main(parents, &self.crossover_method)
@@ -353,26 +407,26 @@ impl ComputationEAPerm {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bit_vec::BitVec;
 
     #[ignore]
     #[test]
     fn test_run_ea() {
-        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-        bit_vec.set(0, true);
-        let end_conditions: EndConditions = EndConditions::new(bit_vec, 100000, 0, 0, 0, true);
+        let setup = EAPermSetup {
+            change_limit: 0,
+            cross_method: "".to_string(),
+            ea_type: "+".to_string(),
+            file_path: "eil51.tsp".to_string(),
+            fitness_limit: 0,
+            gen_count: 2000,
+            lambda: 1,
+            local_computation: true,
+            mu: 1,
+            mutate_method: "exchange".to_string(),
+            time_limit: 0,
+            amount_of_runs: 1,
+        };
 
-        let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(
-            1,
-            1,
-            "exchange".to_string(),
-            "".to_string(),
-            true,
-            true,
-            end_conditions,
-            "eil51.tsp".to_string(),
-            true,
-        );
+        let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(setup);
         // ea_computation.run_ea();
     }
 }

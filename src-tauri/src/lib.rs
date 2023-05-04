@@ -6,7 +6,7 @@ pub mod helper_functions;
 pub mod problems;
 use algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
 use enumerators::CrossOverFunction;
-use problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm;
+use problems::tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::TSPInstance};
 use serde::{Deserialize, Serialize};
 
 /// Overall state of the audio player
@@ -19,7 +19,7 @@ pub struct MessageState {
 pub enum AlgoStates {
     MMASPermReq {
         amount: usize,
-        path: String,
+        tsp_instance: TSPInstance,
         alpha: f64,
         beta: f64,
         phero: PheromonesPerm,
