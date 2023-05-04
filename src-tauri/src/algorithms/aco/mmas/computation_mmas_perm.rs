@@ -213,9 +213,8 @@ impl PermComputation for ComputationMMASPerm {
             *cur_gen_lock += 1;
             drop(cur_gen_lock);
 
-            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
             // Solutions that are found per generation
-            let solutions = Arc::new(Mutex::<Vec<Vec<usize>>>::new(vec![]));
+            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
 
             // Determine how to compute solutions
             if self.local_computation {
@@ -312,24 +311,15 @@ impl PermComputation for ComputationMMASPerm {
             gen_lock.insert(gen_l, *cur_gen_lock);
             fit_lock.insert(fit_l, solution_lock.get_fitness());
 
-            let mut solutions_lock = solutions.lock().unwrap();
-            solutions_lock.push(solution_lock.get_solution().clone());
             drop(fit_lock);
             drop(gen_lock);
             drop(cur_gen_lock);
-            drop(solutions_lock);
-            drop(solution_lock);
 
             // Update pheromones w.r.t best solution
-            let solutions_lock = solutions.lock().unwrap();
             let mut phero_lock = self.pheromones.lock().unwrap();
-            let t = solutions_lock.iter();
-            for s in t {
-                let r = s.to_owned();
-                phero_lock.update(r);
-            }
+            phero_lock.update(solution_lock.get_solution().to_owned());
             drop(phero_lock);
-            drop(solutions_lock);
+            drop(solution_lock);
 
             // Write data
             let done: bool;
