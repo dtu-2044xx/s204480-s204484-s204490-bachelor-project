@@ -87,7 +87,6 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
-		console.log(setupObj);
 		checkInput();
 	}, [setupObj]);
 	/**

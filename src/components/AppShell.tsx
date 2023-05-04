@@ -43,6 +43,20 @@ const navbarData: INavbar = {
 	]
 };
 
+function hotkeysToNavbar(navData: INavbar): any {
+	let count = 0;
+	const data = navData.navSections.flatMap((section) =>
+		section.pages.map((page) => [
+			"mod+" + String(++count),
+			() => {
+				const hotBack: HTMLElement = document.querySelector("#" + page.id) as HTMLElement;
+				hotBack.click();
+			}
+		])
+	);
+	return data;
+}
+
 export default function AppShellMain(): JSX.Element {
 	const [navOpened, setNavOpened] = useState(true);
 	const [asideOpened, setAsideOpened] = useState(false);
@@ -107,12 +121,7 @@ export default function AppShellMain(): JSX.Element {
 					setNavOpened((o) => !o);
 				}
 			],
-			[
-				"mod+k",
-				() => {
-					console.log("new color");
-				}
-			]
+			...hotkeysToNavbar(navbarData)
 		],
 		[""]
 	);
