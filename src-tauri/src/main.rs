@@ -73,13 +73,7 @@ fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
         let next: Arc<Mutex<u8>> = arc.2.clone();
         let stop = arc.3.clone();
         std::thread::spawn(move || {
-            let mut sa: ComputationSAPerm = ComputationSAPerm::new(
-                setup.start_temperature,
-                setup.cooling_schedule,
-                setup.mutation_method,
-                true,
-                setup.file_path,
-            );
+            let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup);
             sa.run(&gen_data, &genes_data, &next, &stop);
         });
     }

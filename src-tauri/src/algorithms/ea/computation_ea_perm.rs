@@ -23,7 +23,6 @@ use crate::{
     MessageState,
 };
 
-
 /// Used to initialize an EA Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]

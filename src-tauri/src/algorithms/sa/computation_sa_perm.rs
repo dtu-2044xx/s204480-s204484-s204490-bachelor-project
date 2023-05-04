@@ -22,13 +22,18 @@ use crate::{
 
 use super::computation_sa_bits::CoolingSchedule;
 
+/// Used to create a new SA Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SAPermSetup {
+    /// Integer for start temperature.
     pub start_temperature: usize,
+    /// String corresponding to preset cooling schedules.
     pub cooling_schedule: String,
+    /// String corresponding to preset mutation methods.
     pub mutation_method: String,
+    /// A string with a path to a TSPLib file.
     pub file_path: String,
 }
 
@@ -150,26 +155,13 @@ impl PermComputation for ComputationSAPerm {
 }
 
 impl ComputationSAPerm {
-    /// Used to create a new SA Computation.
-    /// Takes five arguments.
-    /// start_temperature: Integer for start temperature.
-    /// cooling_schedule_str: String corresponding to preset cooling schedules.
-    /// mutate_method_str: String corresponding to preset mutation methods.
-    /// minimize: True means lower fitness is better and false means higher fitness is better.
-    /// path: A string with a path to a TSPLib file.
-    pub fn new(
-        start_temperature: usize,
-        cooling_schedule_str: String,
-        mutate_method_str: String,
-        minimize: bool,
-        path: String,
-    ) -> Self {
+    pub fn new(setup: SAPermSetup) -> Self {
         Self {
-            start_temperature,
-            cooling_schedule: HelperFunctions::string_to_cooling_enum(cooling_schedule_str),
-            mutate_method: HelperFunctions::string_to_mutate_enum(mutate_method_str),
-            minimize,
-            path,
+            start_temperature: setup.start_temperature,
+            cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
+            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutation_method),
+            minimize: true,
+            path: setup.file_path,
             alpha: 0.,
         }
     }
