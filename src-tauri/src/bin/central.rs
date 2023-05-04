@@ -39,7 +39,7 @@ impl Handler for Central {
                     // Receiving request from user
                     venom::AlgoStates::MMASPermReq {
                         amount,
-                        path,
+                        tsp_instance,
                         alpha,
                         beta,
                         phero,
@@ -49,7 +49,7 @@ impl Handler for Central {
                         let state = MessageState {
                             state: venom::AlgoStates::MMASPermReq {
                                 amount: amount / w,
-                                path,
+                                tsp_instance,
                                 alpha,
                                 beta,
                                 phero,

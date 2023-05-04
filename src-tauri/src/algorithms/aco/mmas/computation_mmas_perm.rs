@@ -49,7 +49,7 @@ pub struct ComputationMMASPerm {
     pheromones: Arc<Mutex<PheromonesPerm>>,
     mmas_type: Arc<MMASTypes>,
     solution: Arc<Mutex<TSPSolutionPerm>>,
-    path: Arc<String>,
+    tsp_instance: Arc<TSPInstance>,
     ants: usize,
     alpha: Arc<f64>,
     beta: Arc<f64>,
@@ -95,7 +95,7 @@ impl ComputationMMASPerm {
 
         // Construct first solution
         let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new_probs(&path, alpha, beta, &pheromones);
+            TSPSolutionPerm::new_probs(&tsp_instance, alpha, beta, &pheromones);
         solution.calculate_fitness();
 
         // Update pheromones
@@ -106,24 +106,24 @@ impl ComputationMMASPerm {
             pheromones: Arc::new(Mutex::new(pheromones)),
             mmas_type: Arc::new(mmas_type),
             solution: Arc::new(Mutex::new(solution)),
-            path: Arc::new(path),
             ants,
             alpha: Arc::new(alpha),
             beta: Arc::new(beta),
             end_conditions,
             minimize: Arc::new(minimize),
             local_computation,
+            tsp_instance: Arc::new(tsp_instance),
         }
     }
 
     pub fn create_new_solution(
-        path: &str,
+        tsp_instance: &TSPInstance,
         alpha: f64,
         beta: f64,
         pheromones: &PheromonesPerm,
         sols: &mut Vec<TSPSolutionPerm>,
     ) -> TSPSolutionPerm {
-        let mut sol = TSPSolutionPerm::new_probs(path, alpha, beta, pheromones);
+        let mut sol = TSPSolutionPerm::new_probs(tsp_instance, alpha, beta, pheromones);
         sol.calculate_fitness();
         sols.push(sol.clone());
         sol
@@ -175,8 +175,8 @@ impl PermComputation for ComputationMMASPerm {
 
                 let alpha = Arc::clone(&self.alpha);
                 let beta = Arc::clone(&self.beta);
-                let path = Arc::clone(&self.path);
                 let pheromones = Arc::clone(&self.pheromones);
+                let tsp_instance = Arc::clone(&self.tsp_instance);
 
                 spawn(move || loop {
                     let make_one = rx_thread.recv();
@@ -188,7 +188,7 @@ impl PermComputation for ComputationMMASPerm {
                     let mut sols: Vec<TSPSolutionPerm> = vec![];
                     let phero_lock = pheromones.lock().unwrap();
                     let sol = ComputationMMASPerm::create_new_solution(
-                        &*path,
+                        &tsp_instance,
                         *alpha,
                         *beta,
                         &phero_lock,
@@ -239,10 +239,11 @@ impl PermComputation for ComputationMMASPerm {
                 // Using cluster
                 connect("ws://127.0.0.1:5556", |out| {
                     let phero_lock = self.pheromones.lock().unwrap();
+                    let tsp_instance = &*self.tsp_instance;
                     let state = MessageState {
                         state: crate::AlgoStates::MMASPermReq {
                             amount: self.ants,
-                            path: String::from(&*self.path),
+                            tsp_instance: tsp_instance.to_owned(),
                             alpha: *self.alpha,
                             beta: *self.beta,
                             phero: phero_lock.clone(),

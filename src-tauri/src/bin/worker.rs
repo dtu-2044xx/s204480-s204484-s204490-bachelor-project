@@ -30,7 +30,7 @@ impl Handler for Worker {
                 Ok(status) => match status.state {
                     venom::AlgoStates::MMASPermReq {
                         amount,
-                        path,
+                        tsp_instance,
                         alpha,
                         beta,
                         phero,
@@ -38,7 +38,7 @@ impl Handler for Worker {
                         let mut sols: Vec<TSPSolutionPerm> = vec![];
                         for _ in 0..amount {
                             ComputationMMASPerm::create_new_solution(
-                                &path, alpha, beta, &phero, &mut sols,
+                                &tsp_instance, alpha, beta, &phero, &mut sols,
                             );
                         }
                         let state = MessageState {

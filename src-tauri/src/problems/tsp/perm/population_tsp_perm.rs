@@ -1,7 +1,7 @@
 use crate::{
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
-    problems::{Population, TSPSolution},
+    problems::{Population, TSPSolution, tsp::tsp_instance::TSPInstance},
 };
 
 use super::tsp_solution_perm::TSPSolutionPerm;
@@ -73,10 +73,10 @@ impl PopulationTSPPerm {
     /// Takes two arguments: An integer being the amount individuals to create and a boolean.
     /// True means it is better to have a low fitness and false means that a higher fitness is better.
     /// Automatically calls its calculate_fitness() method.
-    pub fn new(mu: usize, minimize: bool, path: String, mutate_func: MutateFunction) -> Self {
+    pub fn new(mu: usize, minimize: bool, tsp_instance: TSPInstance, mutate_func: MutateFunction) -> Self {
         let mut population: Vec<TSPSolutionPerm> = vec![];
         for i in 0..mu {
-            let individual = TSPSolutionPerm::new(&path, mutate_func.clone());
+            let individual = TSPSolutionPerm::new(tsp_instance.clone(), mutate_func.clone());
             population.insert(i, individual);
         }
         let fittest = population[0].clone();
@@ -112,7 +112,7 @@ mod tests {
         let population: PopulationTSPPerm = PopulationTSPPerm::new(
             5,
             true,
-            "tsp_test.txt".to_string(),
+            tsp_parser("tsp_test.txt"),
             MutateFunction::TwoOptCheats,
         );
         assert_eq!(population.get_population().len(), 5);
@@ -124,7 +124,7 @@ mod tests {
         let mut population: PopulationTSPPerm = PopulationTSPPerm::new(
             10,
             true,
-            "tsp_test.txt".to_string(),
+            tsp_instance.clone(),
             MutateFunction::TwoOptCheats,
         );
         assert_eq!(population.select(3).len(), 3);
@@ -154,7 +154,7 @@ mod tests {
         let solution_1: TSPSolutionPerm = TSPSolutionPerm::new_raw(
             vec![0, 1, 2, 3],
             0,
-            tsp_instance_1,
+            tsp_instance_1.clone(),
             MutateFunction::TwoOptCheats,
         );
         let solution_2: TSPSolutionPerm = TSPSolutionPerm::new_raw(

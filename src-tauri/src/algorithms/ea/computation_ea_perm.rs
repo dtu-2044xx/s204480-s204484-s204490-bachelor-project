@@ -15,7 +15,7 @@ use crate::{
     problems::{
         tsp::{
             perm::{population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm},
-            tsp_instance::Node,
+            tsp_instance::{Node, tsp_parser},
         },
         Population, TSPSolution,
     },
@@ -65,9 +65,8 @@ impl PermComputation for ComputationEAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let path: String = String::from(&self.path);
         let mut population =
-            PopulationTSPPerm::new(self.mu, self.minimize, path, self.mutate_method.clone());
+            PopulationTSPPerm::new(self.mu, self.minimize, tsp_parser(&self.path), self.mutate_method.clone());
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];

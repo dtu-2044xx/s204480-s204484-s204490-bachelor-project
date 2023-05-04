@@ -12,7 +12,7 @@ use crate::{
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
     problems::{
-        tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::Node},
+        tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::{Node, tsp_parser}},
         TSPSolution,
     },
 };
@@ -52,7 +52,7 @@ impl PermComputation for ComputationSAPerm {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
         let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new(&self.path.clone(), self.mutate_method.clone());
+            TSPSolutionPerm::new(tsp_parser(&self.path), self.mutate_method.clone());
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
         if self.start_temperature == 0 {
