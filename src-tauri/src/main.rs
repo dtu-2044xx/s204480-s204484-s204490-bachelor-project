@@ -225,12 +225,7 @@ fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup) {
                 }
                 drop(multi_lock);
 
-                let mut mmas: ComputationMMASBits = ComputationMMASBits::new(
-                    setup_clone.evaporation,
-                    setup_clone.bitstr_size,
-                    setup_clone.mmas_type_str.clone(),
-                    setup_clone.fitness_func_str.clone(),
-                );
+                let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_clone.clone());
                 mmas.set_index(index);
                 mmas.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
             }));

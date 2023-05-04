@@ -14,14 +14,20 @@ use crate::{
 
 use super::pheromones_bits::PheromonesBits;
 
+/// Used to initialize an MMAS bitstring Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MMASBitsSetup {
+    /// The rate of pheromone evaporation
     pub evaporation: f64,
+    /// The amount of bits in the bitstring
     pub bitstr_size: usize,
+    /// Determines the type of MMAS to use. E.g. MMAS or MMAS*
     pub mmas_type_str: String,
+    /// Which fitness method to use, e.g. OneMax or LeadingOnes
     pub fitness_func_str: String,
+    /// How many runs should be started in parallel
     pub amount_of_runs: usize,
 }
 
@@ -40,14 +46,9 @@ pub struct ComputationMMASBits {
 }
 
 impl ComputationMMASBits {
-    pub fn new(
-        evaporation: f64,
-        bitstr_size: usize,
-        mmas_type_str: String,
-        fitness_func_str: String,
-    ) -> Self {
+    pub fn new(setup: MMASBitsSetup) -> Self {
         let mmas_type: MMASTypes;
-        match mmas_type_str.as_str() {
+        match setup.mmas_type_str.as_str() {
             "NonStar" => {
                 mmas_type = MMASTypes::NonStar;
             }
@@ -60,14 +61,15 @@ impl ComputationMMASBits {
         }
 
         let fitness_func: FitnessFunction =
-            HelperFunctions::string_to_fitness_enum(fitness_func_str);
+            HelperFunctions::string_to_fitness_enum(setup.fitness_func_str);
 
         // Set all pheromones to 1/2
-        let mut pheromones: PheromonesBits = PheromonesBits::new(bitstr_size, evaporation);
+        let mut pheromones: PheromonesBits =
+            PheromonesBits::new(setup.bitstr_size, setup.evaporation);
 
         // Construct first solution
-        let mut probs: Vec<f64> = Vec::with_capacity(bitstr_size);
-        for i in 0..bitstr_size {
+        let mut probs: Vec<f64> = Vec::with_capacity(setup.bitstr_size);
+        for i in 0..setup.bitstr_size {
             probs.push(
                 (pheromones.lookup(i, true as usize))
                     / (pheromones.lookup(i, false as usize) + pheromones.lookup(i, true as usize)),
@@ -85,13 +87,13 @@ impl ComputationMMASBits {
 
         Self {
             current_generation: 0,
-            optimal_fitness: bitstr_size,
-            optimal_solution: BitVec::from_elem(bitstr_size, true),
+            optimal_fitness: setup.bitstr_size,
+            optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             pheromones,
             mmas_type,
             solution,
             fitness_func,
-            bitstr_size,
+            bitstr_size: setup.bitstr_size,
             index: 0,
         }
     }
@@ -214,8 +216,15 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let aco: ComputationMMASBits =
-            ComputationMMASBits::new(0.5, 4, "Star".to_string(), "OneMax".to_string());
+        let setup = MMASBitsSetup {
+            amount_of_runs: 1,
+            bitstr_size: 4,
+            evaporation: 0.5,
+            fitness_func_str: "OneMax".to_string(),
+            mmas_type_str: "Star".to_string(),
+        };
+
+        let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
         assert_eq!(aco.current_generation, 0);
         assert_eq!(aco.optimal_fitness, 4);
         assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));
