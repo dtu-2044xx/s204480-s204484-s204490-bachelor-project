@@ -8,7 +8,6 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use bit_vec::BitVec;
 use tauri::State;
 use venom::{
     algorithms::{
@@ -20,7 +19,6 @@ use venom::{
             computation_ea_bits::{ComputationEABits, EABitsSetup},
             computation_ea_perm::{ComputationEAPerm, EAPermSetup},
         },
-        end_conditions::EndConditions,
         sa::{
             computation_sa_bits::{ComputationSABits, SABitsSetup},
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
@@ -97,40 +95,7 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
         let next: Arc<Mutex<u8>> = arc.2.clone();
         let stop = arc.3.clone();
         std::thread::spawn(move || {
-            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-            if setup.gen_count != 0 {
-                bit_vec.set(0, true);
-            }
-            if setup.time_limit != 0 {
-                bit_vec.set(1, true);
-            }
-            if setup.fitness_limit != 0 {
-                bit_vec.set(2, true);
-            }
-            if setup.change_limit != 0 {
-                bit_vec.set(3, true);
-            }
-            let end_conditions = EndConditions::new(
-                bit_vec,
-                setup.gen_count,
-                setup.time_limit,
-                setup.fitness_limit,
-                setup.change_limit,
-                true,
-            );
-            let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(
-                setup.evaporation,
-                setup.mmas_type_str,
-                setup.ants,
-                setup.alpha,
-                setup.beta,
-                setup.file_path,
-                end_conditions,
-                true,
-                setup.local_computation,
-                setup.max_phero,
-                setup.min_phero,
-            );
+            let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup);
             mmas.run(&gen_data, &genes_data, &next, &stop);
         });
     }

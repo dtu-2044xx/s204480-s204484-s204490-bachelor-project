@@ -4,6 +4,7 @@ use std::{
     thread::{available_parallelism, spawn},
 };
 
+use bit_vec::BitVec;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
@@ -25,22 +26,36 @@ use crate::{
 
 use super::pheromones_perm::PheromonesPerm;
 
+/// Used to initialize an MMAS permutation Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MMASPermSetup {
+    /// Used as an end condition: amount of consecutive generations without a fitness improvement that is allowed.
     pub change_limit: usize,
+    /// Used as an end condition: When this fitness value is reached, the algorithm stops
     pub fitness_limit: usize,
+    /// Used as an end condition: When this generation is reached, the algorithm stops
     pub gen_count: usize,
+    /// Used as an end condition: When this amount of time has elapsed, the algorithm stops
     pub time_limit: usize,
+    /// Path to the problem's file
     pub file_path: String,
+    /// The rate of pheromone evaporation
     pub evaporation: f64,
+    /// Determines the type of MMAS to use. E.g. MMAS or MMAS*
     pub mmas_type_str: String,
+    /// The amount of ants that walk every generation
     pub ants: usize,
+    /// How much the pheromone weight statistically
     pub alpha: f64,
+    /// How much the edge length weight statistically
     pub beta: f64,
+    /// Indicates if the algorithm should run locally or on a cluster
     pub local_computation: bool,
+    /// Highest possible pheromone value
     pub max_phero: f64,
+    /// Lowest possible pheromone value
     pub min_phero: f64,
 }
 
@@ -59,21 +74,31 @@ pub struct ComputationMMASPerm {
 }
 
 impl ComputationMMASPerm {
-    pub fn new(
-        evaporation: f64,
-        mmas_type_str: String,
-        ants: usize,
-        alpha: f64,
-        beta: f64,
-        path: String,
-        end_conditions: EndConditions,
-        minimize: bool,
-        local_computation: bool,
-        max_phero: f64,
-        min_phero: f64,
-    ) -> Self {
+    pub fn new(setup: MMASPermSetup) -> Self {
+        let mut bit_vec: BitVec = BitVec::from_elem(4, false);
+        if setup.gen_count != 0 {
+            bit_vec.set(0, true);
+        }
+        if setup.time_limit != 0 {
+            bit_vec.set(1, true);
+        }
+        if setup.fitness_limit != 0 {
+            bit_vec.set(2, true);
+        }
+        if setup.change_limit != 0 {
+            bit_vec.set(3, true);
+        }
+        let end_conditions = EndConditions::new(
+            bit_vec,
+            setup.gen_count,
+            setup.time_limit,
+            setup.fitness_limit,
+            setup.change_limit,
+            true,
+        );
+
         let mmas_type: MMASTypes;
-        match mmas_type_str.as_str() {
+        match setup.mmas_type_str.as_str() {
             "NonStar" => {
                 mmas_type = MMASTypes::NonStar;
             }
@@ -86,16 +111,16 @@ impl ComputationMMASPerm {
         };
 
         // Get size of TSP problem (amount of cities)
-        let tsp_instance: TSPInstance = tsp_parser(&path);
+        let tsp_instance: TSPInstance = tsp_parser(&setup.file_path);
         let size = tsp_instance.matrix_dim;
 
         // Create initial pheromone table
         let mut pheromones: PheromonesPerm =
-            PheromonesPerm::new(size, evaporation, max_phero, min_phero);
+            PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
 
         // Construct first solution
         let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new_probs(&tsp_instance, alpha, beta, &pheromones);
+            TSPSolutionPerm::new_probs(&tsp_instance, setup.alpha, setup.beta, &pheromones);
         solution.calculate_fitness();
 
         // Update pheromones
@@ -106,12 +131,12 @@ impl ComputationMMASPerm {
             pheromones: Arc::new(Mutex::new(pheromones)),
             mmas_type: Arc::new(mmas_type),
             solution: Arc::new(Mutex::new(solution)),
-            ants,
-            alpha: Arc::new(alpha),
-            beta: Arc::new(beta),
+            ants: setup.ants,
+            alpha: Arc::new(setup.alpha),
+            beta: Arc::new(setup.beta),
             end_conditions,
-            minimize: Arc::new(minimize),
-            local_computation,
+            minimize: Arc::new(true),
+            local_computation: setup.local_computation,
             tsp_instance: Arc::new(tsp_instance),
         }
     }
