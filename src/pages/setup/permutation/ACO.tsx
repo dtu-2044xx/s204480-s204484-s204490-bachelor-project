@@ -18,6 +18,8 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
 	const defaultLocalComputation = true;
+	const defaultMaxPhero = 0;
+	const defaultMinPhero = 0;
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -42,7 +44,9 @@ export default function SetupPermutationACO(): JSX.Element {
 		beta: defaultBeta,
 		evaporation: defaultEvaporation,
 		mmasTypeStr: defaultMMASTypeStr,
-		localComputation: defaultLocalComputation
+		localComputation: defaultLocalComputation,
+		maxPhero: defaultMaxPhero,
+		minPhero: defaultMinPhero
 	});
 
 	appShellPropsSetter({
@@ -272,6 +276,46 @@ export default function SetupPermutationACO(): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultEvaporation;
 							setSetupObj({...setupObj, evaporation: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="maxPhero"
+						label={
+							<TextWithTooltip
+								text="Maximum pheromone value"
+								info="The highest possible pheromone value."
+								important="If 0 is given, then the value becomes 1 - 1/(number of nodes)"
+							/>
+						}
+						placeholder={String(defaultMaxPhero)}
+						min={0.0}
+						step={0.01}
+						precision={2}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMaxPhero;
+							setSetupObj({...setupObj, maxPhero: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="minPhero"
+						label={
+							<TextWithTooltip
+								text="Minimum pheromone value"
+								info="The lowest possible pheromone value."
+								important="If 0 is given, then the value becomes 1/(number of nodes^2)"
+							/>
+						}
+						placeholder={String(defaultMinPhero)}
+						min={0.0}
+						step={0.01}
+						precision={2}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMinPhero;
+							setSetupObj({...setupObj, minPhero: val});
 						}}
 					/>
 				</Grid.Col>

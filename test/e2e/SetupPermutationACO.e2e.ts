@@ -38,6 +38,14 @@ class SetupPermutationACO {
 		return $("#mmasType");
 	}
 
+	get maxPhero(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#maxPhero");
+	}
+
+	get minPhero(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#minPhero");
+	}
+
 	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
@@ -69,20 +77,28 @@ describe("ACO permutation setup page", () => {
 		await page.genCount.setValue(-1);
 		await page.fitnessLimit.setValue(-1);
 		await page.changeLimit.setValue(-1);
+		await page.maxPhero.setValue(-1);
+		await page.minPhero.setValue(-1);
 		await browser.keys([Key.Tab]);
 		await expect(page.genCount).toHaveValue("0");
 		await expect(page.fitnessLimit).toHaveValue("0");
 		await expect(page.changeLimit).toHaveValue("0");
+		await expect(page.maxPhero).toHaveValue("0.00");
+		await expect(page.minPhero).toHaveValue("0.00");
 	});
 
-	it("Should have two decimals after the point with Alpha, Beta and Evaporation", async () => {
+	it("Should have two decimals after the point with Alpha, Beta, Evaporation and pheromone values", async () => {
 		await page.alpha.setValue(4.349);
 		await page.beta.setValue(4.3);
 		await page.evaporation.setValue(-4.3);
+		await page.maxPhero.setValue(-4.349);
+		await page.minPhero.setValue(4);
 		await browser.keys([Key.Tab]);
 		await expect(page.alpha).toHaveValue("4.35");
 		await expect(page.beta).toHaveValue("4.30");
 		await expect(page.evaporation).toHaveValue("0.01");
+		await expect(page.maxPhero).toHaveValue("0.00");
+		await expect(page.minPhero).toHaveValue("4.00");
 	});
 
 	describe("Parameters can not have", () => {

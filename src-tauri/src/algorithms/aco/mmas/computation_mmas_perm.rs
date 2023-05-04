@@ -1,6 +1,7 @@
 use std::{
     collections::VecDeque,
-    sync::{Arc, Mutex},
+    sync::{mpsc::channel, Arc, Mutex},
+    thread::{available_parallelism, spawn},
 };
 
 use ts_rs::TS;
@@ -39,6 +40,8 @@ pub struct MMASPermSetup {
     pub alpha: f64,
     pub beta: f64,
     pub local_computation: bool,
+    pub max_phero: f64,
+    pub min_phero: f64,
 }
 
 pub struct ComputationMMASPerm {
@@ -66,6 +69,8 @@ impl ComputationMMASPerm {
         end_conditions: EndConditions,
         minimize: bool,
         local_computation: bool,
+        max_phero: f64,
+        min_phero: f64,
     ) -> Self {
         let mmas_type: MMASTypes;
         match mmas_type_str.as_str() {
@@ -85,7 +90,8 @@ impl ComputationMMASPerm {
         let size = tsp_instance.matrix_dim;
 
         // Create initial pheromone table
-        let mut pheromones: PheromonesPerm = PheromonesPerm::new(size, evaporation);
+        let mut pheromones: PheromonesPerm =
+            PheromonesPerm::new(size, evaporation, max_phero, min_phero);
 
         // Construct first solution
         let mut solution: TSPSolutionPerm =
@@ -116,10 +122,11 @@ impl ComputationMMASPerm {
         beta: f64,
         pheromones: &PheromonesPerm,
         sols: &mut Vec<TSPSolutionPerm>,
-    ) {
+    ) -> TSPSolutionPerm {
         let mut sol = TSPSolutionPerm::new_probs(path, alpha, beta, pheromones);
         sol.calculate_fitness();
-        sols.push(sol);
+        sols.push(sol.clone());
+        sol
     }
 }
 
@@ -151,6 +158,48 @@ impl PermComputation for ComputationMMASPerm {
         drop(gen_lock);
         drop(cur_gen_lock);
 
+        let mut transmitters = vec![];
+        let mut receivers = vec![];
+        let mut amount_of_threads: usize = available_parallelism().unwrap().into();
+
+        if self.local_computation {
+            amount_of_threads *= 3;
+            if amount_of_threads > self.ants {
+                amount_of_threads = self.ants;
+            }
+            for _ in 0..amount_of_threads {
+                let (tx_main, rx_thread) = channel();
+                let (tx_thread, rx_main) = channel();
+                transmitters.push(tx_main);
+                receivers.push(rx_main);
+
+                let alpha = Arc::clone(&self.alpha);
+                let beta = Arc::clone(&self.beta);
+                let path = Arc::clone(&self.path);
+                let pheromones = Arc::clone(&self.pheromones);
+
+                spawn(move || loop {
+                    let make_one = rx_thread.recv();
+                    let _ok_l: bool;
+                    match make_one {
+                        Ok(ok) => _ok_l = ok,
+                        Err(_) => break,
+                    }
+                    let mut sols: Vec<TSPSolutionPerm> = vec![];
+                    let phero_lock = pheromones.lock().unwrap();
+                    let sol = ComputationMMASPerm::create_new_solution(
+                        &*path,
+                        *alpha,
+                        *beta,
+                        &phero_lock,
+                        &mut sols,
+                    );
+                    drop(phero_lock);
+                    tx_thread.send(sol).unwrap();
+                });
+            }
+        }
+
         while !self.end_conditions.end_condition_reached(
             generation,
             fitness,
@@ -169,63 +218,22 @@ impl PermComputation for ComputationMMASPerm {
             *cur_gen_lock += 1;
             drop(cur_gen_lock);
 
-            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
             // Solutions that are found per generation
-            let solutions = Arc::new(Mutex::<Vec<Vec<usize>>>::new(vec![]));
+            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
 
             // Determine how to compute solutions
             if self.local_computation {
                 // Using local multithreading:
-                let ants_left = Arc::new(Mutex::new(0));
-                let mut handles: Vec<std::thread::JoinHandle<()>> = vec![];
-                let mut amount_of_threads: usize =
-                    std::thread::available_parallelism().unwrap().into();
-                amount_of_threads *= 3;
-
-                if amount_of_threads > self.ants {
-                    amount_of_threads = self.ants;
+                // Send request for a solution per ant
+                for i in 0..self.ants {
+                    let t = true;
+                    transmitters[i % amount_of_threads].send(t).unwrap();
                 }
-
-                // Create threads for handling the ants
-                for _ in 0..amount_of_threads {
-                    let ants = self.ants.clone();
-                    let ants_left = Arc::clone(&ants_left);
-
-                    let alpha = Arc::clone(&self.alpha);
-                    let beta = Arc::clone(&self.beta);
-                    let path = Arc::clone(&self.path);
-                    let pheromones = Arc::clone(&self.pheromones);
-                    let solutions_made = Arc::clone(&solutions_made);
-
-                    let handle = std::thread::spawn(move || {
-                        loop {
-                            let mut ants_lock = ants_left.lock().unwrap();
-                            if *ants_lock != ants {
-                                *ants_lock += 1;
-                                drop(ants_lock);
-
-                                // Create new solution
-                                let phero_lock = pheromones.lock().unwrap();
-                                let mut solutions_made_lock = solutions_made.lock().unwrap();
-                                ComputationMMASPerm::create_new_solution(
-                                    &*path,
-                                    *alpha,
-                                    *beta,
-                                    &phero_lock,
-                                    &mut solutions_made_lock,
-                                );
-                                drop(solutions_made_lock);
-                                drop(phero_lock);
-                            } else {
-                                drop(ants_lock);
-                                break;
-                            }
-                        }
-                    });
-                    handles.push(handle);
-                }
-                for handle in handles {
-                    handle.join().unwrap();
+                // Gather all solutions
+                for i in 0..self.ants {
+                    let mut solutions_made_lock = solutions_made.lock().unwrap();
+                    solutions_made_lock.push(receivers[i % amount_of_threads].recv().unwrap());
+                    drop(solutions_made_lock);
                 }
             } else {
                 // Using cluster
@@ -308,24 +316,15 @@ impl PermComputation for ComputationMMASPerm {
             gen_lock.insert(gen_l, *cur_gen_lock);
             fit_lock.insert(fit_l, solution_lock.get_fitness());
 
-            let mut solutions_lock = solutions.lock().unwrap();
-            solutions_lock.push(solution_lock.get_solution().clone());
             drop(fit_lock);
             drop(gen_lock);
             drop(cur_gen_lock);
-            drop(solutions_lock);
-            drop(solution_lock);
 
             // Update pheromones w.r.t best solution
-            let solutions_lock = solutions.lock().unwrap();
             let mut phero_lock = self.pheromones.lock().unwrap();
-            let t = solutions_lock.iter();
-            for s in t {
-                let r = s.to_owned();
-                phero_lock.update(r);
-            }
+            phero_lock.update(solution_lock.get_solution().to_owned());
             drop(phero_lock);
-            drop(solutions_lock);
+            drop(solution_lock);
 
             // Write data
             let done: bool;

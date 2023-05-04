@@ -12,7 +12,7 @@ pub struct PheromonesPerm {
 }
 
 impl PheromonesPerm {
-    pub fn new(size: usize, evaporation: f64) -> Self {
+    pub fn new(size: usize, evaporation: f64, max_phero: f64, min_phero: f64) -> Self {
         let mut values: Vec<Vec<f64>> = Vec::new();
         for i in 0..size {
             values.push(Vec::new());
@@ -23,8 +23,16 @@ impl PheromonesPerm {
         Self {
             values,
             evaporation,
-            max_phero: 1. - 1. / (size as f64),
-            min_phero: 1. / (size.pow(2) as f64),
+            max_phero: if max_phero == 0. {
+                1. - 1. / (size as f64)
+            } else {
+                max_phero
+            },
+            min_phero: if min_phero == 0. {
+                1. / (size.pow(2) as f64)
+            } else {
+                min_phero
+            },
             size,
         }
     }
@@ -71,7 +79,7 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5);
+        let pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5, 0., 0.);
         assert_eq!(
             pheromones.values,
             vec![
@@ -89,7 +97,7 @@ mod tests {
 
     #[test]
     fn test_update() {
-        let mut pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5);
+        let mut pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5, 0., 0.);
         // println!("{:#?}", pheromones.values);
         pheromones.update(vec![0, 1, 3, 2]);
         // println!("{:#?}", pheromones.values);
@@ -106,7 +114,7 @@ mod tests {
 
     #[test]
     fn test_lookup() {
-        let pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5);
+        let pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5, 0., 0.);
         assert_eq!(pheromones.lookup(0, 1), 0.25);
     }
 }

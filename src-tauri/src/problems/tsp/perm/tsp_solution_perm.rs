@@ -270,7 +270,7 @@ mod tests {
 
     #[test]
     fn test_new_probs() {
-        let mut phero = PheromonesPerm::new(4, 0.5);
+        let mut phero = PheromonesPerm::new(4, 0.5, 0., 0.);
         let phero_before = phero.clone();
         let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs("tsp_test.txt", 1., 1., &phero);
         sol.calculate_fitness();
