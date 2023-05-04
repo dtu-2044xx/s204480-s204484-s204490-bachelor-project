@@ -1,6 +1,8 @@
+use serde::{Deserialize, Serialize};
+
 use crate::algorithms::aco::Pheromones;
 
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub struct PheromonesPerm {
     values: Vec<Vec<f64>>,
     evaporation: f64,

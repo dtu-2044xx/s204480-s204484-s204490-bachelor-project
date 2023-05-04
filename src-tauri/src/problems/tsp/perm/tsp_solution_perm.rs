@@ -1,4 +1,5 @@
 use rand::Rng;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
@@ -10,7 +11,7 @@ use crate::{
     },
 };
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TSPSolutionPerm {
     solution: Vec<usize>,
     fitness: usize,

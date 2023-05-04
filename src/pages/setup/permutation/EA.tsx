@@ -1,4 +1,4 @@
-import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid} from "@mantine/core";
+import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid, Switch} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -18,6 +18,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
+	const defaultLocalComputation = true;
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -30,7 +31,8 @@ export default function SetupPermutationEA(): JSX.Element {
 		eaType: defaultEAType,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
-		changeLimit: defaultChangeLimit
+		changeLimit: defaultChangeLimit,
+		localComputation: defaultLocalComputation
 	});
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -39,6 +41,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the computation should be local or on a cluster */
+	const [localComputation, setLocalComputation] = useState<boolean>(true);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 
@@ -312,6 +316,14 @@ export default function SetupPermutationEA(): JSX.Element {
 				onChange={(val: string) => {
 					if (val === undefined) val = defaultEAType;
 					setSetupObj({...setupObj, eaType: val});
+				}}
+			/>
+			<Switch
+				label="Use local computation"
+				checked={localComputation}
+				onChange={(event) => {
+					setLocalComputation(event.currentTarget.checked);
+					setSetupObj({...setupObj, localComputation: event.currentTarget.checked});
 				}}
 			/>
 		</Stack>
