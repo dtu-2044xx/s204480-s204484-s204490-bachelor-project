@@ -46,6 +46,10 @@ class SetupPermutationACO {
 		return $("#minPhero");
 	}
 
+	get numberOfRuns(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#numberOfRuns");
+	}
+
 	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
@@ -69,6 +73,12 @@ describe("ACO permutation setup page", () => {
 	it("Should be able to start the computation with default values", async () => {
 		// await expect(page.validity).toHaveText("");
 		await expect(page.startBtn).toBeClickable();
+		await page.startBtn.click();
+		await $("#backBtn").click();
+	});
+
+	it("Should be able to start multiple runs", async () => {
+		await page.numberOfRuns.setValue(3);
 		await page.startBtn.click();
 		await $("#backBtn").click();
 	});
