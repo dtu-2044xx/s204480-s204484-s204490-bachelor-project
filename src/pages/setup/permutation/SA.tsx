@@ -12,6 +12,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = "exponential";
 	const defaultMutationMethod = "2-opt-normal";
+	const defaultAmountOfRuns = 1;
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
@@ -23,7 +24,8 @@ export default function SetupPermutationSA(): JSX.Element {
 		filePath: defaultFilePath,
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
-		mutationMethod: defaultMutationMethod
+		mutationMethod: defaultMutationMethod,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	appShellPropsSetter({
@@ -40,7 +42,11 @@ export default function SetupPermutationSA(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput: true, start: startSA, link: "/ComputationTSP"}
+		computation: {
+			validInput: true,
+			start: startSA,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+		}
 	});
 
 	function startSA(): void {
@@ -118,6 +124,23 @@ export default function SetupPermutationSA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="Mutate Method not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAmountOfRuns;
+							setSetupObj({...setupObj, amountOfRuns: val});
+						}}
 					/>
 				</Grid.Col>
 			</Grid>

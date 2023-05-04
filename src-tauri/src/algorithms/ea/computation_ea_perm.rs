@@ -11,7 +11,7 @@ use crate::{
     algorithms::end_conditions::EndConditions,
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    frontend_data::PermGenData,
+    frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
@@ -50,11 +50,17 @@ pub struct EAPermSetup {
     pub file_path: String,
     /// Indicates if the algorithm should run locally or on a cluster
     pub local_computation: bool,
+    /// How many runs should be started in parallel
+    pub amount_of_runs: usize,
 }
 
 impl PermSetup for EAPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::EAPermSetup(self)
+    }
+
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
     }
 }
 
@@ -69,6 +75,7 @@ pub struct ComputationEAPerm {
     end_conditions: EndConditions,
     path: String,
     pub local_computation: bool,
+    index: usize,
 }
 
 impl PermComputation for ComputationEAPerm {
@@ -81,6 +88,7 @@ impl PermComputation for ComputationEAPerm {
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<PermMultiData>>,
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
@@ -218,7 +226,9 @@ impl PermComputation for ComputationEAPerm {
                 fitnesses.push(population.get_fittest().get_fitness());
             }
 
-            let done: bool;
+            // Write data
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             if !self.end_conditions.end_condition_reached(
                 self.generation_count,
                 fitnesses[fitnesses.len() - 1],
@@ -226,16 +236,31 @@ impl PermComputation for ComputationEAPerm {
             ) {
                 done = false;
             } else {
-                done = true
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
 
             let generation = self.generation_count;
             let fitness = population.get_fittest().get_fitness();
-
             let mut solution = population.get_fittest().get_solution().clone();
             for gene in solution.iter_mut() {
                 *gene += 1
             }
+            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.solutions[self.index] = solution.clone();
+            multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            drop(multi_lock);
+
             let optimal_fitness: usize = population
                 .get_fittest()
                 .get_tsp_instance()
@@ -313,8 +338,14 @@ impl ComputationEAPerm {
             end_conditions,
             path: setup.file_path,
             local_computation: setup.local_computation,
+            index: 0,
         }
     }
+
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     /// Calls crossover_main with the parents given as argument and the crossover method of the object it's called upon.
     pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
         ComputationEAPerm::crossover_main(parents, &self.crossover_method)
@@ -392,6 +423,7 @@ mod tests {
             mu: 1,
             mutate_method: "exchange".to_string(),
             time_limit: 0,
+            amount_of_runs: 1,
         };
 
         let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(setup);

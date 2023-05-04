@@ -12,7 +12,7 @@ use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MMASTypes,
-    frontend_data::PermGenData,
+    frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
@@ -57,11 +57,17 @@ pub struct MMASPermSetup {
     pub max_phero: f64,
     /// Lowest possible pheromone value
     pub min_phero: f64,
+    /// How many runs should be started in parallel
+    pub amount_of_runs: usize,
 }
 
 impl PermSetup for MMASPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::MMASPermSetup(self)
+    }
+
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
     }
 }
 
@@ -77,6 +83,7 @@ pub struct ComputationMMASPerm {
     end_conditions: EndConditions,
     minimize: Arc<bool>,
     local_computation: bool,
+    index: usize,
 }
 
 impl ComputationMMASPerm {
@@ -144,7 +151,12 @@ impl ComputationMMASPerm {
             minimize: Arc::new(true),
             local_computation: setup.local_computation,
             tsp_instance: Arc::new(tsp_instance),
+            index: 0,
         }
+    }
+
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 
     pub fn create_new_solution(
@@ -168,6 +180,7 @@ impl PermComputation for ComputationMMASPerm {
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<PermMultiData>>,
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
@@ -359,7 +372,8 @@ impl PermComputation for ComputationMMASPerm {
             drop(solution_lock);
 
             // Write data
-            let done: bool;
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
             let cur_gen_lock = self.current_generation.lock().unwrap();
             let fit_lock = fitnesses.lock().unwrap();
             let gen_lock = generations.lock().unwrap();
@@ -376,13 +390,28 @@ impl PermComputation for ComputationMMASPerm {
             ) {
                 done = false;
             } else {
-                done = true
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
-
             let mut solution = sol_lock.get_solution().clone();
             for gene in solution.iter_mut() {
                 *gene += 1
             }
+            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.solutions[self.index] = solution.clone();
+            multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            drop(multi_lock);
+
             let optimal_fitness: usize = sol_lock.get_tsp_instance().get_optimal_fitness();
             let (absolute_difference, percentage_difference): (usize, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, true); // should use minimize instead

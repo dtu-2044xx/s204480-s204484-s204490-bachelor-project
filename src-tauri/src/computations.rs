@@ -9,7 +9,7 @@ use crate::{
         ea::{computation_ea_bits::EABitsSetup, computation_ea_perm::EAPermSetup},
         sa::{computation_sa_bits::SABitsSetup, computation_sa_perm::SAPermSetup},
     },
-    frontend_data::{BitGenData, BitMultiData, PermGenData},
+    frontend_data::{BitGenData, BitMultiData, PermGenData, PermMultiData},
     problems::tsp::tsp_instance::Node,
 };
 
@@ -20,6 +20,7 @@ pub trait PermComputation {
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<PermMultiData>>,
     );
 }
 
@@ -54,4 +55,6 @@ pub enum PermSetupEnum {
 
 pub trait PermSetup {
     fn get_setup_obj(self) -> PermSetupEnum;
+
+    fn get_amount_of_runs(self) -> usize;
 }

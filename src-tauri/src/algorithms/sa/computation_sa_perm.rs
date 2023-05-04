@@ -9,7 +9,7 @@ use ts_rs::TS;
 use crate::{
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
-    frontend_data::PermGenData,
+    frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
@@ -35,11 +35,17 @@ pub struct SAPermSetup {
     pub mutation_method: String,
     /// A string with a path to a TSPLib file.
     pub file_path: String,
+    /// How many runs should be started in parallel
+    pub amount_of_runs: usize,
 }
 
 impl PermSetup for SAPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::SAPermSetup(self)
+    }
+
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
     }
 }
 
@@ -50,6 +56,7 @@ pub struct ComputationSAPerm {
     minimize: bool,
     path: String,
     alpha: f64,
+    index: usize,
 }
 
 impl PermComputation for ComputationSAPerm {
@@ -62,6 +69,7 @@ impl PermComputation for ComputationSAPerm {
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<PermMultiData>>,
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
@@ -116,9 +124,22 @@ impl PermComputation for ComputationSAPerm {
             temperature = self.cool(temperature);
 
             // Write data
-            let mut done = false;
-            if temperature <= end_temperature {
-                done = true
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
+            if !(temperature <= end_temperature) {
+                done = false;
+            } else {
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
             let generation = temperatures.last().unwrap().clone();
             let fitness = fitnesses.last().unwrap().clone();
@@ -126,6 +147,12 @@ impl PermComputation for ComputationSAPerm {
             for gene in solution_u8.iter_mut() {
                 *gene += 1
             }
+            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.solutions[self.index] = solution_u8.clone();
+            multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            drop(multi_lock);
+
             let optimal_fitness: usize = solution.get_tsp_instance().get_optimal_fitness();
             let (absolute_difference, percentage_difference): (usize, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
@@ -169,6 +196,7 @@ impl ComputationSAPerm {
             minimize: true,
             path: setup.file_path,
             alpha: 0.,
+            index: 0,
         }
     }
     pub fn cool(&self, temperature: f64) -> f64 {
@@ -176,5 +204,9 @@ impl ComputationSAPerm {
             CoolingSchedule::Linear => return temperature - 1.,
             CoolingSchedule::Exponential => return temperature * self.alpha,
         }
+    }
+
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }

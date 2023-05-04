@@ -1,4 +1,4 @@
-import {NumberInput, SegmentedControl, Stack, TextInput, Grid, Switch} from "@mantine/core";
+import {NumberInput, SegmentedControl, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
@@ -20,6 +20,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultLocalComputation = true;
 	const defaultMaxPhero = 0;
 	const defaultMinPhero = 0;
+	const defaultAmountOfRuns = 1;
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -46,7 +47,8 @@ export default function SetupPermutationACO(): JSX.Element {
 		mmasTypeStr: defaultMMASTypeStr,
 		localComputation: defaultLocalComputation,
 		maxPhero: defaultMaxPhero,
-		minPhero: defaultMinPhero
+		minPhero: defaultMinPhero,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	appShellPropsSetter({
@@ -63,7 +65,11 @@ export default function SetupPermutationACO(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput, start: startPermACO, link: "/ComputationTSP"},
+		computation: {
+			validInput,
+			start: startPermACO,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+		},
 		footer: {message: [{text: validityLabel}]}
 	});
 
@@ -319,6 +325,32 @@ export default function SetupPermutationACO(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAmountOfRuns;
+							if (val > 1) {
+								setLocalComputation(true);
+								setSetupObj({
+									...setupObj,
+									localComputation: true,
+									amountOfRuns: val
+								});
+							} else {
+								setSetupObj({...setupObj, amountOfRuns: val});
+							}
+						}}
+					/>
+				</Grid.Col>
 			</Grid>
 			<SegmentedControl
 				id="mmasType"
@@ -331,7 +363,8 @@ export default function SetupPermutationACO(): JSX.Element {
 					setSetupObj({...setupObj, mmasTypeStr: val});
 				}}
 			/>
-			<Switch
+			<Checkbox
+				disabled={setupObj.amountOfRuns > 1}
 				label="Use local computation"
 				checked={localComputation}
 				onChange={(event) => {
