@@ -49,38 +49,7 @@ fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
         let next: Arc<Mutex<u8>> = arc.2.clone();
         let stop = arc.3.clone();
         std::thread::spawn(move || {
-            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-            if setup.gen_count != 0 {
-                bit_vec.set(0, true);
-            }
-            if setup.time_limit != 0 {
-                bit_vec.set(1, true);
-            }
-            if setup.fitness_limit != 0 {
-                bit_vec.set(2, true);
-            }
-            if setup.change_limit != 0 {
-                bit_vec.set(3, true);
-            }
-            let end_conditions = EndConditions::new(
-                bit_vec,
-                setup.gen_count,
-                setup.time_limit,
-                setup.fitness_limit,
-                setup.change_limit,
-                true,
-            );
-            let mut ea = ComputationEAPerm::new(
-                setup.mu,
-                setup.lambda,
-                setup.mutate_method,
-                setup.cross_method,
-                setup.ea_type == "+",
-                true,
-                end_conditions,
-                setup.file_path,
-                setup.local_computation,
-            );
+            let mut ea = ComputationEAPerm::new(setup);
             ea.run(&gen_data, &genes_data, &next, &stop);
         });
     }

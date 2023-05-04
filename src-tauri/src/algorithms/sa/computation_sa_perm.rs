@@ -12,7 +12,10 @@ use crate::{
     frontend_data::PermGenData,
     helper_functions::HelperFunctions,
     problems::{
-        tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::{Node, tsp_parser}},
+        tsp::{
+            perm::tsp_solution_perm::TSPSolutionPerm,
+            tsp_instance::{tsp_parser, Node},
+        },
         TSPSolution,
     },
 };

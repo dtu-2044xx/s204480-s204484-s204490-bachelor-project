@@ -38,7 +38,11 @@ impl Handler for Worker {
                         let mut sols: Vec<TSPSolutionPerm> = vec![];
                         for _ in 0..amount {
                             ComputationMMASPerm::create_new_solution(
-                                &tsp_instance, alpha, beta, &phero, &mut sols,
+                                &tsp_instance,
+                                alpha,
+                                beta,
+                                &phero,
+                                &mut sols,
                             );
                         }
                         let state = MessageState {

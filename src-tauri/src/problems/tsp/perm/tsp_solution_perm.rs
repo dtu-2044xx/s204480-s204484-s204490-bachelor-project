@@ -152,7 +152,12 @@ impl TSPSolutionPerm {
         }
     }
 
-    pub fn new_probs(tsp_instance: &TSPInstance, alpha: f64, beta: f64, pheromones: &PheromonesPerm) -> Self {
+    pub fn new_probs(
+        tsp_instance: &TSPInstance,
+        alpha: f64,
+        beta: f64,
+        pheromones: &PheromonesPerm,
+    ) -> Self {
         let mut solution: Vec<usize> = vec![0]; // Gene_0 is always the starting gene
         let size = tsp_instance.matrix_dim;
         let mut genes_left: Vec<usize> = (1..tsp_instance.matrix_dim).collect();
@@ -264,8 +269,7 @@ mod tests {
     #[test]
     fn test_new() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
-        let sol: TSPSolutionPerm =
-            TSPSolutionPerm::new(tsp_instance, MutateFunction::TwoOptCheats);
+        let sol: TSPSolutionPerm = TSPSolutionPerm::new(tsp_instance, MutateFunction::TwoOptCheats);
         assert_eq!(sol.solution.len(), 4);
     }
 
