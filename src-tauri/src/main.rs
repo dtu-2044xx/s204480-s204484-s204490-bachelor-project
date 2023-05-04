@@ -269,11 +269,6 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup) {
             let stop = arc.3.clone();
             let multi = arc.4.clone();
             let setup_clone = setup.clone();
-            let mutation_probability: f64 = if setup.mutation_probability == 0. {
-                1. / setup.bitstr_size as f64
-            } else {
-                setup.mutation_probability
-            };
             array_of_runs.push(std::thread::spawn(move || loop {
                 let mut found_unstarted_run: bool = false;
                 let mut index: usize;
@@ -296,14 +291,7 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup) {
                 }
                 drop(multi_lock);
 
-                let mut sa: ComputationSABits = ComputationSABits::new(
-                    setup_clone.start_temperature,
-                    setup_clone.cooling_schedule.clone(),
-                    setup_clone.bitstr_size,
-                    setup_clone.fitness_func.clone(),
-                    setup_clone.mutation_func.clone(),
-                    mutation_probability,
-                );
+                let mut sa: ComputationSABits = ComputationSABits::new(setup_clone.clone());
                 sa.set_index(index);
                 sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
             }));

@@ -22,12 +22,19 @@ pub enum CoolingSchedule {
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SABitsSetup {
+    /// Integer for start temperature.
     pub start_temperature: usize,
+    /// String corresponding to preset cooling schedules.
     pub cooling_schedule: String,
+    /// The amount of bits in the bitstring
     pub bitstr_size: usize,
+    /// Which fitness method to use, e.g. OneMax or LeadingOnes
     pub fitness_func: String,
+    /// Which mutation method to use
     pub mutation_func: String,
+    /// Probability of being mutated
     pub mutation_probability: f64,
+    /// How many runs should be started in parallel
     pub amount_of_runs: usize,
 }
 
@@ -142,26 +149,23 @@ impl BitComputation for ComputationSABits {
 
 impl ComputationSABits {
     /// Creates a new SAComputation object based on parameters that will be sent from the frontend.
-    pub fn new(
-        mut start_temperature: usize,
-        cooling_schedule_str: String,
-        bitstr_size: usize,
-        fitness_function_str: String,
-        mutation_str: String,
-        mut_prob: f64,
-    ) -> Self {
-        if start_temperature == 0 {
-            start_temperature = bitstr_size.pow(2);
+    pub fn new(mut setup: SABitsSetup) -> Self {
+        if setup.start_temperature == 0 {
+            setup.start_temperature = setup.bitstr_size.pow(2);
         }
         Self {
-            start_temperature,
-            cooling_schedule: HelperFunctions::string_to_cooling_enum(cooling_schedule_str),
-            mutate_function: HelperFunctions::string_to_mutate_enum(mutation_str),
-            mut_prob,
-            fitness_function: HelperFunctions::string_to_fitness_enum(fitness_function_str),
-            optimal_fitness: bitstr_size,
-            optimal_solution: BitVec::from_elem(bitstr_size, true),
-            alpha: 1. - (1. / bitstr_size as f64),
+            start_temperature: setup.start_temperature,
+            cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
+            mutate_function: HelperFunctions::string_to_mutate_enum(setup.mutation_func),
+            mut_prob: if setup.mutation_probability == 0. {
+                1. / setup.bitstr_size as f64
+            } else {
+                setup.mutation_probability
+            },
+            fitness_function: HelperFunctions::string_to_fitness_enum(setup.fitness_func),
+            optimal_fitness: setup.bitstr_size,
+            optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
+            alpha: 1. - (1. / setup.bitstr_size as f64),
             index: 0,
         }
     }
@@ -184,14 +188,17 @@ mod test {
 
     #[test]
     fn test_new() {
-        let sa = ComputationSABits::new(
-            500,
-            "linear".to_string(),
-            8,
-            "OneMax".to_string(),
-            "EqualDistFlip".to_string(),
-            0.5,
-        );
+        let setup = SABitsSetup {
+            amount_of_runs: 1,
+            bitstr_size: 8,
+            cooling_schedule: "linear".to_string(),
+            fitness_func: "OneMax".to_string(),
+            mutation_func: "EqualDistFlip".to_string(),
+            mutation_probability: 0.5,
+            start_temperature: 500,
+        };
+
+        let sa = ComputationSABits::new(setup);
         assert_eq!(sa.start_temperature, 500);
         assert_eq!(sa.cooling_schedule, CoolingSchedule::Linear);
         assert_eq!(sa.mutate_function, MutateFunction::EqualDistFlip);
