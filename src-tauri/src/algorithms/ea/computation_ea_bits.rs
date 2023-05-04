@@ -201,7 +201,7 @@ mod test {
         assert_eq!(ea.mu, 1);
         assert_eq!(ea.lambda, 1);
         assert_eq!(ea.mutate_func, MutateFunction::EqualDistFlip);
-        assert_eq!(ea.mut_prob, 0.5);
+        assert_eq!(ea.mut_prob, 0.125);
         assert_eq!(ea.ea_type, EATypes::Plus);
         assert_eq!(ea.population.get_population().len(), 1);
         assert_eq!(ea.fitness_func, FitnessFunction::OneMax);
