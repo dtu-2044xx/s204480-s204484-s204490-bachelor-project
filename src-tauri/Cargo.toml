@@ -30,6 +30,10 @@ default = ["custom-protocol"]
 # DO NOT remove this
 custom-protocol = ["tauri/custom-protocol"]
 
+[lib]
+name = "venom_toolkit"
+path = "src/lib.rs"
+
 [[bin]]
 name = "venom"
 path = "src/main.rs"
