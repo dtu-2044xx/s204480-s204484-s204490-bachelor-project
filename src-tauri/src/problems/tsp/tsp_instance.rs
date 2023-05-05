@@ -1,4 +1,5 @@
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use std::{
     fs::File,
     io::{self, BufRead},
@@ -10,7 +11,7 @@ use crate::{enumerators::MutateFunction, problems::TSPSolution};
 
 use super::perm::tsp_solution_perm::TSPSolutionPerm;
 
-#[derive(Clone, Debug, serde::Serialize, Copy, TS)]
+#[derive(Clone, Debug, serde::Serialize, Copy, TS, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Node {
@@ -19,7 +20,7 @@ pub struct Node {
     y: f32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TSPInstance {
     pub nodes: Vec<Node>,
     distance_matrix: Vec<usize>,

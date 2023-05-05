@@ -1,8 +1,9 @@
 import {Stack, NumberInput, Select} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import type {EABitsSetup} from "../../../RustTypes";
+import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMu = 1;
@@ -12,12 +13,12 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMutationFunc = "EqualDistFlip";
 	const defaultAmountOfRuns = 1;
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
-		mu: 1,
-		lambda: 1,
-		bitstrSize: 24,
-		fitnessFunc: "OneMax",
-		mutationFunc: "EqualDistFlip",
-		amountOfRuns: 1
+		mu: defaultMu,
+		lambda: defaultLambda,
+		bitstrSize: defaultBitstrSize,
+		fitnessFunc: defaultFitnessFunc,
+		mutationFunc: defaultMutationFunc,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	appShellPropsSetter({
@@ -60,8 +61,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		<Stack>
 			<NumberInput
 				id="mu"
-				label="µ (mu)"
-				placeholder={`Population size. Default is ${defaultMu}.`}
+				label={<TextWithTooltip text="µ (mu)" info="Population size." />}
+				placeholder={String(defaultMu)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultMu;
@@ -70,9 +71,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			/>
 			<NumberInput
 				id="lambda"
-				hideControls
-				label="λ (lambda)"
-				placeholder={`Offspring size. Default is ${defaultLambda}.`}
+				label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
+				placeholder={String(defaultLambda)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultLambda;
@@ -81,9 +81,13 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			/>
 			<NumberInput
 				id="bitStrSize"
-				hideControls
-				label="Bitstring size"
-				placeholder={`The amount of bits solutions consist of. Default is ${defaultBitstrSize}.`}
+				label={
+					<TextWithTooltip
+						text="Bitstring size"
+						info="The amount of bits solutions consist of."
+					/>
+				}
+				placeholder={String(defaultBitstrSize)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultBitstrSize;
@@ -92,8 +96,13 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			/>
 			<Select
 				id="mutateMethod"
-				label="Mutation method"
-				placeholder={`Pick which mutation method should be used. Default is ${defaultMutationFunc}.`}
+				label={
+					<TextWithTooltip
+						text="Mutation method"
+						info="Pick which mutation method should be used."
+					/>
+				}
+				placeholder={defaultMutationFunc}
 				data={[
 					{
 						value: "EqualDistFlip",
@@ -109,8 +118,13 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			/>
 			<Select
 				id="fitnessFunc"
-				label="Fitness function"
-				placeholder={`Pick which fitness function to use. Default is ${defaultFitnessFunc}.`}
+				label={
+					<TextWithTooltip
+						text="Fitness function"
+						info="Pick which fitness function to use."
+					/>
+				}
+				placeholder={defaultFitnessFunc}
 				data={[
 					{
 						value: "OneMax",
@@ -131,8 +145,13 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			<NumberInput
 				id="numberOfRuns"
 				hideControls
-				label="Amount of Runs"
-				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
+				label={
+					<TextWithTooltip
+						text="Amount of Runs"
+						info="The amount of times to run these configurations concurrently."
+					/>
+				}
+				placeholder={String(defaultAmountOfRuns)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultAmountOfRuns;

@@ -25,6 +25,7 @@ export function NavLinkBuilder({navSections, hideActiveNav = false}: INavbar): J
 						{section.pages.map((page, indexIn) => {
 							return (
 								<NavLink<typeof Link>
+									className="navLink-inner"
 									key={page.label}
 									label={page.label}
 									id={page.id}

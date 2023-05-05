@@ -2,7 +2,7 @@ import {useEffect, useState} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import SolutionGraph from "../../components/SolutionGraph";
 import type {data_point} from "../../interfaces";
-import type {Node, PermGenData} from "../../RustTypes";
+import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 
