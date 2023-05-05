@@ -5,12 +5,28 @@ import type {data_point} from "../../interfaces";
 import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
+import {Button} from "@mantine/core";
+import fileDataIn from "./data.venom.json";
 
-export interface t {
+export interface StateData {
 	done: boolean;
 	fitnesses: number[];
 	generations: number[];
 	solution: number[];
+}
+
+export interface FileData {
+	bestFitness: number;
+	generation: number;
+	optimalFitness: number;
+	absoluteDifference: number;
+	percentageDifference: number;
+	fitnessData: data_point[];
+	genes: Node[];
+	timeSpent: number;
+	stateData: StateData;
+	startDrawing: boolean;
+	solutionHistory: number[][];
 }
 
 export default function ComputationTSP(): JSX.Element {
@@ -34,7 +50,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Amount of CPU time spent in milliseconds */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Data received from backend */
-	const [Statedata, setStateData] = useState<t>({
+	const [stateData, setStateData] = useState<StateData>({
 		done: false,
 		fitnesses: [],
 		generations: [],
@@ -45,6 +61,20 @@ export default function ComputationTSP(): JSX.Element {
 	let fitnessPlotData: data_point[] = [];
 	const tmpHis: number[][] = [];
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
+
+	const fileDataOut: FileData = {
+		absoluteDifference,
+		bestFitness,
+		fitnessData,
+		generation,
+		genes,
+		optimalFitness,
+		percentageDifference,
+		solutionHistory,
+		startDrawing,
+		stateData,
+		timeSpent
+	};
 
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
@@ -67,7 +97,7 @@ export default function ComputationTSP(): JSX.Element {
 				{description: "Diff. [%]", value: percentageDifference},
 				{description: "Diff.", value: absoluteDifference}
 			],
-			loading: !Statedata.done
+			loading: !stateData.done
 		},
 		stopBackendFunc: stopPerm
 	});
@@ -98,10 +128,10 @@ export default function ComputationTSP(): JSX.Element {
 					const tmpArr: data_point[] = [];
 					data.forEach((state) => {
 						setStateData({
-							...Statedata,
+							...stateData,
 							done: state.done,
-							fitnesses: [...Statedata.fitnesses, state.fitness],
-							generations: [...Statedata.generations, state.generation],
+							fitnesses: [...stateData.fitnesses, state.fitness],
+							generations: [...stateData.generations, state.generation],
 							solution: state.solution
 						});
 						tmpHis.push(state.solution);
@@ -136,14 +166,38 @@ export default function ComputationTSP(): JSX.Element {
 		}
 	}
 
+	const exportData = (): void => {
+		const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+			JSON.stringify(fileDataOut)
+		)}`;
+		const link = document.createElement("a");
+		link.href = jsonString;
+		link.download = "data.venom.json";
+		link.click();
+	};
+
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		intervalId = setInterval(() => {
-			fetchFromBackend();
-		}, 30);
-		return () => {
-			clearInterval(intervalId);
-		};
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
+		} else {
+			setAbsoluteDifference(fileDataIn.absoluteDifference);
+			setBestFitness(fileDataIn.bestFitness);
+			setFitnessData(fileDataIn.fitnessData);
+			setGeneration(fileDataIn.generation);
+			setGenes(fileDataIn.genes);
+			setOptimalFitness(fileDataIn.optimalFitness);
+			setPercentageDifference(fileDataIn.percentageDifference);
+			setSolutionHistory(fileDataIn.solutionHistory);
+			setStateData(fileDataIn.stateData);
+			setTimeSpent(fileDataIn.timeSpent);
+			setStartDrawing(fileDataIn.startDrawing);
+		}
 	}, []);
 
 	const solution =
@@ -154,7 +208,7 @@ export default function ComputationTSP(): JSX.Element {
 		<div className="TSP-container">
 			<div className="TSP-split" id="TSP-Solution-Container">
 				<SolutionGraph
-					StateData={Statedata}
+					StateData={stateData}
 					genes={genes}
 					start={startDrawing}
 					solutionHis={solution}
@@ -163,6 +217,7 @@ export default function ComputationTSP(): JSX.Element {
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
+			<Button onClick={exportData}>Download</Button>
 		</div>
 	);
 }

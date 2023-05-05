@@ -1,11 +1,11 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
 import {type Node} from "../rustTypes";
-import type {t} from "../pages/computation/TSP";
+import type {StateData} from "../pages/computation/TSP";
 
 interface props {
 	start: boolean;
-	StateData: t;
+	StateData: StateData;
 	genes: Node[];
 	solutionHis: number[];
 }
