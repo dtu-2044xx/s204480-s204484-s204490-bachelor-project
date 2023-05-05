@@ -1,9 +1,18 @@
-import {NumberInput, SegmentedControl, Select, Stack, TextInput, Grid} from "@mantine/core";
+import {
+	NumberInput,
+	SegmentedControl,
+	Select,
+	Stack,
+	TextInput,
+	Grid,
+	Checkbox
+} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {EAPermSetup} from "../../../RustTypes";
+import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -17,37 +26,35 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	// Set states
-	const [genCount, setGenCount] = useState<number>(defaultGenCount);
-	const [mu, setMu] = useState<number>(defaultMu);
-	const [lambda, setLambda] = useState<number>(defaultLambda);
-	const [mutateMethod, setMutateMethod] = useState<string>(defaultMutateMethod);
-	const [crossMethod, setCrossMethod] = useState<string>(defaultCrossoverMethod);
-	const [eaType, setEAType] = useState<string>(defaultEAType);
-	const [timeLimit, setTimeLimit] = useState<number>(defaultTimeLimit);
-	const [fitnessLimit, setFitnessLimit] = useState<number>(defaultFitnessLimit);
-	const [changeLimit, setChangeLimit] = useState<number>(defaultChangeLimit);
+	const defaultLocalComputation = true;
+	const defaultAmountOfRuns = 1;
+
+	// Object for containing all of the user's parameters
+	const [setupObj, setSetupObj] = useState<EAPermSetup>({
+		filePath: defaultFilePath,
+		genCount: defaultGenCount,
+		mu: defaultMu,
+		lambda: defaultLambda,
+		mutateMethod: defaultMutateMethod,
+		crossMethod: defaultCrossoverMethod,
+		eaType: defaultEAType,
+		timeLimit: defaultTimeLimit,
+		fitnessLimit: defaultFitnessLimit,
+		changeLimit: defaultChangeLimit,
+		localComputation: defaultLocalComputation,
+		amountOfRuns: defaultAmountOfRuns
+	});
+
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Used to change the page to render */
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
+	/* Determines if the computation should be local or on a cluster */
+	const [localComputation, setLocalComputation] = useState<boolean>(true);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
-	// Object for containing all of the user's parameters
-	const setupObj: EAPermSetup = {
-		filePath,
-		genCount,
-		mu,
-		lambda,
-		mutateMethod,
-		crossMethod,
-		eaType,
-		timeLimit,
-		fitnessLimit,
-		changeLimit
-	};
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -66,7 +73,11 @@ export default function SetupPermutationEA(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
+		computation: {
+			validInput,
+			start: startPermEA,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -152,83 +163,125 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						label="Generation count"
-						placeholder={`Amount of generations to create before stopping the computaion. Default is ${defaultGenCount}. 0 disables this option.`}
+						// label="Generation count"
+						label={
+							<TextWithTooltip
+								text="Generation count"
+								info="Amount of generations to create before stopping the
+								computaion."
+								important="0 disables this option"
+							/>
+						}
+						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultGenCount;
-							setGenCount(val);
+							setSetupObj({...setupObj, genCount: val});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
-						label="Time limit"
-						placeholder="Time before stopping the computation. Leave blank to disable this option. Examples: '5s', '1h1m5s'."
+						label={
+							<TextWithTooltip
+								text="Time limit"
+								info="Time before stopping the computation."
+								important="Leave blank to disable this option."
+								example="Examples: '5s', '1h1m5s'."
+							/>
+						}
+						placeholder={String(defaultTimeLimit)}
 						min={1}
 						onChange={(event) => {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
 							else timeLimit = convertTimeLimit(val);
-							setTimeLimit(timeLimit);
+							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						label="Desired fitness value"
-						placeholder="Fitness value to reach to stop the computation. Leave blank to disable this option."
+						label={
+							<TextWithTooltip
+								text="Desired fitness value."
+								info="Fitness value to reach to stop the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultFitnessLimit;
-							setFitnessLimit(val);
+							setSetupObj({...setupObj, fitnessLimit: val});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						label="Limit without change"
-						placeholder="Amount of generations created without an improvement before stopping the computation. Leave blank to disable this option."
+						label={
+							<TextWithTooltip
+								text="Limit without change."
+								info="Amount of generations created without an improvement before stopping the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultChangeLimit;
-							setChangeLimit(val);
+							setSetupObj({...setupObj, changeLimit: val});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						label="Population size ('µ' or 'mu')"
-						placeholder={`Amount of individuals in the population. Default is ${defaultMu}.`}
+						label={
+							<TextWithTooltip
+								text="Population size ('µ' or 'mu')"
+								info="Amount of individuals in the population"
+							/>
+						}
+						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultMu;
-							setMu(val);
+							setSetupObj({...setupObj, mu: val});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						label="Offspring count ('λ' or 'lambda')"
-						placeholder={`Amount of offspring created each generation. Default is ${defaultLambda}.`}
+						label={
+							<TextWithTooltip
+								text="Offspring count ('λ' or 'lambda')"
+								info="Amount of offspring created each generation"
+							/>
+						}
+						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultLambda;
-							setLambda(val);
+							setSetupObj({...setupObj, lambda: val});
 						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
-						label="Mutation method"
-						placeholder={`Method used for mutating offspring. Default is ${defaultMutateMethod}.`}
+						label={
+							<TextWithTooltip
+								text="Mutation method"
+								info="Method used for mutating offspring"
+							/>
+						}
+						placeholder={defaultMutateMethod}
 						data={[
 							{value: "none", label: "None"},
 							{value: "2-opt-normal", label: "2-opt-normal"},
@@ -238,7 +291,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultMutateMethod;
-							setMutateMethod(val);
+							setSetupObj({...setupObj, mutateMethod: val});
 						}}
 						searchable
 						nothingFound="That method was not found"
@@ -247,8 +300,13 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
-						label="Crossover method"
-						placeholder={`Method used for mixing parents to create offspring. Default is ${defaultCrossoverMethod}.`}
+						label={
+							<TextWithTooltip
+								text="Crossover method"
+								info="Method used for mixing parents to create offspring"
+							/>
+						}
+						placeholder={defaultCrossoverMethod}
 						data={[
 							{value: "none", label: "None (clone an individual)"},
 							{value: "order", label: "Order crossover"},
@@ -256,10 +314,36 @@ export default function SetupPermutationEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							if (val === undefined) val = defaultCrossoverMethod;
-							setCrossMethod(val);
+							setSetupObj({...setupObj, crossMethod: val});
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAmountOfRuns;
+							if (val > 1) {
+								setLocalComputation(true);
+								setSetupObj({
+									...setupObj,
+									localComputation: true,
+									amountOfRuns: val
+								});
+							} else {
+								setSetupObj({...setupObj, amountOfRuns: val});
+							}
+						}}
 					/>
 				</Grid.Col>
 			</Grid>
@@ -269,7 +353,19 @@ export default function SetupPermutationEA(): JSX.Element {
 					{label: "(µ+λ)", value: "+"},
 					{label: "(µ,λ)", value: ","}
 				]}
-				onChange={setEAType}
+				onChange={(val: string) => {
+					if (val === undefined) val = defaultEAType;
+					setSetupObj({...setupObj, eaType: val});
+				}}
+			/>
+			<Checkbox
+				disabled={setupObj.amountOfRuns > 1}
+				label="Use local computation"
+				checked={localComputation}
+				onChange={(event) => {
+					setLocalComputation(event.currentTarget.checked);
+					setSetupObj({...setupObj, localComputation: event.currentTarget.checked});
+				}}
 			/>
 		</Stack>
 	);

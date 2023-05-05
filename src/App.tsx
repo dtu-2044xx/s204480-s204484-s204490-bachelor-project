@@ -16,6 +16,7 @@ import Start from "./pages/Start";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
 import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
+import ComputationTSPMultiple from "./pages/computation/TSPMultiple";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue"};
@@ -88,6 +89,10 @@ export default function App(): JSX.Element {
 								<Route
 									path="/ComputationBenchmarkMultiple"
 									element={<ComputationBenchmarkMultiple />}
+								/>
+								<Route
+									path="/ComputationTSPMultiple"
+									element={<ComputationTSPMultiple />}
 								/>
 							</Route>
 						</Routes>

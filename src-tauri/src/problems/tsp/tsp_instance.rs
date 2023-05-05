@@ -1,10 +1,17 @@
 use regex::Regex;
-use std::fs::File;
-use std::io::{self, BufRead};
-use std::path::Path;
+use serde::{Deserialize, Serialize};
+use std::{
+    fs::File,
+    io::{self, BufRead},
+    path::Path,
+};
 use ts_rs::TS;
 
-#[derive(Clone, Debug, serde::Serialize, Copy, TS)]
+use crate::{enumerators::MutateFunction, problems::TSPSolution};
+
+use super::perm::tsp_solution_perm::TSPSolutionPerm;
+
+#[derive(Clone, Debug, serde::Serialize, Copy, TS, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Node {
@@ -13,11 +20,13 @@ pub struct Node {
     y: f32,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TSPInstance {
     pub nodes: Vec<Node>,
     distance_matrix: Vec<usize>,
     pub matrix_dim: usize,
+    optimal_solution: Vec<usize>,
+    optimal_fitness: usize,
 }
 
 impl TSPInstance {
@@ -26,6 +35,8 @@ impl TSPInstance {
             nodes: vec![],
             distance_matrix: vec![],
             matrix_dim: 0,
+            optimal_solution: vec![],
+            optimal_fitness: 0,
         }
     }
     pub fn calculate_distance_matrix(&mut self) {
@@ -42,15 +53,15 @@ impl TSPInstance {
 
     pub fn get_distance(&self, row: usize, col: usize) -> usize {
         if row >= self.matrix_dim {
-            panic!("Row out of bounce")
+            panic!("Row out of bounds (row: {})", row)
         };
         if col >= self.matrix_dim {
-            panic!("Column out of bounce")
+            panic!("Column out of bounds (column: {})", col)
         };
 
         match self.distance_matrix.get(self.matrix_dim * row + col) {
             Some(&distance) => distance,
-            None => panic!("You somehow managed to get out of bounce. Impressive!"),
+            None => panic!("You somehow managed to get out of bounds. Impressive!"),
         }
     }
 
@@ -68,18 +79,20 @@ impl TSPInstance {
             println!("Index: {}, x: {}, y: {}", node.index, node.x, node.y);
         }
     }
+    pub fn get_optimal_fitness(&self) -> usize {
+        self.optimal_fitness
+    }
 }
 
 pub fn tsp_parser(filename: &str) -> TSPInstance {
-    let mut tsp: TSPInstance = TSPInstance {
-        nodes: Vec::new(),
-        matrix_dim: 0,
-        distance_matrix: Vec::new(),
-    };
+    let mut tsp: TSPInstance = TSPInstance::mock();
 
     // File hosts must exist in current path before this produces output
     if let Ok(lines) = read_lines(filename) {
-        let re = Regex::new(r"^\s*(\d+)\s+([\+-]?\d+\.?\d*)\s+([\+-]?\d+\.?\d*)\s*$").unwrap();
+        let re = Regex::new(
+            r"\s*(\d+)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s*$",
+        )
+        .unwrap();
 
         // Consumes the iterator, returns an (Optional) String
         for line in lines {
@@ -98,6 +111,40 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
         }
     }
     tsp.calculate_distance_matrix();
+
+    let regex = Regex::new(r".*\.").unwrap();
+    let name_without_extension = regex.find(filename).unwrap().as_str();
+    let extension = "opt.tour";
+    let path_to_optimal = format!("{}{}", name_without_extension, extension);
+    if let Ok(lines) = read_lines(path_to_optimal) {
+        let mut solution: Vec<usize> = vec![];
+        let mut do_stuff: bool = false;
+        for line in lines {
+            if let Ok(ip) = line {
+                if ip.contains("TOUR_SECTION") {
+                    do_stuff = true;
+                    continue;
+                } else if ip.contains("-1") {
+                    break;
+                }
+                if do_stuff {
+                    let collection = ip.split(" ");
+                    for item in collection {
+                        let number_result = item.parse::<usize>();
+                        match number_result {
+                            Ok(num) => solution.push(num - 1), // changing to 0-index
+                            Err(_) => {}
+                        }
+                    }
+                }
+            }
+        }
+        let mut tsp_solution: TSPSolutionPerm =
+            TSPSolutionPerm::new_raw(solution.clone(), 0, tsp.clone(), MutateFunction::None);
+        tsp_solution.calculate_fitness();
+        tsp.optimal_fitness = tsp_solution.get_fitness();
+        tsp.optimal_solution = solution;
+    }
     return tsp;
 }
 
@@ -114,7 +161,7 @@ where
 #[cfg(test)]
 mod tests {
 
-    use crate::tsp_parser::tsp_parser;
+    use super::*;
 
     #[test]
     fn test_tsp_parser_initializes_tspinstance_correct() {

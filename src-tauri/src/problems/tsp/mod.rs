@@ -1,2 +1,3 @@
-pub mod bitstring;
-pub mod permutation;
+pub mod bits;
+pub mod perm;
+pub mod tsp_instance;

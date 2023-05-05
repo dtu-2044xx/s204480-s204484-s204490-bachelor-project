@@ -1,7 +1,7 @@
 use crate::{
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
-    traits::{Population, TSPSolution},
+    problems::{tsp::tsp_instance::TSPInstance, Population, TSPSolution},
 };
 
 use super::tsp_solution_perm::TSPSolutionPerm;
@@ -73,10 +73,15 @@ impl PopulationTSPPerm {
     /// Takes two arguments: An integer being the amount individuals to create and a boolean.
     /// True means it is better to have a low fitness and false means that a higher fitness is better.
     /// Automatically calls its calculate_fitness() method.
-    pub fn new(mu: usize, minimize: bool, path: String, mutate_func: MutateFunction) -> Self {
+    pub fn new(
+        mu: usize,
+        minimize: bool,
+        tsp_instance: TSPInstance,
+        mutate_func: MutateFunction,
+    ) -> Self {
         let mut population: Vec<TSPSolutionPerm> = vec![];
         for i in 0..mu {
-            let individual = TSPSolutionPerm::new(&path, mutate_func.clone());
+            let individual = TSPSolutionPerm::new(tsp_instance.clone(), mutate_func.clone());
             population.insert(i, individual);
         }
         let fittest = population[0].clone();
@@ -103,15 +108,16 @@ impl PopulationTSPPerm {
 
 #[cfg(test)]
 mod tests {
+    use crate::problems::tsp::tsp_instance::{tsp_parser, TSPInstance};
+
     use super::*;
-    use crate::tsp_parser::{tsp_parser, TSPInstance};
 
     #[test]
     fn test_create_population() {
         let population: PopulationTSPPerm = PopulationTSPPerm::new(
             5,
             true,
-            "tsp_test.txt".to_string(),
+            tsp_parser("tsp_test.txt"),
             MutateFunction::TwoOptCheats,
         );
         assert_eq!(population.get_population().len(), 5);
@@ -120,12 +126,8 @@ mod tests {
     #[test]
     fn test_select() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
-        let mut population: PopulationTSPPerm = PopulationTSPPerm::new(
-            10,
-            true,
-            "tsp_test.txt".to_string(),
-            MutateFunction::TwoOptCheats,
-        );
+        let mut population: PopulationTSPPerm =
+            PopulationTSPPerm::new(10, true, tsp_instance.clone(), MutateFunction::TwoOptCheats);
         assert_eq!(population.select(3).len(), 3);
         assert_eq!(population.select(10).len(), 10);
         assert_eq!(population.select(20).len(), 1);
@@ -153,7 +155,7 @@ mod tests {
         let solution_1: TSPSolutionPerm = TSPSolutionPerm::new_raw(
             vec![0, 1, 2, 3],
             0,
-            tsp_instance_1,
+            tsp_instance_1.clone(),
             MutateFunction::TwoOptCheats,
         );
         let solution_2: TSPSolutionPerm = TSPSolutionPerm::new_raw(

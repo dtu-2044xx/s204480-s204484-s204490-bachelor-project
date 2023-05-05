@@ -1,15 +1,53 @@
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+};
+
 use rand::Rng;
-use std::collections::VecDeque;
-use std::sync::{Arc, Mutex};
+use ts_rs::TS;
+
+use crate::{
+    computations::{PermComputation, PermSetup, PermSetupEnum},
+    enumerators::MutateFunction,
+    frontend_data::{PermGenData, PermMultiData},
+    helper_functions::HelperFunctions,
+    problems::{
+        tsp::{
+            perm::tsp_solution_perm::TSPSolutionPerm,
+            tsp_instance::{tsp_parser, Node},
+        },
+        TSPSolution,
+    },
+};
 
 use super::computation_sa_bits::CoolingSchedule;
-use crate::frontend_data::PermGenData;
-use crate::traits::{PermComputation, TSPSolution};
-use crate::tsp_parser::Node;
-use crate::{
-    enumerators::MutateFunction, helper_functions::HelperFunctions,
-    problems::tsp::permutation::tsp_solution_perm::TSPSolutionPerm,
-};
+
+/// Used to create a new SA Computation.
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct SAPermSetup {
+    /// Integer for start temperature.
+    pub start_temperature: usize,
+    /// String corresponding to preset cooling schedules.
+    pub cooling_schedule: String,
+    /// String corresponding to preset mutation methods.
+    pub mutation_method: String,
+    /// A string with a path to a TSPLib file.
+    pub file_path: String,
+    /// How many runs should be started in parallel
+    pub amount_of_runs: usize,
+}
+
+impl PermSetup for SAPermSetup {
+    fn get_setup_obj(self) -> PermSetupEnum {
+        PermSetupEnum::SAPermSetup(self)
+    }
+
+    fn get_amount_of_runs(self) -> usize {
+        self.amount_of_runs
+    }
+}
 
 pub struct ComputationSAPerm {
     start_temperature: usize,
@@ -18,6 +56,7 @@ pub struct ComputationSAPerm {
     minimize: bool,
     path: String,
     alpha: f64,
+    index: usize,
 }
 
 impl PermComputation for ComputationSAPerm {
@@ -30,11 +69,12 @@ impl PermComputation for ComputationSAPerm {
         genes_data: &Arc<Mutex<Vec<Node>>>,
         next: &Arc<Mutex<u8>>,
         stop: &Arc<Mutex<bool>>,
+        multi: &Arc<Mutex<PermMultiData>>,
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
         let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new(&self.path.clone(), self.mutate_method.clone());
+            TSPSolutionPerm::new(tsp_parser(&self.path), self.mutate_method.clone());
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
         if self.start_temperature == 0 {
@@ -84,9 +124,22 @@ impl PermComputation for ComputationSAPerm {
             temperature = self.cool(temperature);
 
             // Write data
-            let mut done = false;
-            if temperature <= end_temperature {
-                done = true
+            let mut multi_lock = multi.lock().unwrap();
+            let mut done = true;
+            if !(temperature <= end_temperature) {
+                done = false;
+            } else {
+                multi_lock.finished_runs[self.index] = true;
+                let mut everyone_done = true;
+                for i in 0..multi_lock.finished_runs.len() {
+                    if multi_lock.finished_runs[i] == false {
+                        everyone_done = false;
+                        break;
+                    }
+                }
+                if everyone_done {
+                    done = true;
+                }
             }
             let generation = temperatures.last().unwrap().clone();
             let fitness = fitnesses.last().unwrap().clone();
@@ -94,12 +147,24 @@ impl PermComputation for ComputationSAPerm {
             for gene in solution_u8.iter_mut() {
                 *gene += 1
             }
+            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.solutions[self.index] = solution_u8.clone();
+            multi_lock.done = done;
+            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            drop(multi_lock);
+
+            let optimal_fitness: usize = solution.get_tsp_instance().get_optimal_fitness();
+            let (absolute_difference, percentage_difference): (usize, f64) =
+                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
                 generation,
                 fitness,
                 solution: solution_u8,
+                optimal_fitness,
+                absolute_difference,
+                percentage_difference,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
@@ -123,27 +188,15 @@ impl PermComputation for ComputationSAPerm {
 }
 
 impl ComputationSAPerm {
-    /// Used to create a new SA Computation.
-    /// Takes five arguments.
-    /// start_temperature: Integer for start temperature.
-    /// cooling_schedule_str: String corresponding to preset cooling schedules.
-    /// mutate_method_str: String corresponding to preset mutation methods.
-    /// minimize: True means lower fitness is better and false means higher fitness is better.
-    /// path: A string with a path to a TSPLib file.
-    pub fn new(
-        start_temperature: usize,
-        cooling_schedule_str: String,
-        mutate_method_str: String,
-        minimize: bool,
-        path: String,
-    ) -> Self {
+    pub fn new(setup: SAPermSetup) -> Self {
         Self {
-            start_temperature,
-            cooling_schedule: HelperFunctions::string_to_cooling_enum(cooling_schedule_str),
-            mutate_method: HelperFunctions::string_to_mutate_enum(mutate_method_str),
-            minimize,
-            path,
+            start_temperature: setup.start_temperature,
+            cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
+            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutation_method),
+            minimize: true,
+            path: setup.file_path,
             alpha: 0.,
+            index: 0,
         }
     }
     pub fn cool(&self, temperature: f64) -> f64 {
@@ -151,5 +204,9 @@ impl ComputationSAPerm {
             CoolingSchedule::Linear => return temperature - 1.,
             CoolingSchedule::Exponential => return temperature * self.alpha,
         }
+    }
+
+    pub fn set_index(&mut self, index: usize) {
+        self.index = index;
     }
 }

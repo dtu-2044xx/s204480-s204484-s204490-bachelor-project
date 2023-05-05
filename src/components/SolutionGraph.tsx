@@ -1,6 +1,6 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
-import {type Node} from "../RustTypes";
+import {type Node} from "../rustTypes";
 import type {t} from "../pages/computation/TSP";
 
 interface props {

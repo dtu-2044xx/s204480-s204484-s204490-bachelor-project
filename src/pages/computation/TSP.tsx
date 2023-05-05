@@ -2,7 +2,7 @@ import {useEffect, useState} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import SolutionGraph from "../../components/SolutionGraph";
 import type {data_point} from "../../interfaces";
-import type {Node, PermGenData} from "../../RustTypes";
+import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 
@@ -14,10 +14,16 @@ export interface t {
 }
 
 export default function ComputationTSP(): JSX.Element {
-	/* The best-so-far fitness value */
+	/* Fitness of the current solution */
 	const [bestFitness, setBestFitness] = useState<number>(0);
 	/* The current generation number */
 	const [generation, setGeneration] = useState<number>(1);
+	/* Fitness of the optimal solution */
+	const [optimalFitness, setOptimalFitness] = useState<number>(-1);
+	/* Absolute difference between the current solution and the optimal one */
+	const [absoluteDifference, setAbsoluteDifference] = useState<number>(-1);
+	/* Percentage difference between the current solution and the optimal one */
+	const [percentageDifference, setPercentageDifference] = useState<number>(-1);
 	/* A list of all (x,y) points in the plot */
 	const [fitnessData, setFitnessData] = useState<data_point[]>([]);
 	/* Genes (e.g. cities) that is specific to the user chosen problem */
@@ -54,9 +60,12 @@ export default function ComputationTSP(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{description: "Best-so-far fitness", value: bestFitness},
-				{description: "Current generation", value: generation},
-				{description: "CPU time [ms]", value: timeSpent}
+				{description: "Curr. fitness", value: bestFitness},
+				{description: "Curr. gen.", value: generation},
+				{description: "CPU time [ms]", value: timeSpent},
+				{description: "Opt. Sol.", value: optimalFitness},
+				{description: "Diff. [%]", value: percentageDifference},
+				{description: "Diff.", value: absoluteDifference}
 			],
 			loading: !Statedata.done
 		},
@@ -105,6 +114,15 @@ export default function ComputationTSP(): JSX.Element {
 							fitness: state.fitness
 						});
 						setTimeSpent(state.timeSpent);
+						if (state.optimalFitness !== 0) {
+							setOptimalFitness(state.optimalFitness);
+							setAbsoluteDifference(state.absoluteDifference);
+							setPercentageDifference(state.percentageDifference);
+						} else {
+							setOptimalFitness(-1);
+							setAbsoluteDifference(-1);
+							setPercentageDifference(-1);
+						}
 					});
 
 					fitnessPlotData = fitnessPlotData.concat(tmpArr);

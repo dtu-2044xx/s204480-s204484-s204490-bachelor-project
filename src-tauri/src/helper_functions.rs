@@ -1,8 +1,10 @@
 use rand::Rng;
 
-use crate::sa::computation_sa_bits::CoolingSchedule;
+use crate::{
+    algorithms::sa::computation_sa_bits::CoolingSchedule,
+    enumerators::{FitnessFunction, MutateFunction},
+};
 
-use super::enumerators::{FitnessFunction, MutateFunction};
 pub struct HelperFunctions {}
 
 impl HelperFunctions {
@@ -63,6 +65,31 @@ impl HelperFunctions {
             "exponential" => return CoolingSchedule::Exponential,
             _ => return CoolingSchedule::Linear,
         }
+    }
+    /// Calculates the absolute and percentage difference
+    /// Returns a tuple: (absolute_difference, percentage_difference)
+    pub fn calculate_differences(
+        fitness: usize,
+        optimal_fitness: usize,
+        minimize: bool,
+    ) -> (usize, f64) {
+        let absolute_difference: usize;
+        let percentage_difference: f64;
+        if optimal_fitness != 0 {
+            if minimize {
+                absolute_difference = fitness - optimal_fitness;
+                percentage_difference =
+                    (absolute_difference as f64 * 10000. / fitness as f64).round() / 100.;
+            } else {
+                absolute_difference = optimal_fitness - fitness;
+                percentage_difference =
+                    (absolute_difference as f64 * 10000. / optimal_fitness as f64).round() / 100.;
+            }
+        } else {
+            absolute_difference = 0;
+            percentage_difference = 0.;
+        }
+        (absolute_difference, percentage_difference)
     }
 }
 

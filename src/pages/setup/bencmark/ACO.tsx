@@ -1,8 +1,9 @@
 import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
-import type {ACOBenchSetup} from "../../../RustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
+import {type MMASBitsSetup} from "../../../rustTypes";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
@@ -10,7 +11,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 	const defaultMMASTypeStr = "Star";
 	const defaultFitnessFunc = "OneMax";
 	const defaultAmountOfRuns = 1;
-	const [setupObj, setSetupObj] = useState<ACOBenchSetup>({
+	const [setupObj, setSetupObj] = useState<MMASBitsSetup>({
 		evaporation: 0.5,
 		bitstrSize: 24,
 		mmasTypeStr: "Star",
@@ -43,7 +44,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startACO(): void {
-		invoke("setup_bit_aco", {setup: setupObj})
+		invoke("setup_bit_mmas", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully sent ACO benchmark request to backend.");
 			})
@@ -57,9 +58,13 @@ export default function SetupBencmarkACO(): JSX.Element {
 		<Stack>
 			<NumberInput
 				id="bitStrSize"
-				label="Bitstring size"
-				placeholder="The amount of bits solutions consists of"
-				withAsterisk
+				label={
+					<TextWithTooltip
+						text="Bitstring size"
+						info="The amount of bits solutions consists of"
+					/>
+				}
+				placeholder={String(defaultBitstrSize)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultBitstrSize;
@@ -68,9 +73,13 @@ export default function SetupBencmarkACO(): JSX.Element {
 			/>
 			<NumberInput
 				id="evaporation"
-				label="Evaporation factor"
-				placeholder="How much pheromone that is evaporated each generation."
-				withAsterisk
+				label={
+					<TextWithTooltip
+						text="Evaporation factor"
+						info="How much pheromone that is evaporated each generation."
+					/>
+				}
+				placeholder={String(defaultEvaporation)}
 				min={0.01}
 				precision={2}
 				step={0.01}
@@ -81,8 +90,13 @@ export default function SetupBencmarkACO(): JSX.Element {
 			/>
 			<Select
 				id="fitnessFunc"
-				label="Fitness function"
-				placeholder="Pick which fitness function to use"
+				label={
+					<TextWithTooltip
+						text="Fitness function"
+						info="Pick which fitness function to use"
+					/>
+				}
+				placeholder={defaultFitnessFunc}
 				data={[
 					{
 						value: "OneMax",
@@ -99,7 +113,6 @@ export default function SetupBencmarkACO(): JSX.Element {
 				}}
 				searchable
 				nothingFound="That method was not found"
-				withAsterisk
 			/>
 			<SegmentedControl
 				id="mmasType"
@@ -114,9 +127,13 @@ export default function SetupBencmarkACO(): JSX.Element {
 			/>
 			<NumberInput
 				id="numberOfRuns"
-				hideControls
-				label="Amount of Runs"
-				placeholder={`The amount of times to run these configurations concurrently. Default is ${defaultAmountOfRuns}.`}
+				label={
+					<TextWithTooltip
+						text="Amount of Runs"
+						info="The amount of times to run these configurations concurrently."
+					/>
+				}
+				placeholder={String(defaultAmountOfRuns)}
 				min={1}
 				onChange={(val: number) => {
 					if (val === undefined) val = defaultAmountOfRuns;

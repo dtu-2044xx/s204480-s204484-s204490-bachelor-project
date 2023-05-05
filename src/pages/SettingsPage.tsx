@@ -3,7 +3,7 @@ import {Select} from "@mantine/core";
 
 export interface SettingsParam {
 	color?: string;
-	other?: string;
+	hotKeys?: string;
 }
 
 interface Settings {
