@@ -10,7 +10,7 @@ use std::{
 };
 
 use tauri::State;
-use venom::{
+use venom_toolkit::{
     algorithms::{
         aco::mmas::{
             computation_mmas_bits::{ComputationMMASBits, MMASBitsSetup},
@@ -25,11 +25,14 @@ use venom::{
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
     },
-    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
+    computations::{
+        BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
+    },
     frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     problems::tsp::tsp_instance::Node,
 };
 
+/// Starts a permutation run
 fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.0.lock().unwrap();
@@ -91,17 +94,17 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
 
             // Start the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
-                venom::computations::PermSetupEnum::EAPermSetup(setup_obj) => {
+                PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
                     ea.run(&gen_data, &genes_data, &next, &stop, &multi);
                 }
-                venom::computations::PermSetupEnum::MMASPermSetup(setup_obj) => {
+                PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
                     mmas.run(&gen_data, &genes_data, &next, &stop, &multi);
                 }
-                venom::computations::PermSetupEnum::SAPermSetup(setup_obj) => {
+                PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
                     sa.run(&gen_data, &genes_data, &next, &stop, &multi);
@@ -126,6 +129,7 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
     setup_perm(arc, setup)
 }
 
+/// Start a bitstring run
 fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup: T) {
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.0.lock().unwrap();
@@ -187,17 +191,17 @@ fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup:
 
             // Start the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
-                venom::computations::BitsSetupEnum::EABitsSetup(setup_obj) => {
+                BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
                     ea.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
                 }
-                venom::computations::BitsSetupEnum::MMASBitsSetup(setup_obj) => {
+                BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
                     mmas.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
                 }
-                venom::computations::BitsSetupEnum::SABitsSetup(setup_obj) => {
+                BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
                     sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);

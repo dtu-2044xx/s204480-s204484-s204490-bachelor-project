@@ -7,6 +7,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {Button} from "@mantine/core";
 import fileDataIn from "./data.venom.json";
+import {stopPerm} from "../../services";
 
 export interface StateData {
 	done: boolean;
@@ -79,6 +80,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {
@@ -102,13 +104,7 @@ export default function ComputationTSP(): JSX.Element {
 		stopBackendFunc: stopPerm
 	});
 
-	function stopPerm(): void {
-		invoke("stop_perm")
-			.then(() => {})
-			.catch(() => {});
-	}
-
-	/** Retrieves data from the backend */
+	/** Fetches the run's generation data from the backend, until everything has been received */
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
@@ -207,12 +203,7 @@ export default function ComputationTSP(): JSX.Element {
 	return (
 		<div className="TSP-container">
 			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph
-					StateData={stateData}
-					genes={genes}
-					start={startDrawing}
-					solutionHis={solution}
-				/>
+				<SolutionGraph genes={genes} start={startDrawing} solutionHis={solution} />
 			</div>
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
