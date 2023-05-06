@@ -13,6 +13,7 @@ import {
 	type TooltipProps
 } from "recharts";
 import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
+import {stopPerm} from "../../services";
 
 let average: number;
 
@@ -32,6 +33,7 @@ export default function ComputationTSPMultiple(): JSX.Element {
 
 	average = getAverage(data.fitnesses);
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "Multiple TSP",
 		hide: {
@@ -47,12 +49,7 @@ export default function ComputationTSPMultiple(): JSX.Element {
 		}
 	});
 
-	function stopPerm(): void {
-		invoke("stop_perm")
-			.then(() => {})
-			.catch(() => {});
-	}
-
+	/** Fetches the run's generation data from the backend, until everything has been received */
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);

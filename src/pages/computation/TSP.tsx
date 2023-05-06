@@ -5,8 +5,9 @@ import type {data_point} from "../../interfaces";
 import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
+import {stopPerm} from "../../services";
 
-export interface t {
+export interface StateData {
 	done: boolean;
 	fitnesses: number[];
 	generations: number[];
@@ -34,7 +35,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Amount of CPU time spent in milliseconds */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Data received from backend */
-	const [Statedata, setStateData] = useState<t>({
+	const [Statedata, setStateData] = useState<StateData>({
 		done: false,
 		fitnesses: [],
 		generations: [],
@@ -49,6 +50,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {
@@ -72,13 +74,7 @@ export default function ComputationTSP(): JSX.Element {
 		stopBackendFunc: stopPerm
 	});
 
-	function stopPerm(): void {
-		invoke("stop_perm")
-			.then(() => {})
-			.catch(() => {});
-	}
-
-	/** Retrieves data from the backend */
+	/** Fetches the run's generation data from the backend, until everything has been received */
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
@@ -153,12 +149,7 @@ export default function ComputationTSP(): JSX.Element {
 	return (
 		<div className="TSP-container">
 			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph
-					StateData={Statedata}
-					genes={genes}
-					start={startDrawing}
-					solutionHis={solution}
-				/>
+				<SolutionGraph genes={genes} start={startDrawing} solutionHis={solution} />
 			</div>
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />

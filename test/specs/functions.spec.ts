@@ -1,5 +1,6 @@
 import {expect, describe, test} from "vitest";
-import {strToBits, calcHyperY, calcHyperX} from "../../src/functions";
+import {strToBits} from "../../src/pages/computation/Benchmark";
+import {verticalPos, horizontalPos} from "../../src/components/BenchmarkGraph";
 
 describe("strToBits function", () => {
 	test("Should convert a binary number, in a string type, into an array of numbers", () => {
@@ -16,33 +17,33 @@ describe("strToBits function", () => {
 	});
 });
 
-describe("calcHyperY function", () => {
+describe("calcY function", () => {
 	test("Should calculate even length bitstring y-coordinates correctly", () => {
-		expect(calcHyperY([0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
-		expect(calcHyperY([1, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
-		expect(calcHyperY([0, 1, 0, 0])).to.eql(2, "The coordinate is incorrect");
-		expect(calcHyperY([1, 1, 0, 0])).to.eql(3, "The coordinate is incorrect");
-		expect(calcHyperY([0, 0, 1, 0])).to.eql(-1, "The coordinate is incorrect");
-		expect(calcHyperY([0, 0, 0, 1])).to.eql(-2, "The coordinate is incorrect");
-		expect(calcHyperY([0, 0, 1, 1])).to.eql(-3, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
+		expect(horizontalPos([1, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
+		expect(horizontalPos([0, 1, 0, 0])).to.eql(2, "The coordinate is incorrect");
+		expect(horizontalPos([1, 1, 0, 0])).to.eql(3, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 1, 0])).to.eql(-1, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 0, 1])).to.eql(-2, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 1, 1])).to.eql(-3, "The coordinate is incorrect");
 	});
 	test("Should calculate odd length bitstring y-coordinates correctly", () => {
-		expect(calcHyperY([0, 0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
-		expect(calcHyperY([1, 0, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
-		expect(calcHyperY([0, 1, 0, 0, 0])).to.eql(2, "The coordinate is incorrect");
-		expect(calcHyperY([1, 1, 1, 0, 0])).to.eql(3, "The coordinate is incorrect");
-		expect(calcHyperY([0, 0, 1, 1, 0])).to.eql(-1, "The coordinate is incorrect");
-		expect(calcHyperY([0, 0, 1, 0, 1])).to.eql(-2, "The coordinate is incorrect");
-		expect(calcHyperY([0, 0, 1, 1, 1])).to.eql(-3, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
+		expect(horizontalPos([1, 0, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
+		expect(horizontalPos([0, 1, 0, 0, 0])).to.eql(2, "The coordinate is incorrect");
+		expect(horizontalPos([1, 1, 1, 0, 0])).to.eql(3, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 1, 1, 0])).to.eql(-1, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 1, 0, 1])).to.eql(-2, "The coordinate is incorrect");
+		expect(horizontalPos([0, 0, 1, 1, 1])).to.eql(-3, "The coordinate is incorrect");
 	});
 });
 
-describe("calcHyperX function", () => {
+describe("calcX function", () => {
 	test("Should calculate bitstring x-coordinates correctly", () => {
-		expect(calcHyperX([0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
-		expect(calcHyperX([1, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
-		expect(calcHyperX([1, 1, 0, 0])).to.eql(2, "The coordinate is incorrect");
-		expect(calcHyperX([1, 1, 1, 0])).to.eql(3, "The coordinate is incorrect");
-		expect(calcHyperX([1, 1, 1, 1])).to.eql(4, "The coordinate is incorrect");
+		expect(verticalPos([0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
+		expect(verticalPos([1, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
+		expect(verticalPos([1, 1, 0, 0])).to.eql(2, "The coordinate is incorrect");
+		expect(verticalPos([1, 1, 1, 0])).to.eql(3, "The coordinate is incorrect");
+		expect(verticalPos([1, 1, 1, 1])).to.eql(4, "The coordinate is incorrect");
 	});
 });

@@ -20,13 +20,11 @@ Job:
     - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
     - cd ..
     - xvfb-run npm run test:e2e
-    - npm run typedoc
     - cd ./src-tauri/
-    - cargo doc --no-deps --target-dir ../docs/rust/
+    - cargo doc --no-deps
     - cd ..
     - mkdir -p public
-    - mv docs/rust/doc public/rust/
-    - mv docs/typescript public/typescript
+    - mv src-tauri/target/doc/ public/
   artifacts:
     when: always
     paths:

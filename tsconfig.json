@@ -18,9 +18,5 @@
 		"jsx": "react-jsx"
 	},
 	"include": ["src", "wdio.conf.ts", "test"],
-	"references": [{"path": "./tsconfig.node.json"}],
-	"typedocOptions": {
-		"entryPoints": ["src/functions.ts"],
-		"out": "docs/typescript"
-	}
+	"references": [{"path": "./tsconfig.node.json"}]
 }

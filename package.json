@@ -26,8 +26,7 @@
 		"genTypes": "run-script-os",
 		"genTypes:windows": ".\\genTypes.bat",
 		"genTypes:macos": "./genTypes.sh",
-		"genTypes:default": "echo 'No type generating script is supported on this platform.'",
-		"typedoc": "typedoc"
+		"genTypes:default": "echo 'No type generating script is supported on this platform.'"
 	},
 	"dependencies": {
 		"@emotion/react": "^11.10.6",
@@ -69,7 +68,6 @@
 		"run-script-os": "^1.1.6",
 		"ts-jest": "^29.0.5",
 		"ts-node": "^10.9.1",
-		"typedoc": "^0.24.1",
 		"typescript": "^4.9.5",
 		"vite": "^4.0.0",
 		"vitest": "^0.29.3"
