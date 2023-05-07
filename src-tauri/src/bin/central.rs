@@ -83,6 +83,15 @@ impl Handler for Central {
                         println!("Workers connected: {}", *workers_lock);
                         drop(workers_lock);
                     }
+                    AlgoStates::CheckStatus => {
+                        let workers_lock = self.workers.lock().unwrap();
+                        if *workers_lock > 0 {
+                            let _ = self.out.send(serde_json::to_string(&true).unwrap());
+                        } else {
+                            let _ = self.out.send(serde_json::to_string(&false).unwrap());
+                        }
+                        drop(workers_lock);
+                    }
                 },
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);

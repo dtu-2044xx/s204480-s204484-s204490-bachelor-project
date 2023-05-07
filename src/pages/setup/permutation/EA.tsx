@@ -363,8 +363,26 @@ export default function SetupPermutationEA(): JSX.Element {
 				label="Use local computation"
 				checked={localComputation}
 				onChange={(event) => {
-					setLocalComputation(event.currentTarget.checked);
-					setSetupObj({...setupObj, localComputation: event.currentTarget.checked});
+					const checked = event.currentTarget.checked;
+					invoke<boolean>("check_cluster_status")
+						.then((clusterReady) => {
+							if (!checked && clusterReady) {
+								setLocalComputation(false);
+								setSetupObj({
+									...setupObj,
+									localComputation: false
+								});
+							} else {
+								setLocalComputation(true);
+								setSetupObj({
+									...setupObj,
+									localComputation: true
+								});
+							}
+						})
+						.catch((err) => {
+							console.log("Failed to check status of cluster: ", err);
+						});
 				}}
 			/>
 		</Stack>

@@ -33,4 +33,5 @@ pub enum AlgoStates {
         sols: Vec<TSPSolutionPerm>,
     },
     WorkerConnected,
+    CheckStatus,
 }

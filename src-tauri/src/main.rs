@@ -30,7 +30,9 @@ use venom_toolkit::{
     },
     frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     problems::tsp::tsp_instance::Node,
+    AlgoStates, MessageState,
 };
+use ws::{connect, CloseCode, Message};
 
 /// Starts a permutation run
 fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {
@@ -305,6 +307,38 @@ fn stop_bit(arc: State<BitState>) {
     drop(stop_lock);
 }
 
+#[tauri::command]
+fn check_cluster_status() -> bool {
+    let rtn = Arc::new(Mutex::new(false));
+    connect("ws://127.0.0.1:5556", |out| {
+        let state = MessageState {
+            state: AlgoStates::CheckStatus,
+        };
+        let json = serde_json::to_string(&state).unwrap();
+        let _ = out.send(json);
+        let rtn = Arc::clone(&rtn);
+
+        move |msg: Message| {
+            if let Ok(text) = msg.into_text() {
+                match serde_json::from_str::<bool>(&text) {
+                    Ok(status) => {
+                        let mut rtn_lock = rtn.lock().unwrap();
+                        *rtn_lock = status;
+                    }
+                    Err(e) => {
+                        println!("Could not parse status: {}\n", e);
+                    }
+                }
+            }
+            out.close(CloseCode::Normal).unwrap();
+            Ok(())
+        }
+    })
+    .unwrap();
+    let rtn_lock = rtn.lock().unwrap();
+    *rtn_lock
+}
+
 fn main() {
     let init_bit_multi_data = BitMultiData {
         generations: vec![],
@@ -352,7 +386,8 @@ fn main() {
             get_bit_gens,
             get_bit_multi,
             get_bitstr_size,
-            get_perm_multi
+            get_perm_multi,
+            check_cluster_status
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
