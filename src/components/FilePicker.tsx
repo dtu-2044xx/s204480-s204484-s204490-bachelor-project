@@ -5,7 +5,7 @@ import {IconAlertCircle} from "@tabler/icons-react";
 
 interface FilePickerProps {
 	buttonText: string;
-	setFilePath: React.Dispatch<React.SetStateAction<string>>;
+	setFilePath: (val: string) => void;
 	setProblem: React.Dispatch<React.SetStateAction<string | undefined>>;
 	defaultFilePath: string;
 }

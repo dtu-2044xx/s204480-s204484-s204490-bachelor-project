@@ -1,4 +1,4 @@
-import {NumberInput, SegmentedControl, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
@@ -10,7 +10,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
-	const defaultAnts = navigator.hardwareConcurrency;
+	const defaultAnts = navigator.hardwareConcurrency ?? 4;
 	const defaultAlpha = 1;
 	const defaultBeta = 1;
 	const defaultTimeLimit = 0;
@@ -28,8 +28,6 @@ export default function SetupPermutationACO(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 
@@ -101,7 +99,6 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
-		console.log(setupObj);
 		checkInput();
 	}, [setupObj]);
 	/**
@@ -128,7 +125,9 @@ export default function SetupPermutationACO(): JSX.Element {
 		<Stack>
 			<FilePicker
 				buttonText="Choose Problem"
-				setFilePath={setFilePath}
+				setFilePath={(val: string) => {
+					setSetupObj({...setupObj, filePath: val});
+				}}
 				setProblem={setProblem}
 				defaultFilePath={defaultFilePath}
 			/>
@@ -146,8 +145,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultGenCount;
-							setSetupObj({...setupObj, genCount: val});
+							setSetupObj({...setupObj, genCount: val ?? defaultGenCount});
 						}}
 					/>
 				</Grid.Col>
@@ -186,8 +184,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultFitnessLimit;
-							setSetupObj({...setupObj, fitnessLimit: val});
+							setSetupObj({...setupObj, fitnessLimit: val ?? defaultFitnessLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -204,8 +201,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultChangeLimit;
-							setSetupObj({...setupObj, changeLimit: val});
+							setSetupObj({...setupObj, changeLimit: val ?? defaultChangeLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -223,8 +219,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={1}
 						precision={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultAnts;
-							setSetupObj({...setupObj, ants: val});
+							setSetupObj({...setupObj, ants: val ?? defaultAnts});
 						}}
 					/>
 				</Grid.Col>
@@ -242,8 +237,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultAlpha;
-							setSetupObj({...setupObj, alpha: val});
+							setSetupObj({...setupObj, alpha: val ?? defaultAlpha});
 						}}
 					/>
 				</Grid.Col>
@@ -261,8 +255,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultBeta;
-							setSetupObj({...setupObj, beta: val});
+							setSetupObj({...setupObj, beta: val ?? defaultBeta});
 						}}
 					/>
 				</Grid.Col>
@@ -280,8 +273,21 @@ export default function SetupPermutationACO(): JSX.Element {
 						step={0.01}
 						precision={2}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultEvaporation;
-							setSetupObj({...setupObj, evaporation: val});
+							setSetupObj({...setupObj, evaporation: val ?? defaultEvaporation});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="mmasType"
+						label={<TextWithTooltip text="ACO type" info="Info here" />}
+						placeholder={defaultMMASTypeStr}
+						data={[
+							{label: "MMAS*", value: "Star"},
+							{label: "MMAS", value: "NonStar"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
 						}}
 					/>
 				</Grid.Col>
@@ -351,27 +357,21 @@ export default function SetupPermutationACO(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						disabled={setupObj.amountOfRuns > 1}
+						label="Use local computation"
+						checked={localComputation}
+						onChange={(event) => {
+							setLocalComputation(event.currentTarget.checked);
+							setSetupObj({
+								...setupObj,
+								localComputation: event.currentTarget.checked
+							});
+						}}
+					/>
+				</Grid.Col>
 			</Grid>
-			<SegmentedControl
-				id="mmasType"
-				data={[
-					{label: "MMAS*", value: "Star"},
-					{label: "MMAS", value: "NonStar"}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultMMASTypeStr;
-					setSetupObj({...setupObj, mmasTypeStr: val});
-				}}
-			/>
-			<Checkbox
-				disabled={setupObj.amountOfRuns > 1}
-				label="Use local computation"
-				checked={localComputation}
-				onChange={(event) => {
-					setLocalComputation(event.currentTarget.checked);
-					setSetupObj({...setupObj, localComputation: event.currentTarget.checked});
-				}}
-			/>
 		</Stack>
 	);
 }

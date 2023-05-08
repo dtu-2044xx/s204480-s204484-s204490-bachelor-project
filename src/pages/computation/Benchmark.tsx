@@ -14,6 +14,7 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [optimalSol, setOptimalSol] = useState<number[]>([]);
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
+	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
 	let fitnessPlotData: data_point[] = [];
 	const solutionHistory: number[][] = [];
@@ -105,6 +106,8 @@ export default function ComputationBenchmark(): JSX.Element {
 		};
 	}, []);
 
+	const sol = hisGen < 0 ? solutions : solutions.slice(0, Number(hisGen) + 1);
+
 	/* The HTML for the page */
 	return (
 		<div className="benchmark-container">
@@ -112,12 +115,12 @@ export default function ComputationBenchmark(): JSX.Element {
 				<BenchmarkGraph
 					bitstrSize={bitstrSize}
 					optimalSol={optimalSol}
-					solutions={solutions}
+					solutions={sol}
 					done={done}
 				/>
 			</div>
 			<div className="benchmark-bot">
-				<FitnessPlot data={fitnesses} setHisGen={null} />
+				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
 			</div>
 		</div>
 	);
