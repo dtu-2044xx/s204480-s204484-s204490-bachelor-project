@@ -82,7 +82,6 @@ export default function ComputationTSP(): JSX.Element {
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
-			console.log(solutionHistory);
 		} else {
 			if (genes.length === 0) {
 				invoke<Node[]>("get_perm_genes")
@@ -95,6 +94,7 @@ export default function ComputationTSP(): JSX.Element {
 			}
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
+					console.log(data);
 					const tmpArr: data_point[] = [];
 					data.forEach((state) => {
 						setStateData({
@@ -127,7 +127,6 @@ export default function ComputationTSP(): JSX.Element {
 
 					fitnessPlotData = fitnessPlotData.concat(tmpArr);
 					setFitnessData(fitnessPlotData);
-
 					setStartDrawing(true);
 				})
 				.catch((err) => {
@@ -147,7 +146,7 @@ export default function ComputationTSP(): JSX.Element {
 	}, []);
 
 	const solution =
-		hisGen < 0 ? solutionHistory[solutionHistory.length - 1] : solutionHistory[hisGen];
+		hisGen < 0 ? solutionHistory[solutionHistory.length - 1] : solutionHistory[hisGen - 1];
 
 	/* The HTML for the page */
 	return (

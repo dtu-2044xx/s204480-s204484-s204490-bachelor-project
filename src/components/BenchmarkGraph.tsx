@@ -1,5 +1,8 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
+import {useEffect} from "react";
+
+let maxCount: number = 0;
 
 interface props {
 	bitstrSize: number;
@@ -8,12 +11,136 @@ interface props {
 	done: boolean;
 }
 
+interface GenerationProps {
+	p5: p5Types;
+	x: number;
+	y: number;
+	count: number;
+}
+
+class Generation {
+	p5: p5Types;
+	x: number;
+	y: number;
+	r: number = 10;
+	count: number;
+	max: number = maxCount;
+	colorType = this.noColor;
+	shapeType = this.dot;
+	rotationType = this.noRotation;
+
+	constructor({p5, x, y, count}: GenerationProps) {
+		this.p5 = p5;
+		this.x = x;
+		this.y = y;
+		this.count = count;
+	}
+
+	display(): void {
+		this.p5.push();
+		this.colorType();
+		this.p5.push();
+		this.rotationType();
+		this.shapeType();
+		this.p5.pop();
+		this.p5.pop();
+	}
+
+	resetRotation(): void {
+		this.p5.translate(this.x, this.y);
+		this.p5.rotate(this.p5.QUARTER_PI);
+		this.p5.translate(-this.x, -this.y);
+	}
+
+	setRotation(): void {
+		const rot = this.p5.map(this.count, 0, this.max, 0, this.p5.PI);
+		this.p5.translate(this.x, this.y);
+		this.p5.rotate(rot);
+		this.p5.translate(-this.x, -this.y);
+	}
+
+	rotate(): void {
+		this.rotationType = this.setRotation;
+	}
+
+	setNoRotation(): void {}
+
+	noRotation(): void {
+		this.rotationType = this.setNoRotation;
+	}
+
+	setColorStroke(): void {
+		this.p5.noFill();
+		this.p5.colorMode(this.p5.HSB);
+		const colorMap = this.p5.map(this.count, 0, this.max, 100, 0);
+		this.p5.stroke(colorMap, 80, 90);
+	}
+
+	colorStroke(): void {
+		this.colorType = this.setColorStroke;
+	}
+
+	setColorFill(): void {
+		this.p5.noStroke();
+		this.p5.colorMode(this.p5.HSB);
+		const colorMap = this.p5.map(this.count, 0, this.max, 100, 0);
+		this.p5.fill(colorMap, 80, 90);
+	}
+
+	colorFill(): void {
+		this.colorType = this.setColorFill;
+	}
+
+	setNoColor(): void {
+		this.p5.noFill();
+		this.p5.stroke(0);
+	}
+
+	noColor(): void {
+		this.colorType = this.setNoColor;
+	}
+
+	setLine(): void {
+		this.p5.push();
+		this.resetRotation();
+		this.p5.line(this.x - this.r, this.y - this.r, this.x + this.r, this.y + this.r);
+		this.p5.pop();
+	}
+
+	line(): void {
+		this.shapeType = this.setLine;
+	}
+
+	setCross(): void {
+		this.p5.line(this.x - this.r, this.y - this.r, this.x + this.r, this.y + this.r);
+		this.p5.line(this.x + this.r, this.y - this.r, this.x - this.r, this.y + this.r);
+	}
+
+	cross(): void {
+		this.shapeType = this.setCross;
+	}
+
+	setDot(): void {
+		this.p5.ellipse(this.x, this.y, this.r);
+	}
+
+	dot(): void {
+		this.shapeType = this.setDot;
+	}
+}
+
 export default function BenchmarkGraph({
 	bitstrSize,
 	solutions,
 	optimalSol,
 	done
 }: props): JSX.Element {
+	useEffect(() => {
+		return () => {
+			maxCount = 0;
+		};
+	}, []);
+
 	/** Calculates the x coordinate of the given bitstring */
 	function calcX(b: number[]): number {
 		let sum: number = 0;
@@ -84,10 +211,6 @@ export default function BenchmarkGraph({
 		const container = document.querySelector(".benchmark-top");
 		const dim = (container?.clientHeight ?? 200) - 10;
 		p5.createCanvas(dim, dim).parent(canvasParentRef);
-		p5.translate(p5.width / 2, p5.height / 2);
-		p5.rotate(p5.HALF_PI * 3);
-		p5.translate(-(p5.width / 2), -(p5.height / 2));
-		drawHypercube(p5);
 	};
 
 	const windowResized = (p5: p5Types): void => {
@@ -98,10 +221,10 @@ export default function BenchmarkGraph({
 	};
 
 	const draw = (p5: p5Types): void => {
-		// console.log("lowX: ", lowX, "highX: ", highX, "lowY: ", lowY, "highY: ", highY);
-		if (done) p5.noLoop();
-		else if (solutions.length === 1) return;
-		// p5.clear();
+		// if (done) p5.noLoop();
+		// else if (solutions.length === 1) return;
+		p5.clear();
+		// p5.frameRate(2);
 
 		// Rotate 270 degrees around center of canvas
 		p5.translate(p5.width / 2, p5.height / 2);
@@ -109,37 +232,41 @@ export default function BenchmarkGraph({
 		p5.translate(-(p5.width / 2), -(p5.height / 2));
 
 		// Draw the hypercube
-		// drawHypercube(p5);
+		drawHypercube(p5);
 
-		// Draw all the solutions in blue.
-		p5.colorMode(p5.HSB);
-		const hsb = {h: 0, s: 50, b: 0};
-		// p5.fill(0, 0, 270);
-		p5.noStroke();
-		solutions.forEach((solution, index) => {
-			// console.log("Index: ", index, hsb);
+		// const generations: Generation[] = [];
 
-			if (hsb.h >= 360) {
-				hsb.s -= 1;
-				hsb.h = 0;
+		let preX: number;
+		let preY: number;
+		let count: number = 0;
+
+		const generations: Generation[] = solutions.map((solution) => {
+			const x = map(calcX(solution), lowX, highX, pad, p5.width - pad);
+			const y = map(calcY(solution), lowY, highY, p5.height - pad, pad);
+
+			if (x === preX && y === preY) {
+				count++;
+			} else {
+				preX = x;
+				preY = y;
+				count = 0;
 			}
-			p5.fill((hsb.h += 10), hsb.s, 100);
-			p5.ellipse(
-				map(calcX(solution), lowX, highX, pad, p5.width - pad),
-				map(calcY(solution), lowY, highY, p5.height - pad, pad),
-				10
-			);
-		});
-		p5.colorMode(p5.RGB);
-		p5.stroke(0);
+			if (count >= maxCount) {
+				maxCount = count + 1;
+			}
 
-		// // Draw all the optimal solution in red
-		// p5.fill(255);
-		// p5.ellipse(
-		// 	map(calcX(optimalSol), lowX, highX, pad, p5.width - pad),
-		// 	map(calcY(optimalSol), lowY, highY, p5.height - pad, pad),
-		// 	10
-		// );
+			return new Generation({p5, x, y, count});
+		});
+
+		generations.forEach((generation) => {
+			// generation.colorStroke();
+			generation.dot();
+			// generation.rotate();
+			generation.colorFill();
+			generation.display();
+		});
+
+		// console.log(generations);
 	};
 
 	return <Sketch setup={setup} windowResized={windowResized} draw={draw} />;
