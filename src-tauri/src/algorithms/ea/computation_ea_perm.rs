@@ -105,7 +105,7 @@ impl PermComputation for ComputationEAPerm {
                     self.mutate_method.clone(),
                 );
             }
-            _ => panic!("Unkown problem type")
+            _ => panic!("Unkown problem type"),
         }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];

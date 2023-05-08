@@ -134,7 +134,7 @@ impl ComputationMMASPerm {
                 // Create initial pheromone table
                 pheromones =
                     PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
-        
+
                 // Construct first solution
                 solution = PermSolution::new_probs(
                     &ProblemInstances::TSP(tsp_instance.clone()),
@@ -145,7 +145,7 @@ impl ComputationMMASPerm {
 
                 problem_instance = ProblemInstances::TSP(tsp_instance);
             }
-            _ => panic!("Unknown problem type")
+            _ => panic!("Unknown problem type"),
         }
 
         solution.calculate_fitness();

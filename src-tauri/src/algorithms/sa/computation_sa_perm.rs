@@ -78,12 +78,11 @@ impl PermComputation for ComputationSAPerm {
         match self.problem_type.clone().as_str() {
             "TSP" => {
                 solution = PermSolution::new(
-                   crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
-                   self.mutate_method.clone(),
-               );
-
+                    crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
+                    self.mutate_method.clone(),
+                );
             }
-            _ => panic!("Unknown problem type")
+            _ => panic!("Unknown problem type"),
         }
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();

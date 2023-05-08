@@ -23,7 +23,8 @@ export default function SetupPermutationSA(): JSX.Element {
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
 		mutationMethod: defaultMutationMethod,
-		amountOfRuns: defaultAmountOfRuns
+		amountOfRuns: defaultAmountOfRuns,
+		problemType: problem?.toUpperCase() ?? "tsp".toUpperCase()
 	});
 
 	appShellPropsSetter({
