@@ -69,7 +69,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			(setupObj.mu !== 1 || setupObj.lambda !== 1)
 		) {
 			setValidInput(false);
-			setValidityLabel("Improved Equal Distance Flipping only works for (1 + 1) EA");
+			setValidityLabel("Improved Equal Distribution Flipping only works for (1 + 1) EA");
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -138,6 +138,10 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							{
 								value: "EqualDistFlip",
 								label: "All bits have equal probability of flipping"
+							},
+							{
+								value: "EqualDistFlipImproved",
+								label: "Equal Distribution Flip (improved)"
 							}
 						]}
 						onChange={(val: string) => {

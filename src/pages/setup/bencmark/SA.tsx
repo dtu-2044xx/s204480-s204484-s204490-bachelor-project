@@ -156,6 +156,10 @@ export default function SetupBenchmarkSA(): JSX.Element {
 							{
 								value: "EqualDistFlip",
 								label: "All bits have equal probability of flipping"
+							},
+							{
+								value: "EqualDistFlipImproved",
+								label: "Equal Distribution Flip (improved)"
 							}
 						]}
 						onChange={(val: string) => {
