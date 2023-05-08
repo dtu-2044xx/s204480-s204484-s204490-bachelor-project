@@ -3,7 +3,7 @@ use rand::Rng;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
-    problems::TSPSolution,
+    problems::Solution,
 };
 
 /// Represents a TSP Solution in a bitstring search space.
@@ -17,7 +17,7 @@ pub struct TSPSolutionBits {
     l: f64,
 }
 
-impl TSPSolution<BitVec> for TSPSolutionBits {
+impl Solution<BitVec> for TSPSolutionBits {
     fn get_solution(&self) -> &BitVec {
         &self.solution
     }

@@ -10,7 +10,7 @@ use crate::{
     helper_functions::HelperFunctions,
     problems::{
         tsp::bits::{population_tsp_bits::PopulationTSPBits, tsp_solution_bits::TSPSolutionBits},
-        Population, TSPSolution,
+        Population, Solution,
     },
 };
 

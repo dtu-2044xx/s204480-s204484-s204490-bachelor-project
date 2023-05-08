@@ -2,7 +2,7 @@ use rand::seq::SliceRandom;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
-    problems::{Population, TSPSolution},
+    problems::{Population, Solution},
 };
 
 use super::tsp_solution_bits::TSPSolutionBits;

@@ -7,7 +7,7 @@ use std::{
 };
 use ts_rs::TS;
 
-use crate::{enumerators::MutateFunction, problems::TSPSolution};
+use crate::{enumerators::MutateFunction, problems::Solution};
 
 use super::perm::tsp_solution_perm::TSPSolutionPerm;
 

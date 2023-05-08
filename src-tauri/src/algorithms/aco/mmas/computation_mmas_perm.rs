@@ -19,7 +19,7 @@ use crate::{
             perm::tsp_solution_perm::TSPSolutionPerm,
             tsp_instance::{tsp_parser, Node, TSPInstance},
         },
-        TSPSolution,
+        Solution,
     },
     MessageState,
 };

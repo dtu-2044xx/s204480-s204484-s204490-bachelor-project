@@ -10,7 +10,7 @@ pub trait Population<T> {
     fn sort_by_fitness(&mut self);
 }
 
-pub trait TSPSolution<T> {
+pub trait Solution<T> {
     fn get_solution(&self) -> &T;
     fn get_mut_solution(&mut self) -> &mut T;
     fn get_fitness(&self) -> usize;

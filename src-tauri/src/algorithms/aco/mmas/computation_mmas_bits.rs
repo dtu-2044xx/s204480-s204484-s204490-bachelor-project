@@ -9,7 +9,7 @@ use crate::{
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
+    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, Solution},
 };
 
 use super::pheromones_bits::PheromonesBits;

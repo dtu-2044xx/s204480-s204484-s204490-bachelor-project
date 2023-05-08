@@ -1,7 +1,7 @@
 use crate::{
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
-    problems::{tsp::tsp_instance::TSPInstance, Population, TSPSolution},
+    problems::{tsp::tsp_instance::TSPInstance, Population, Solution},
 };
 
 use super::tsp_solution_perm::TSPSolutionPerm;

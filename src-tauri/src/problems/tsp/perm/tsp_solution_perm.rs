@@ -7,7 +7,7 @@ use crate::{
     helper_functions::HelperFunctions,
     problems::{
         tsp::tsp_instance::{Node, TSPInstance},
-        TSPSolution,
+        Solution,
     },
 };
 
@@ -19,7 +19,7 @@ pub struct TSPSolutionPerm {
     mutate_func: MutateFunction,
 }
 
-impl TSPSolution<Vec<usize>> for TSPSolutionPerm {
+impl Solution<Vec<usize>> for TSPSolutionPerm {
     fn get_solution(&self) -> &Vec<usize> {
         &self.solution
     }
