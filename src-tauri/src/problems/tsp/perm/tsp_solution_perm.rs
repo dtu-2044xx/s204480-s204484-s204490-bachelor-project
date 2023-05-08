@@ -1,16 +1,17 @@
 use rand::Rng;
+use serde::{Deserialize, Serialize};
 
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
     problems::{
-        tsp::tsp_instance::{tsp_parser, Node, TSPInstance},
+        tsp::tsp_instance::{Node, TSPInstance},
         TSPSolution,
     },
 };
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct TSPSolutionPerm {
     solution: Vec<usize>,
     fitness: usize,
@@ -122,8 +123,7 @@ impl TSPSolutionPerm {
     /// Returns a TSPSolution with its solution being a random order of cities.
     /// Takes one argument: The path for the TSPInstance file.
     /// Does not automatically call its calculate_fitness method.
-    pub fn new(path: &str, mutate_func: MutateFunction) -> Self {
-        let tsp_instance: TSPInstance = tsp_parser(path);
+    pub fn new(tsp_instance: TSPInstance, mutate_func: MutateFunction) -> Self {
         let mut solution: Vec<usize> = vec![];
         let mut missing_numbers_in_solution: Vec<usize> = (0..tsp_instance.matrix_dim).collect();
         while missing_numbers_in_solution.len() != 0 {
@@ -152,8 +152,12 @@ impl TSPSolutionPerm {
         }
     }
 
-    pub fn new_probs(path: &str, alpha: f64, beta: f64, pheromones: &PheromonesPerm) -> Self {
-        let tsp_instance: TSPInstance = tsp_parser(path);
+    pub fn new_probs(
+        tsp_instance: &TSPInstance,
+        alpha: f64,
+        beta: f64,
+        pheromones: &PheromonesPerm,
+    ) -> Self {
         let mut solution: Vec<usize> = vec![0]; // Gene_0 is always the starting gene
         let size = tsp_instance.matrix_dim;
         let mut genes_left: Vec<usize> = (1..tsp_instance.matrix_dim).collect();
@@ -225,7 +229,7 @@ impl TSPSolutionPerm {
         Self {
             solution,
             fitness: 0,
-            tsp_instance,
+            tsp_instance: tsp_instance.to_owned(),
             mutate_func: MutateFunction::None,
         }
     }
@@ -258,20 +262,23 @@ impl TSPSolutionPerm {
 
 #[cfg(test)]
 mod tests {
+    use crate::problems::tsp::tsp_instance::tsp_parser;
+
     use super::*;
 
     #[test]
     fn test_new() {
-        let sol: TSPSolutionPerm =
-            TSPSolutionPerm::new("tsp_test.txt", MutateFunction::TwoOptCheats);
+        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let sol: TSPSolutionPerm = TSPSolutionPerm::new(tsp_instance, MutateFunction::TwoOptCheats);
         assert_eq!(sol.solution.len(), 4);
     }
 
     #[test]
     fn test_new_probs() {
-        let mut phero = PheromonesPerm::new(4, 0.5);
+        let tsp_instance = tsp_parser("tsp_test.txt");
+        let mut phero = PheromonesPerm::new(4, 0.5, 0., 0.);
         let phero_before = phero.clone();
-        let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs("tsp_test.txt", 1., 1., &phero);
+        let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs(&tsp_instance, 1., 1., &phero);
         sol.calculate_fitness();
         phero.update(sol.get_solution().clone());
         assert_ne!(phero, phero_before);

@@ -6,9 +6,9 @@
 use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
+    thread::spawn,
 };
 
-use bit_vec::BitVec;
 use tauri::State;
 use venom::{
     algorithms::{
@@ -20,376 +20,206 @@ use venom::{
             computation_ea_bits::{ComputationEABits, EABitsSetup},
             computation_ea_perm::{ComputationEAPerm, EAPermSetup},
         },
-        end_conditions::EndConditions,
         sa::{
             computation_sa_bits::{ComputationSABits, SABitsSetup},
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
     },
-    computations::{BitComputation, PermComputation},
-    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermState},
+    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
+    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     problems::tsp::tsp_instance::Node,
 };
 
-#[tauri::command]
-fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut genes_data_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
+fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {
+    // Reset the BitState variable, i.e. clear the previous run's data
+    let mut gen_data_lock = arc.0.lock().unwrap();
+    let mut genes_data_lock = arc.1.lock().unwrap();
+    let mut stop_lock = arc.3.lock().unwrap();
+    let mut multi_lock = arc.4.lock().unwrap();
+    *gen_data_lock = VecDeque::new();
+    *genes_data_lock = vec![];
+    *stop_lock = false;
+    let init = PermMultiData {
+        fitnesses: vec![0; setup.clone().get_amount_of_runs()],
+        solutions: vec![vec![]; setup.clone().get_amount_of_runs()],
+        begun_runs: vec![false; setup.clone().get_amount_of_runs()],
+        finished_runs: vec![false; setup.clone().get_amount_of_runs()],
+        done: false,
+        time_spent: 0,
+    };
+    *multi_lock = init;
+    drop(gen_data_lock);
+    drop(genes_data_lock);
+    drop(stop_lock);
 
-        *gen_data_lock = VecDeque::new();
-        *genes_data_lock = vec![];
-        *stop_lock = false;
+    // Create the appropiate amount of threads
+    let constant: usize = 3;
+    let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
+    amount_of_threads *= constant;
+    if amount_of_threads > setup.clone().get_amount_of_runs() {
+        amount_of_threads = setup.clone().get_amount_of_runs();
     }
-
-    {
+    let mut array_of_runs = vec![];
+    for _ in 0..amount_of_threads {
         let gen_data = arc.0.clone();
         let genes_data = arc.1.clone();
         let next: Arc<Mutex<u8>> = arc.2.clone();
         let stop = arc.3.clone();
-        std::thread::spawn(move || {
-            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-            if setup.gen_count != 0 {
-                bit_vec.set(0, true);
+        let multi = arc.4.clone();
+        let setup_clone = setup.clone();
+        array_of_runs.push(spawn(move || loop {
+            let mut found_unstarted_run: bool = false;
+            let mut index: usize;
+
+            let next_lock = next.lock().unwrap();
+            let mut multi_lock = multi.lock().unwrap();
+            drop(next_lock);
+            index = multi_lock.begun_runs.len();
+            for i in 0..multi_lock.begun_runs.len() {
+                if !multi_lock.begun_runs[i] {
+                    found_unstarted_run = true;
+                    index = i;
+                    break;
+                }
             }
-            if setup.time_limit != 0 {
-                bit_vec.set(1, true);
+            if found_unstarted_run {
+                multi_lock.begun_runs[index] = true;
+            } else {
+                break;
             }
-            if setup.fitness_limit != 0 {
-                bit_vec.set(2, true);
+            drop(multi_lock);
+
+            // Start the appropiate algorithm
+            match setup_clone.clone().get_setup_obj() {
+                venom::computations::PermSetupEnum::EAPermSetup(setup_obj) => {
+                    let mut ea = ComputationEAPerm::new(setup_obj);
+                    ea.set_index(index);
+                    ea.run(&gen_data, &genes_data, &next, &stop, &multi);
+                }
+                venom::computations::PermSetupEnum::MMASPermSetup(setup_obj) => {
+                    let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
+                    mmas.set_index(index);
+                    mmas.run(&gen_data, &genes_data, &next, &stop, &multi);
+                }
+                venom::computations::PermSetupEnum::SAPermSetup(setup_obj) => {
+                    let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
+                    sa.set_index(index);
+                    sa.run(&gen_data, &genes_data, &next, &stop, &multi);
+                }
             }
-            if setup.change_limit != 0 {
-                bit_vec.set(3, true);
-            }
-            let end_conditions = EndConditions::new(
-                bit_vec,
-                setup.gen_count,
-                setup.time_limit,
-                setup.fitness_limit,
-                setup.change_limit,
-                true,
-            );
-            let mut ea = ComputationEAPerm::new(
-                setup.mu,
-                setup.lambda,
-                setup.mutate_method,
-                setup.cross_method,
-                setup.ea_type == "+",
-                true,
-                end_conditions,
-                setup.file_path,
-            );
-            ea.run(&gen_data, &genes_data, &next, &stop);
-        });
+        }))
     }
+}
+
+#[tauri::command]
+fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
+    setup_perm(arc, setup)
 }
 
 #[tauri::command]
 fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut genes_data_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-
-        *gen_data_lock = VecDeque::new();
-        *genes_data_lock = vec![];
-        *stop_lock = false;
-    }
-
-    {
-        let gen_data = arc.0.clone();
-        let genes_data = arc.1.clone();
-        let next: Arc<Mutex<u8>> = arc.2.clone();
-        let stop = arc.3.clone();
-        std::thread::spawn(move || {
-            let mut sa: ComputationSAPerm = ComputationSAPerm::new(
-                setup.start_temperature,
-                setup.cooling_schedule,
-                setup.mutation_method,
-                true,
-                setup.file_path,
-            );
-            sa.run(&gen_data, &genes_data, &next, &stop);
-        });
-    }
+    setup_perm(arc, setup)
 }
 
 #[tauri::command]
 fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut genes_data_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
+    setup_perm(arc, setup)
+}
 
-        *gen_data_lock = VecDeque::new();
-        *genes_data_lock = vec![];
-        *stop_lock = false;
+fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup: T) {
+    // Reset the BitState variable, i.e. clear the previous run's data
+    let mut gen_data_lock = arc.0.lock().unwrap();
+    let mut bitstr_size_front_lock = arc.1.lock().unwrap();
+    let mut stop_lock = arc.3.lock().unwrap();
+    let mut multi_lock = arc.4.lock().unwrap();
+    *gen_data_lock = vec![];
+    *bitstr_size_front_lock = 0;
+    *stop_lock = false;
+    let init: BitMultiData = BitMultiData {
+        generations: vec![0; setup.clone().get_amount_of_runs()],
+        begun_runs: vec![false; setup.clone().get_amount_of_runs()],
+        finished_runs: vec![false; setup.clone().get_amount_of_runs()],
+        done: false,
+        time_spent: 0,
+    };
+    *multi_lock = init;
+    drop(gen_data_lock);
+    drop(bitstr_size_front_lock);
+    drop(stop_lock);
+    drop(multi_lock);
+
+    // Create the appropiate amount of threads
+    let constant: usize = 3;
+    let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
+    amount_of_threads *= constant;
+    if amount_of_threads > setup.clone().get_amount_of_runs() {
+        amount_of_threads = setup.clone().get_amount_of_runs();
     }
-
-    {
+    let mut array_of_runs = vec![];
+    for _ in 0..amount_of_threads {
         let gen_data = arc.0.clone();
-        let genes_data = arc.1.clone();
-        let next: Arc<Mutex<u8>> = arc.2.clone();
+        let bitstr_size_front = arc.1.clone();
+        let next = arc.2.clone();
         let stop = arc.3.clone();
-        std::thread::spawn(move || {
-            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-            if setup.gen_count != 0 {
-                bit_vec.set(0, true);
+        let multi = arc.4.clone();
+        let setup_clone = setup.clone();
+        array_of_runs.push(std::thread::spawn(move || loop {
+            let mut found_unstarted_run: bool = false;
+            let mut index: usize;
+
+            let next_lock = next.lock().unwrap();
+            let mut multi_lock = multi.lock().unwrap();
+            drop(next_lock);
+            index = multi_lock.begun_runs.len();
+            for i in 0..multi_lock.begun_runs.len() {
+                if !multi_lock.begun_runs[i] {
+                    found_unstarted_run = true;
+                    index = i;
+                    break;
+                }
             }
-            if setup.time_limit != 0 {
-                bit_vec.set(1, true);
+            if found_unstarted_run {
+                multi_lock.begun_runs[index] = true;
+            } else {
+                break;
             }
-            if setup.fitness_limit != 0 {
-                bit_vec.set(2, true);
+            drop(multi_lock);
+
+            // Start the appropiate algorithm
+            match setup_clone.clone().get_setup_obj() {
+                venom::computations::BitsSetupEnum::EABitsSetup(setup_obj) => {
+                    let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
+                    ea.set_index(index);
+                    ea.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                }
+                venom::computations::BitsSetupEnum::MMASBitsSetup(setup_obj) => {
+                    let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
+                    mmas.set_index(index);
+                    mmas.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                }
+                venom::computations::BitsSetupEnum::SABitsSetup(setup_obj) => {
+                    let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
+                    sa.set_index(index);
+                    sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                }
             }
-            if setup.change_limit != 0 {
-                bit_vec.set(3, true);
-            }
-            let end_conditions = EndConditions::new(
-                bit_vec,
-                setup.gen_count,
-                setup.time_limit,
-                setup.fitness_limit,
-                setup.change_limit,
-                true,
-            );
-            let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(
-                setup.evaporation,
-                setup.mmas_type_str,
-                setup.ants,
-                setup.alpha,
-                setup.beta,
-                setup.file_path,
-                end_conditions,
-                true,
-            );
-            mmas.run(&gen_data, &genes_data, &next, &stop);
-        });
+        }));
     }
 }
 
 #[tauri::command]
 fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut bitstr_size_front_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-        let mut multi_lock = arc.4.lock().unwrap();
-
-        *gen_data_lock = vec![];
-        *bitstr_size_front_lock = 0;
-        *stop_lock = false;
-        let init: BitMultiData = BitMultiData {
-            generations: vec![0; setup.amount_of_runs],
-            begun_runs: vec![false; setup.amount_of_runs],
-            finished_runs: vec![false; setup.amount_of_runs],
-            done: false,
-            time_spent: 0,
-        };
-        *multi_lock = init;
-    }
-    {
-        // should handle the result on the following line for available_parallelism instead of unwrapping
-        let constant: usize = 3;
-        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
-        amount_of_threads *= constant;
-        if amount_of_threads > setup.amount_of_runs {
-            amount_of_threads = setup.amount_of_runs;
-        }
-        let mut array_of_runs = vec![];
-        for _ in 0..amount_of_threads {
-            let gen_data = arc.0.clone();
-            let bitstr_size_front = arc.1.clone();
-            let next = arc.2.clone();
-            let stop = arc.3.clone();
-            let multi = arc.4.clone();
-            let setup_clone = setup.clone();
-            array_of_runs.push(std::thread::spawn(move || loop {
-                let mut found_unstarted_run: bool = false;
-                let mut index: usize;
-
-                let next_lock = next.lock().unwrap();
-                let mut multi_lock = multi.lock().unwrap();
-                drop(next_lock);
-                index = multi_lock.begun_runs.len();
-                for i in 0..multi_lock.begun_runs.len() {
-                    if !multi_lock.begun_runs[i] {
-                        found_unstarted_run = true;
-                        index = i;
-                        break;
-                    }
-                }
-                if found_unstarted_run {
-                    multi_lock.begun_runs[index] = true;
-                } else {
-                    break;
-                }
-                drop(multi_lock);
-
-                let mut ea: ComputationEABits = ComputationEABits::new(
-                    setup_clone.mu,
-                    setup_clone.lambda,
-                    setup_clone.mutation_func.clone(),
-                    0.05,
-                    "Plus".to_string(),
-                    setup_clone.bitstr_size,
-                    setup_clone.fitness_func.clone(),
-                );
-                ea.set_index(index);
-                ea.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
-            }));
-        }
-    }
+    setup_bit(arc, setup)
 }
 
 #[tauri::command]
 fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut bitstr_size_front_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-        let mut multi_lock = arc.4.lock().unwrap();
-
-        *gen_data_lock = vec![];
-        *bitstr_size_front_lock = 0;
-        *stop_lock = false;
-        let init: BitMultiData = BitMultiData {
-            generations: vec![0; setup.amount_of_runs],
-            begun_runs: vec![false; setup.amount_of_runs],
-            finished_runs: vec![false; setup.amount_of_runs],
-            done: false,
-            time_spent: 0,
-        };
-        *multi_lock = init;
-    }
-    {
-        // should handle the result on the following line for available_parallelism instead of unwrapping
-        let constant: usize = 3;
-        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
-        amount_of_threads *= constant;
-        if amount_of_threads > setup.amount_of_runs {
-            amount_of_threads = setup.amount_of_runs;
-        }
-        let mut array_of_runs = vec![];
-        for _ in 0..amount_of_threads {
-            let gen_data = arc.0.clone();
-            let bitstr_size_front = arc.1.clone();
-            let next = arc.2.clone();
-            let stop = arc.3.clone();
-            let multi = arc.4.clone();
-            let setup_clone = setup.clone();
-            array_of_runs.push(std::thread::spawn(move || loop {
-                let mut found_unstarted_run: bool = false;
-                let mut index: usize;
-
-                let next_lock = next.lock().unwrap();
-                let mut multi_lock = multi.lock().unwrap();
-                drop(next_lock);
-                index = multi_lock.begun_runs.len();
-                for i in 0..multi_lock.begun_runs.len() {
-                    if !multi_lock.begun_runs[i] {
-                        found_unstarted_run = true;
-                        index = i;
-                        break;
-                    }
-                }
-                if found_unstarted_run {
-                    multi_lock.begun_runs[index] = true;
-                } else {
-                    break;
-                }
-                drop(multi_lock);
-
-                let mut mmas: ComputationMMASBits = ComputationMMASBits::new(
-                    setup_clone.evaporation,
-                    setup_clone.bitstr_size,
-                    setup_clone.mmas_type_str.clone(),
-                    setup_clone.fitness_func_str.clone(),
-                );
-                mmas.set_index(index);
-                mmas.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
-            }));
-        }
-    }
+    setup_bit(arc, setup)
 }
 
 #[tauri::command]
 fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup) {
-    {
-        let mut gen_data_lock = arc.0.lock().unwrap();
-        let mut bitstr_size_front_lock = arc.1.lock().unwrap();
-        let mut stop_lock = arc.3.lock().unwrap();
-        let mut multi_lock = arc.4.lock().unwrap();
-
-        *gen_data_lock = vec![];
-        *bitstr_size_front_lock = 0;
-        *stop_lock = false;
-        let init: BitMultiData = BitMultiData {
-            generations: vec![0; setup.amount_of_runs],
-            begun_runs: vec![false; setup.amount_of_runs],
-            finished_runs: vec![false; setup.amount_of_runs],
-            done: false,
-            time_spent: 0,
-        };
-        *multi_lock = init;
-    }
-    {
-        // should handle the result on the following line for available_parallelism instead of unwrapping
-        let constant: usize = 3;
-        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
-        amount_of_threads *= constant;
-        if amount_of_threads > setup.amount_of_runs {
-            amount_of_threads = setup.amount_of_runs;
-        }
-        let mut array_of_runs = vec![];
-        for _ in 0..amount_of_threads {
-            let gen_data = arc.0.clone();
-            let bitstr_size_front = arc.1.clone();
-            let next = arc.2.clone();
-            let stop = arc.3.clone();
-            let multi = arc.4.clone();
-            let setup_clone = setup.clone();
-            let mutation_probability: f64 = if setup.mutation_probability == 0. {
-                1. / setup.bitstr_size as f64
-            } else {
-                setup.mutation_probability
-            };
-            array_of_runs.push(std::thread::spawn(move || loop {
-                let mut found_unstarted_run: bool = false;
-                let mut index: usize;
-
-                let next_lock = next.lock().unwrap();
-                let mut multi_lock = multi.lock().unwrap();
-                drop(next_lock);
-                index = multi_lock.begun_runs.len();
-                for i in 0..multi_lock.begun_runs.len() {
-                    if !multi_lock.begun_runs[i] {
-                        found_unstarted_run = true;
-                        index = i;
-                        break;
-                    }
-                }
-                if found_unstarted_run {
-                    multi_lock.begun_runs[index] = true;
-                } else {
-                    break;
-                }
-                drop(multi_lock);
-
-                let mut sa: ComputationSABits = ComputationSABits::new(
-                    setup_clone.start_temperature,
-                    setup_clone.cooling_schedule.clone(),
-                    setup_clone.bitstr_size,
-                    setup_clone.fitness_func.clone(),
-                    setup_clone.mutation_func.clone(),
-                    mutation_probability,
-                );
-                sa.set_index(index);
-                sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
-            }));
-        }
-    }
+    setup_bit(arc, setup)
 }
 
 #[tauri::command]
@@ -448,6 +278,16 @@ fn get_perm_genes(arc: State<PermState>) -> Vec<Node> {
 }
 
 #[tauri::command]
+fn get_perm_multi(arc: State<PermState>) -> PermMultiData {
+    let next_lock = arc.2.lock().unwrap();
+    let multi_lock = arc.4.lock().unwrap();
+    drop(next_lock);
+    let res = multi_lock.clone();
+    drop(multi_lock);
+    res
+}
+
+#[tauri::command]
 fn stop_perm(arc: State<PermState>) {
     let mut stop_lock = arc.3.lock().unwrap();
     *stop_lock = true;
@@ -462,11 +302,20 @@ fn stop_bit(arc: State<BitState>) {
 }
 
 fn main() {
-    let init: BitMultiData = BitMultiData {
+    let init_bit_multi_data = BitMultiData {
         generations: vec![],
         begun_runs: vec![],
         finished_runs: vec![],
         done: false,
+        time_spent: 0,
+    };
+
+    let init_perm_multi_data = PermMultiData {
+        begun_runs: vec![],
+        solutions: vec![],
+        done: false,
+        finished_runs: vec![],
+        fitnesses: vec![],
         time_spent: 0,
     };
 
@@ -476,13 +325,14 @@ fn main() {
             Arc::new(Mutex::new(vec![])),
             Arc::new(Mutex::new(0)),
             Arc::new(Mutex::new(false)),
+            Arc::new(Mutex::new(init_perm_multi_data)),
         ))
         .manage(BitState(
             Arc::new(Mutex::new(vec![])),
             Arc::new(Mutex::new(0)),
             Arc::new(Mutex::new(0)),
             Arc::new(Mutex::new(false)),
-            Arc::new(Mutex::new(init)),
+            Arc::new(Mutex::new(init_bit_multi_data)),
         ))
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
@@ -497,7 +347,8 @@ fn main() {
             stop_bit,
             get_bit_gens,
             get_bit_multi,
-            get_bitstr_size
+            get_bitstr_size,
+            get_perm_multi
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

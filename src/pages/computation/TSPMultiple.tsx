@@ -1,0 +1,189 @@
+import {Grid, Text} from "@mantine/core";
+import {invoke} from "@tauri-apps/api/tauri";
+import {useState, useEffect} from "react";
+import type {PermMultiData} from "../../rustTypes";
+import {appShellPropsSetter} from "../../components/AppShellProps";
+import {
+	Bar,
+	BarChart,
+	ResponsiveContainer,
+	XAxis,
+	YAxis,
+	Tooltip,
+	type TooltipProps
+} from "recharts";
+import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
+
+let average: number;
+
+export default function ComputationTSPMultiple(): JSX.Element {
+	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	const [done, setDone] = useState<boolean>(false);
+	const [timeSpent, setTimeSpent] = useState<number>(0);
+	const [data, setData] = useState<{fitnesses: number[]; finishedRuns: boolean[]}>({
+		fitnesses: [0],
+		finishedRuns: []
+	});
+	/* Used to change the page to render */
+	let doneRequesting = false;
+
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
+
+	average = getAverage(data.fitnesses);
+
+	appShellPropsSetter({
+		headerText: "Multiple TSP",
+		hide: {
+			burger: true,
+			aside: false,
+			startComputation: true,
+			navBar: true,
+			BackToSetup: false
+		},
+		stopBackendFunc: stopPerm,
+		footer: {
+			data: [{description: "CPU time [ms]", value: timeSpent}]
+		}
+	});
+
+	function stopPerm(): void {
+		invoke("stop_perm")
+			.then(() => {})
+			.catch(() => {});
+	}
+
+	function fetchFromBackend(): void {
+		if (doneRequesting) {
+			clearInterval(intervalId);
+		} else {
+			invoke<PermMultiData>("get_perm_multi")
+				.then((data) => {
+					console.log("multiple tsp data: ", data);
+					console.log(
+						"data to array of obj: ",
+						data.fitnesses.map((gen) => {
+							return {generation: gen};
+						})
+					);
+					setData({fitnesses: data.fitnesses, finishedRuns: data.finishedRuns});
+					setTimeSpent(data.timeSpent);
+					doneRequesting = data.done;
+					setDone(doneRequesting);
+				})
+				.catch(() => {
+					console.log("Failed to send request to backend.");
+				});
+		}
+	}
+
+	/* After the initial render, start requesting data from the backend */
+	useEffect(() => {
+		intervalId = setInterval(() => {
+			fetchFromBackend();
+		}, 30);
+		return () => {
+			clearInterval(intervalId);
+		};
+	}, []);
+
+	return (
+		<div className="benchmark-multiple-container">
+			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
+			<TextAverage generations={data.fitnesses} />
+			<PlotGensPerRun generations={data.fitnesses} />
+			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
+		</div>
+	);
+}
+
+function getAverage(generations: number[]): number {
+	const sum = generations.reduce((a, b) => a + b) ?? 0;
+	return Math.round(sum / generations.length);
+}
+
+const CustomTooltip = ({
+	active,
+	payload,
+	label
+}: TooltipProps<ValueType, NameType>): JSX.Element => {
+	if ((active ?? false) && payload && payload.length) {
+		const gen = payload[0].payload.generation;
+		const genAvg =
+			gen < average ? `${average - gen} under average` : `${gen - average} over average`;
+		return (
+			<div className="custom-tooltip">
+				<p>Run: {label} </p>
+				<p>Generations: {gen}</p>
+				<p>({genAvg})</p>
+			</div>
+		);
+	}
+
+	return <></>;
+};
+
+function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
+	// const average = getAverage(props.generations);
+
+	const data = props.generations.map((gen, index) => {
+		const ua = gen < average ? gen : average;
+		const oa = gen < average ? 0 : gen - average;
+		return {index: index + 1, ua, oa, generation: gen};
+	});
+
+	console.log(data);
+
+	return (
+		<ResponsiveContainer width="100%" height="60%">
+			<BarChart data={data}>
+				<Bar dataKey="ua" stackId="a" fill="#82ca9d" />
+				<Bar dataKey="oa" stackId="a" fill="#cc2020" />
+				<Tooltip
+					cursor={false}
+					content={<CustomTooltip />}
+					wrapperStyle={{
+						backgroundColor: "white",
+						borderStyle: "ridge",
+						paddingLeft: "10px",
+						paddingRight: "10px"
+					}}
+				/>
+				<XAxis dataKey="index" />
+				<YAxis dataKey="generation" />
+			</BarChart>
+		</ResponsiveContainer>
+	);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): JSX.Element {
+	console.log("from TextAllRuns: ", props.generations);
+	return (
+		<>
+			<Text>Information about the runs:</Text>
+			<Grid columns={28} justify="space-between">
+				{props.generations?.map((gen, index) => {
+					return (
+						<Grid.Col key={index} xl={4} lg={5} md={6} sm={7} xs={8}>
+							<Text>
+								Run {index + 1}: {gen}{" "}
+								{props.finishedRuns[index] ? "Finished" : "Not done"}
+							</Text>
+						</Grid.Col>
+					);
+				})}
+			</Grid>
+		</>
+	);
+}
+
+function TextAverage(props: {generations: number[]}): JSX.Element {
+	return (
+		<>
+			<br></br>
+			{/* <Text id="averageNum">Average: {getAverage(props.generations)} </Text> */}
+			<Text id="averageNum">Average: {average} </Text>
+		</>
+	);
+}

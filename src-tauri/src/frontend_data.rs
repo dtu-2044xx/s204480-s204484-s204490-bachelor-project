@@ -3,6 +3,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
+use serde::Serialize;
 use ts_rs::TS;
 
 use crate::problems::tsp::tsp_instance::Node;
@@ -30,16 +31,37 @@ pub struct PermGenData {
     pub time_spent: usize,
 }
 
+/// Object that contains information about a batch of a permutation algorithm
+#[derive(Clone, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(export)]
+pub struct PermMultiData {
+    /// Contains the best fitness values from a batch
+    pub fitnesses: Vec<usize>,
+    /// Contains the best solution from a batch
+    pub solutions: Vec<Vec<usize>>,
+    /// Keeps track of which runs has begun in a batch
+    pub begun_runs: Vec<bool>,
+    /// Keeps track of which runs has finished in a batch
+    pub finished_runs: Vec<bool>,
+    /// Indicates if the associated run is complete
+    pub done: bool,
+    /// How much CPU time the run has used
+    pub time_spent: usize,
+}
+
 /// A state struct for sharing data about a permutation run
 /// 0. A vector containing `PermGenData` objects. It is used like a FIFO queue.
 /// 1. A vector containing the chosen problem's node/genes/cities. This never changes during a run.
 /// 2. A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
 /// 3. A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
+/// 4. An object with data about the current batch, if multiple runs are desired
 pub struct PermState(
     pub Arc<Mutex<VecDeque<PermGenData>>>,
     pub Arc<Mutex<Vec<Node>>>,
     pub Arc<Mutex<u8>>,
     pub Arc<Mutex<bool>>,
+    pub Arc<Mutex<PermMultiData>>,
 );
 
 /// Object that contains information about a single generation from a bitstring/benchmark algorithm

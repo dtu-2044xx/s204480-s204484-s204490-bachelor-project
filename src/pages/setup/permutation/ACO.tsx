@@ -1,4 +1,4 @@
-import {NumberInput, Stack, TextInput, Grid, Select} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
@@ -17,11 +17,17 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
+	const defaultLocalComputation = true;
+	const defaultMaxPhero = 0;
+	const defaultMinPhero = 0;
+	const defaultAmountOfRuns = 1;
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the computation should be local or on a cluster */
+	const [localComputation, setLocalComputation] = useState<boolean>(true);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -38,7 +44,11 @@ export default function SetupPermutationACO(): JSX.Element {
 		alpha: defaultAlpha,
 		beta: defaultBeta,
 		evaporation: defaultEvaporation,
-		mmasTypeStr: defaultMMASTypeStr
+		mmasTypeStr: defaultMMASTypeStr,
+		localComputation: defaultLocalComputation,
+		maxPhero: defaultMaxPhero,
+		minPhero: defaultMinPhero,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	appShellPropsSetter({
@@ -55,7 +65,11 @@ export default function SetupPermutationACO(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput, start: startPermACO, link: "/ComputationTSP"},
+		computation: {
+			validInput,
+			start: startPermACO,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+		},
 		footer: {message: [{text: validityLabel}]}
 	});
 
@@ -274,6 +288,86 @@ export default function SetupPermutationACO(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="maxPhero"
+						label={
+							<TextWithTooltip
+								text="Maximum pheromone value"
+								info="The highest possible pheromone value."
+								important="If 0 is given, then the value becomes 1 - 1/(number of nodes)"
+							/>
+						}
+						placeholder={String(defaultMaxPhero)}
+						min={0.0}
+						step={0.01}
+						precision={2}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMaxPhero;
+							setSetupObj({...setupObj, maxPhero: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="minPhero"
+						label={
+							<TextWithTooltip
+								text="Minimum pheromone value"
+								info="The lowest possible pheromone value."
+								important="If 0 is given, then the value becomes 1/(number of nodes^2)"
+							/>
+						}
+						placeholder={String(defaultMinPhero)}
+						min={0.0}
+						step={0.01}
+						precision={2}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMinPhero;
+							setSetupObj({...setupObj, minPhero: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAmountOfRuns;
+							if (val > 1) {
+								setLocalComputation(true);
+								setSetupObj({
+									...setupObj,
+									localComputation: true,
+									amountOfRuns: val
+								});
+							} else {
+								setSetupObj({...setupObj, amountOfRuns: val});
+							}
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						disabled={setupObj.amountOfRuns > 1}
+						label="Use local computation"
+						checked={localComputation}
+						onChange={(event) => {
+							setLocalComputation(event.currentTarget.checked);
+							setSetupObj({
+								...setupObj,
+								localComputation: event.currentTarget.checked
+							});
 						}}
 					/>
 				</Grid.Col>

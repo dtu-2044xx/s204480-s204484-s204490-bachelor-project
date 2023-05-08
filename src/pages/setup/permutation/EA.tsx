@@ -1,4 +1,12 @@
-import {NumberInput, Select, Stack, TextInput, Grid} from "@mantine/core";
+import {
+	NumberInput,
+	SegmentedControl,
+	Select,
+	Stack,
+	TextInput,
+	Grid,
+	Checkbox
+} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -18,6 +26,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
+	const defaultLocalComputation = true;
+	const defaultAmountOfRuns = 1;
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -30,7 +40,9 @@ export default function SetupPermutationEA(): JSX.Element {
 		eaType: defaultEAType,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
-		changeLimit: defaultChangeLimit
+		changeLimit: defaultChangeLimit,
+		localComputation: defaultLocalComputation,
+		amountOfRuns: defaultAmountOfRuns
 	});
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -39,6 +51,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the computation should be local or on a cluster */
+	const [localComputation, setLocalComputation] = useState<boolean>(true);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 
@@ -59,7 +73,11 @@ export default function SetupPermutationEA(): JSX.Element {
 			navBar: false,
 			BackToSetup: true
 		},
-		computation: {validInput, start: startPermEA, link: "/ComputationTSP"}
+		computation: {
+			validInput,
+			start: startPermEA,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
@@ -309,6 +327,46 @@ export default function SetupPermutationEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, eaType: val ?? defaultEAType});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultAmountOfRuns;
+							if (val > 1) {
+								setLocalComputation(true);
+								setSetupObj({
+									...setupObj,
+									localComputation: true,
+									amountOfRuns: val
+								});
+							} else {
+								setSetupObj({...setupObj, amountOfRuns: val});
+							}
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						disabled={setupObj.amountOfRuns > 1}
+						label="Use local computation"
+						checked={localComputation}
+						onChange={(event) => {
+							setLocalComputation(event.currentTarget.checked);
+							setSetupObj({
+								...setupObj,
+								localComputation: event.currentTarget.checked
+							});
 						}}
 					/>
 				</Grid.Col>
