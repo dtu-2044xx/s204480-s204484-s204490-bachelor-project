@@ -1,4 +1,5 @@
 pub mod tsp;
+pub mod ks;
 
 pub trait Population<T> {
     fn get_population(&self) -> &Vec<T>;
