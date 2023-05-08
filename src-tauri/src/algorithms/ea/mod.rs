@@ -1,6 +1,6 @@
+pub mod bits_population;
 pub mod computation_ea_bits;
 pub mod computation_ea_perm;
-pub mod bits_population;
 pub mod perm_population;
 
 pub trait Population<T> {

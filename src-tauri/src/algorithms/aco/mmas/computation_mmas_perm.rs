@@ -14,7 +14,12 @@ use crate::{
     enumerators::MMASTypes,
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
-    MessageState, searchspace::{perm_solution::PermSolution, Solution}, problems::tsp_instance::{TSPInstance, tsp_parser, Node},
+    problems::{
+        tsp_instance::{tsp_parser, Node, TSPInstance},
+        ProblemInstances,
+    },
+    searchspace::{perm_solution::PermSolution, Solution},
+    MessageState,
 };
 
 use super::pheromones_perm::PheromonesPerm;
@@ -69,7 +74,7 @@ pub struct ComputationMMASPerm {
     pheromones: Arc<Mutex<PheromonesPerm>>,
     mmas_type: Arc<MMASTypes>,
     solution: Arc<Mutex<PermSolution>>,
-    tsp_instance: Arc<TSPInstance>,
+    problem_instance: Arc<ProblemInstances>,
     ants: usize,
     alpha: Arc<f64>,
     beta: Arc<f64>,
@@ -125,8 +130,12 @@ impl ComputationMMASPerm {
             PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
 
         // Construct first solution
-        let mut solution: PermSolution =
-            PermSolution::new_probs(&tsp_instance, setup.alpha, setup.beta, &pheromones);
+        let mut solution: PermSolution = PermSolution::new_probs(
+            &ProblemInstances::TSP(tsp_instance.clone()),
+            setup.alpha,
+            setup.beta,
+            &pheromones,
+        );
         solution.calculate_fitness();
 
         // Update pheromones
@@ -143,7 +152,7 @@ impl ComputationMMASPerm {
             end_conditions,
             minimize: Arc::new(true),
             local_computation: setup.local_computation,
-            tsp_instance: Arc::new(tsp_instance),
+            problem_instance: Arc::new(ProblemInstances::TSP(tsp_instance)), // SHOULD NOT HARDCODE TSP
             index: 0,
         }
     }
@@ -153,13 +162,13 @@ impl ComputationMMASPerm {
     }
 
     pub fn create_new_solution(
-        tsp_instance: &TSPInstance,
+        problem_instance: &ProblemInstances,
         alpha: f64,
         beta: f64,
         pheromones: &PheromonesPerm,
         sols: &mut Vec<PermSolution>,
     ) -> PermSolution {
-        let mut sol = PermSolution::new_probs(tsp_instance, alpha, beta, pheromones);
+        let mut sol = PermSolution::new_probs(problem_instance, alpha, beta, pheromones);
         sol.calculate_fitness();
         sols.push(sol.clone());
         sol
@@ -213,7 +222,7 @@ impl PermComputation for ComputationMMASPerm {
                 let alpha = Arc::clone(&self.alpha);
                 let beta = Arc::clone(&self.beta);
                 let pheromones = Arc::clone(&self.pheromones);
-                let tsp_instance = Arc::clone(&self.tsp_instance);
+                let problem_instance = Arc::clone(&self.problem_instance);
 
                 spawn(move || loop {
                     let make_one = rx_thread.recv();
@@ -225,7 +234,7 @@ impl PermComputation for ComputationMMASPerm {
                     let mut sols: Vec<PermSolution> = vec![];
                     let phero_lock = pheromones.lock().unwrap();
                     let sol = ComputationMMASPerm::create_new_solution(
-                        &tsp_instance,
+                        &problem_instance,
                         *alpha,
                         *beta,
                         &phero_lock,
@@ -276,11 +285,11 @@ impl PermComputation for ComputationMMASPerm {
                 // Using cluster
                 connect("ws://127.0.0.1:5556", |out| {
                     let phero_lock = self.pheromones.lock().unwrap();
-                    let tsp_instance = &*self.tsp_instance;
+                    let tsp_instance = &*self.problem_instance;
                     let state = MessageState {
                         state: crate::AlgoStates::MMASPermReq {
                             amount: self.ants,
-                            tsp_instance: tsp_instance.to_owned(),
+                            problem_instance: tsp_instance.to_owned(),
                             alpha: *self.alpha,
                             beta: *self.beta,
                             phero: phero_lock.clone(),
@@ -405,7 +414,15 @@ impl PermComputation for ComputationMMASPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize = sol_lock.get_tsp_instance().get_optimal_fitness();
+            let optimal_fitness: usize;
+            let problem = sol_lock.get_prob_instance();
+            match problem {
+                ProblemInstances::TSP(tsp_instance) => {
+                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                }
+                _ => todo!(),
+            }
+
             let (absolute_difference, percentage_difference): (usize, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
 

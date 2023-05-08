@@ -13,7 +13,12 @@ use crate::{
     enumerators::{CrossOverFunction, MutateFunction},
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
-    MessageState, problems::tsp_instance::{Node, tsp_parser}, searchspace::{perm_solution::PermSolution, Solution},
+    problems::{
+        tsp_instance::{tsp_parser, Node},
+        ProblemInstances,
+    },
+    searchspace::{perm_solution::PermSolution, Solution},
+    MessageState,
 };
 
 use super::{perm_population::PermPopulation, Population};
@@ -90,7 +95,7 @@ impl PermComputation for ComputationEAPerm {
         let mut population = PermPopulation::new(
             self.mu,
             self.minimize,
-            tsp_parser(&self.path),
+            ProblemInstances::TSP(tsp_parser(&self.path)), // SHOULD NOT HARDCODE TSP
             self.mutate_method.clone(),
         );
         population.calculate_fitness();
@@ -256,10 +261,15 @@ impl PermComputation for ComputationEAPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize = population
-                .get_fittest()
-                .get_tsp_instance()
-                .get_optimal_fitness();
+            let optimal_fitness: usize;
+            let problem = population.get_fittest().get_prob_instance().clone();
+            match problem {
+                ProblemInstances::TSP(tsp_instance) => {
+                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                }
+                _ => todo!(),
+            }
+
             let (absolute_difference, percentage_difference): (usize, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
@@ -391,8 +401,7 @@ impl ComputationEAPerm {
         parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
     ) -> PermSolution {
-        let mut clone: PermSolution =
-            ComputationEAPerm::crossover_main(parents, &crossover_method);
+        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, &crossover_method);
         clone.mutate();
         clone.calculate_fitness();
         clone

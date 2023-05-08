@@ -7,7 +7,12 @@ use std::{
 };
 use ts_rs::TS;
 
-use crate::{searchspace::{perm_solution::PermSolution, Solution}, enumerators::MutateFunction};
+use crate::{
+    enumerators::MutateFunction,
+    searchspace::{perm_solution::PermSolution, Solution},
+};
+
+use super::ProblemInstances;
 
 #[derive(Clone, Debug, serde::Serialize, Copy, TS, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -137,8 +142,12 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
                 }
             }
         }
-        let mut tsp_solution: PermSolution =
-            PermSolution::new_raw(solution.clone(), 0, tsp.clone(), MutateFunction::None);
+        let mut tsp_solution: PermSolution = PermSolution::new_raw(
+            solution.clone(),
+            0,
+            ProblemInstances::TSP(tsp.clone()),
+            MutateFunction::None,
+        );
         tsp_solution.calculate_fitness();
         tsp.optimal_fitness = tsp_solution.get_fitness();
         tsp.optimal_solution = solution;

@@ -9,7 +9,8 @@ use crate::{
         ea::{computation_ea_bits::EABitsSetup, computation_ea_perm::EAPermSetup},
         sa::{computation_sa_bits::SABitsSetup, computation_sa_perm::SAPermSetup},
     },
-    frontend_data::{BitGenData, BitMultiData, PermGenData, PermMultiData}, problems::tsp_instance::Node,
+    frontend_data::{BitGenData, BitMultiData, PermGenData, PermMultiData},
+    problems::tsp_instance::Node,
 };
 
 pub trait PermComputation {

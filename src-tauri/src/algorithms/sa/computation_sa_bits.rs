@@ -8,7 +8,8 @@ use crate::{
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
-    helper_functions::HelperFunctions, searchspace::{bits_solution::BitsSolution, Solution},
+    helper_functions::HelperFunctions,
+    searchspace::{bits_solution::BitsSolution, Solution},
 };
 
 #[derive(Debug, PartialEq, Clone)]

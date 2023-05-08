@@ -7,7 +7,8 @@ use crate::{
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{EATypes, FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
-    helper_functions::HelperFunctions, searchspace::{bits_solution::BitsSolution, Solution},
+    helper_functions::HelperFunctions,
+    searchspace::{bits_solution::BitsSolution, Solution},
 };
 
 use super::{bits_population::BitsPopulation, Population};
@@ -178,12 +179,7 @@ impl ComputationEABits {
             fitness_func: fitness_func.clone(),
             mut_prob: 1. / setup.bitstr_size as f64,
             ea_type,
-            population: BitsPopulation::new(
-                setup.mu,
-                setup.bitstr_size,
-                fitness_func,
-                mutate_func,
-            ),
+            population: BitsPopulation::new(setup.mu, setup.bitstr_size, fitness_func, mutate_func),
             optimal_fitness: setup.bitstr_size,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             index: 0,

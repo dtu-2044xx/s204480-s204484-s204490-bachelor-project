@@ -1,10 +1,15 @@
-pub mod tsp_instance;
-pub mod ks_instance;
+use serde::{Deserialize, Serialize};
 
-pub enum Problems {
-    TSP,
+use self::{ks_instance::KSInstance, tsp_instance::TSPInstance};
+
+pub mod ks_instance;
+pub mod tsp_instance;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum ProblemInstances {
+    TSP(TSPInstance),
     Benchmark,
-    KS,
+    KS(KSInstance),
 }
 
 pub trait Instance {}

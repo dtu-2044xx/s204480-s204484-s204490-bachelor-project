@@ -3,7 +3,8 @@ use venom::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
-    MessageState, searchspace::perm_solution::PermSolution,
+    searchspace::perm_solution::PermSolution,
+    MessageState,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 
@@ -29,7 +30,7 @@ impl Handler for Worker {
                 Ok(status) => match status.state {
                     venom::AlgoStates::MMASPermReq {
                         amount,
-                        tsp_instance,
+                        problem_instance,
                         alpha,
                         beta,
                         phero,
@@ -37,7 +38,7 @@ impl Handler for Worker {
                         let mut sols: Vec<PermSolution> = vec![];
                         for _ in 0..amount {
                             ComputationMMASPerm::create_new_solution(
-                                &tsp_instance,
+                                &problem_instance,
                                 alpha,
                                 beta,
                                 &phero,

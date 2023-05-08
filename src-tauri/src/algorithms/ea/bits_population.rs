@@ -1,7 +1,8 @@
 use rand::seq::SliceRandom;
 
 use crate::{
-    enumerators::{FitnessFunction, MutateFunction}, searchspace::{bits_solution::BitsSolution, Solution},
+    enumerators::{FitnessFunction, MutateFunction},
+    searchspace::{bits_solution::BitsSolution, Solution},
 };
 
 use super::Population;

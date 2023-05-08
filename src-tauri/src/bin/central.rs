@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use venom::{MessageState, searchspace::perm_solution::PermSolution};
+use venom::{searchspace::perm_solution::PermSolution, MessageState};
 use ws::{listen, Handler, Message, Sender};
 
 #[derive(Debug)]
@@ -39,7 +39,7 @@ impl Handler for Central {
                     // Receiving request from user
                     venom::AlgoStates::MMASPermReq {
                         amount,
-                        tsp_instance,
+                        problem_instance: tsp_instance,
                         alpha,
                         beta,
                         phero,
@@ -49,7 +49,7 @@ impl Handler for Central {
                         let state = MessageState {
                             state: venom::AlgoStates::MMASPermReq {
                                 amount: amount / w,
-                                tsp_instance,
+                                problem_instance: tsp_instance,
                                 alpha,
                                 beta,
                                 phero,

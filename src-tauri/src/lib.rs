@@ -8,7 +8,7 @@ pub mod searchspace;
 
 use algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
 use enumerators::CrossOverFunction;
-use problems::tsp_instance::TSPInstance;
+use problems::ProblemInstances;
 use searchspace::perm_solution::PermSolution;
 use serde::{Deserialize, Serialize};
 
@@ -22,7 +22,7 @@ pub struct MessageState {
 pub enum AlgoStates {
     MMASPermReq {
         amount: usize,
-        tsp_instance: TSPInstance,
+        problem_instance: ProblemInstances,
         alpha: f64,
         beta: f64,
         phero: PheromonesPerm,

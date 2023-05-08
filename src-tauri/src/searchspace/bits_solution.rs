@@ -1,9 +1,7 @@
 use bit_vec::BitVec;
 use rand::Rng;
 
-use crate::{
-    enumerators::{FitnessFunction, MutateFunction},
-};
+use crate::enumerators::{FitnessFunction, MutateFunction};
 
 use super::Solution;
 
@@ -51,7 +49,7 @@ impl Solution<BitVec> for BitsSolution {
                 }
             }
             FitnessFunction::KS => todo!(),
-            FitnessFunction::TSP => panic!("TSP is not supported in the bitstring searchspace")
+            FitnessFunction::TSP => panic!("TSP is not supported in the bitstring searchspace"),
         }
     }
 

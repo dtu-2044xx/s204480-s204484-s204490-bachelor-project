@@ -1,6 +1,8 @@
 use crate::{
     enumerators::MutateFunction,
-    helper_functions::HelperFunctions, searchspace::{perm_solution::PermSolution, Solution}, problems::tsp_instance::TSPInstance,
+    helper_functions::HelperFunctions,
+    problems::ProblemInstances,
+    searchspace::{perm_solution::PermSolution, Solution},
 };
 
 use super::Population;
@@ -75,12 +77,12 @@ impl PermPopulation {
     pub fn new(
         mu: usize,
         minimize: bool,
-        tsp_instance: TSPInstance,
+        problem_instance: ProblemInstances,
         mutate_func: MutateFunction,
     ) -> Self {
         let mut population: Vec<PermSolution> = vec![];
         for i in 0..mu {
-            let individual = PermSolution::new(tsp_instance.clone(), mutate_func.clone());
+            let individual = PermSolution::new(problem_instance.clone(), mutate_func.clone());
             population.insert(i, individual);
         }
         let fittest = population[0].clone();
@@ -92,11 +94,7 @@ impl PermPopulation {
         population_object.calculate_fitness();
         population_object
     }
-    pub fn new_raw(
-        population: Vec<PermSolution>,
-        fittest: PermSolution,
-        minimize: bool,
-    ) -> Self {
+    pub fn new_raw(population: Vec<PermSolution>, fittest: PermSolution, minimize: bool) -> Self {
         Self {
             population,
             fittest,
@@ -108,7 +106,7 @@ impl PermPopulation {
 #[cfg(test)]
 mod tests {
 
-    use crate::problems::tsp_instance::tsp_parser;
+    use crate::problems::tsp_instance::{tsp_parser, TSPInstance};
 
     use super::*;
 
@@ -117,7 +115,7 @@ mod tests {
         let population: PermPopulation = PermPopulation::new(
             5,
             true,
-            tsp_parser("tsp_test.txt"),
+            ProblemInstances::TSP(tsp_parser("tsp_test.txt")),
             MutateFunction::TwoOptCheats,
         );
         assert_eq!(population.get_population().len(), 5);
@@ -126,8 +124,12 @@ mod tests {
     #[test]
     fn test_select() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
-        let mut population: PermPopulation =
-            PermPopulation::new(10, true, tsp_instance.clone(), MutateFunction::TwoOptCheats);
+        let mut population: PermPopulation = PermPopulation::new(
+            10,
+            true,
+            ProblemInstances::TSP(tsp_instance.clone()),
+            MutateFunction::TwoOptCheats,
+        );
         assert_eq!(population.select(3).len(), 3);
         assert_eq!(population.select(10).len(), 10);
         assert_eq!(population.select(20).len(), 1);
@@ -135,7 +137,7 @@ mod tests {
         let solution: PermSolution = PermSolution::new_raw(
             vec![0, 1, 2, 3],
             42,
-            tsp_instance,
+            ProblemInstances::TSP(tsp_instance),
             MutateFunction::TwoOptCheats,
         );
         population.population = vec![solution.clone()];
@@ -155,13 +157,13 @@ mod tests {
         let solution_1: PermSolution = PermSolution::new_raw(
             vec![0, 1, 2, 3],
             0,
-            tsp_instance_1.clone(),
+            ProblemInstances::TSP(tsp_instance_1.clone()),
             MutateFunction::TwoOptCheats,
         );
         let solution_2: PermSolution = PermSolution::new_raw(
             vec![0, 2, 1, 3],
             0,
-            tsp_instance_2,
+            ProblemInstances::TSP(tsp_instance_2),
             MutateFunction::TwoOptCheats,
         );
         let mut population: PermPopulation = PermPopulation {
@@ -184,14 +186,30 @@ mod tests {
     }
     #[test]
     fn test_sort_by_fitness() {
-        let solution_1: PermSolution =
-            PermSolution::new_raw(vec![], 10, TSPInstance::mock(), MutateFunction::None);
-        let solution_2: PermSolution =
-            PermSolution::new_raw(vec![], 5, TSPInstance::mock(), MutateFunction::None);
-        let solution_3: PermSolution =
-            PermSolution::new_raw(vec![], 6, TSPInstance::mock(), MutateFunction::None);
-        let solution_4: PermSolution =
-            PermSolution::new_raw(vec![], 6, TSPInstance::mock(), MutateFunction::None);
+        let solution_1: PermSolution = PermSolution::new_raw(
+            vec![],
+            10,
+            ProblemInstances::TSP(TSPInstance::mock()),
+            MutateFunction::None,
+        );
+        let solution_2: PermSolution = PermSolution::new_raw(
+            vec![],
+            5,
+            ProblemInstances::TSP(TSPInstance::mock()),
+            MutateFunction::None,
+        );
+        let solution_3: PermSolution = PermSolution::new_raw(
+            vec![],
+            6,
+            ProblemInstances::TSP(TSPInstance::mock()),
+            MutateFunction::None,
+        );
+        let solution_4: PermSolution = PermSolution::new_raw(
+            vec![],
+            6,
+            ProblemInstances::TSP(TSPInstance::mock()),
+            MutateFunction::None,
+        );
         let mut population_1: PermPopulation = PermPopulation::new_raw(
             vec![
                 solution_1.clone(),
