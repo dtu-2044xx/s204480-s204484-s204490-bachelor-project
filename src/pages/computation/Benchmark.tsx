@@ -1,11 +1,12 @@
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import BenchmarkGraph from "../../components/BenchmarkGraph";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
+import {Button} from "@mantine/core";
+import BenchmarkGraph from "../../components/BenchmarkGraph";
 
 export default function ComputationBenchmark(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false);
