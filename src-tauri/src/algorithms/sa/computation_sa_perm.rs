@@ -35,6 +35,8 @@ pub struct SAPermSetup {
     pub file_path: String,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+    /// The type of problem to be solved
+    pub problem_type: String,
 }
 
 impl PermSetup for SAPermSetup {
@@ -55,6 +57,7 @@ pub struct ComputationSAPerm {
     path: String,
     alpha: f64,
     index: usize,
+    pub problem_type: String,
 }
 
 impl PermComputation for ComputationSAPerm {
@@ -71,10 +74,17 @@ impl PermComputation for ComputationSAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let mut solution: PermSolution = PermSolution::new(
-            crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
-            self.mutate_method.clone(),
-        ); // SHOULD NOT HARDCODE TSP
+        let mut solution: PermSolution;
+        match self.problem_type.clone().as_str() {
+            "TSP" => {
+                solution = PermSolution::new(
+                   crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
+                   self.mutate_method.clone(),
+               );
+
+            }
+            _ => panic!("Unknown problem type")
+        }
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
         if self.start_temperature == 0 {
@@ -205,6 +215,7 @@ impl ComputationSAPerm {
             path: setup.file_path,
             alpha: 0.,
             index: 0,
+            problem_type: setup.problem_type,
         }
     }
     pub fn cool(&self, temperature: f64) -> f64 {

@@ -52,6 +52,8 @@ pub struct EAPermSetup {
     pub local_computation: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+    /// The type of problem to be solved
+    pub problem_type: String,
 }
 
 impl PermSetup for EAPermSetup {
@@ -76,6 +78,7 @@ pub struct ComputationEAPerm {
     path: String,
     pub local_computation: bool,
     index: usize,
+    problem_type: String,
 }
 
 impl PermComputation for ComputationEAPerm {
@@ -92,12 +95,18 @@ impl PermComputation for ComputationEAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let mut population = PermPopulation::new(
-            self.mu,
-            self.minimize,
-            ProblemInstances::TSP(tsp_parser(&self.path)), // SHOULD NOT HARDCODE TSP
-            self.mutate_method.clone(),
-        );
+        let mut population: PermPopulation;
+        match self.problem_type.clone().as_str() {
+            "TSP" => {
+                population = PermPopulation::new(
+                    self.mu,
+                    self.minimize,
+                    ProblemInstances::TSP(tsp_parser(&self.path)),
+                    self.mutate_method.clone(),
+                );
+            }
+            _ => panic!("Unkown problem type")
+        }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
@@ -344,6 +353,7 @@ impl ComputationEAPerm {
             path: setup.file_path,
             local_computation: setup.local_computation,
             index: 0,
+            problem_type: setup.problem_type,
         }
     }
 
@@ -428,6 +438,7 @@ mod tests {
             mutate_method: "exchange".to_string(),
             time_limit: 0,
             amount_of_runs: 1,
+            problem_type: "TSP".to_string(),
         };
 
         let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(setup);

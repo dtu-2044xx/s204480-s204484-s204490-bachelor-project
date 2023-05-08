@@ -57,6 +57,8 @@ pub struct MMASPermSetup {
     pub min_phero: f64,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+    /// The type of problem to be solved
+    pub problem_type: String,
 }
 
 impl PermSetup for MMASPermSetup {
@@ -121,21 +123,31 @@ impl ComputationMMASPerm {
             }
         };
 
-        // Get size of TSP problem (amount of cities)
-        let tsp_instance: TSPInstance = tsp_parser(&setup.file_path);
-        let size = tsp_instance.matrix_dim;
+        let problem_instance: ProblemInstances;
+        let mut solution: PermSolution;
+        let mut pheromones: PheromonesPerm;
+        match setup.problem_type.as_str() {
+            "TSP" => {
+                // Get size of TSP problem (amount of cities)
+                let tsp_instance: TSPInstance = tsp_parser(&setup.file_path);
+                let size = tsp_instance.matrix_dim;
+                // Create initial pheromone table
+                pheromones =
+                    PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
+        
+                // Construct first solution
+                solution = PermSolution::new_probs(
+                    &ProblemInstances::TSP(tsp_instance.clone()),
+                    setup.alpha,
+                    setup.beta,
+                    &pheromones,
+                );
 
-        // Create initial pheromone table
-        let mut pheromones: PheromonesPerm =
-            PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
+                problem_instance = ProblemInstances::TSP(tsp_instance);
+            }
+            _ => panic!("Unknown problem type")
+        }
 
-        // Construct first solution
-        let mut solution: PermSolution = PermSolution::new_probs(
-            &ProblemInstances::TSP(tsp_instance.clone()),
-            setup.alpha,
-            setup.beta,
-            &pheromones,
-        );
         solution.calculate_fitness();
 
         // Update pheromones
@@ -152,7 +164,7 @@ impl ComputationMMASPerm {
             end_conditions,
             minimize: Arc::new(true),
             local_computation: setup.local_computation,
-            problem_instance: Arc::new(ProblemInstances::TSP(tsp_instance)), // SHOULD NOT HARDCODE TSP
+            problem_instance: Arc::new(problem_instance),
             index: 0,
         }
     }
