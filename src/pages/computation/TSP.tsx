@@ -94,7 +94,7 @@ export default function ComputationTSP(): JSX.Element {
 			}
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
-					console.log(data);
+					// console.log(data);
 					const tmpArr: data_point[] = [];
 					data.forEach((state) => {
 						setStateData({

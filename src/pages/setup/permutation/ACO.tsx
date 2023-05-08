@@ -10,7 +10,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
-	const defaultAnts = navigator.hardwareConcurrency;
+	const defaultAnts = navigator.hardwareConcurrency ?? 4;
 	const defaultAlpha = 1;
 	const defaultBeta = 1;
 	const defaultTimeLimit = 0;
@@ -28,8 +28,6 @@ export default function SetupPermutationACO(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 
@@ -127,7 +125,9 @@ export default function SetupPermutationACO(): JSX.Element {
 		<Stack>
 			<FilePicker
 				buttonText="Choose Problem"
-				setFilePath={setFilePath}
+				setFilePath={(val: string) => {
+					setSetupObj({...setupObj, filePath: val});
+				}}
 				setProblem={setProblem}
 				defaultFilePath={defaultFilePath}
 			/>

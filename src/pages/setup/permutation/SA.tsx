@@ -15,8 +15,6 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultAmountOfRuns = 1;
 
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [problem, setProblem] = useState<string>();
 
 	// Object with user's parameters
@@ -67,7 +65,9 @@ export default function SetupPermutationSA(): JSX.Element {
 		<Stack>
 			<FilePicker
 				buttonText="Choose Problem"
-				setFilePath={setFilePath}
+				setFilePath={(val: string) => {
+					setSetupObj({...setupObj, filePath: val});
+				}}
 				setProblem={setProblem}
 				defaultFilePath={defaultFilePath}
 			/>

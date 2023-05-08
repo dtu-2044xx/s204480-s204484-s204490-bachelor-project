@@ -38,8 +38,6 @@ export default function SetupPermutationEA(): JSX.Element {
 		amountOfRuns: defaultAmountOfRuns
 	});
 
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
@@ -148,7 +146,9 @@ export default function SetupPermutationEA(): JSX.Element {
 		<Stack className="page">
 			<FilePicker
 				buttonText="Choose Problem"
-				setFilePath={setFilePath}
+				setFilePath={(val: string) => {
+					setSetupObj({...setupObj, filePath: val});
+				}}
 				setProblem={setProblem}
 				defaultFilePath={defaultFilePath}
 			/>
