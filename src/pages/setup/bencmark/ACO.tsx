@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, SegmentedControl} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
@@ -56,90 +56,99 @@ export default function SetupBencmarkACO(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<NumberInput
-				id="bitStrSize"
-				label={
-					<TextWithTooltip
-						text="Bitstring size"
-						info="The amount of bits solutions consists of"
+			<Grid>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="bitStrSize"
+						label={
+							<TextWithTooltip
+								text="Bitstring size"
+								info="The amount of bits solutions consists of"
+							/>
+						}
+						placeholder={String(defaultBitstrSize)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, bitstrSize: val ?? defaultBitstrSize});
+						}}
 					/>
-				}
-				placeholder={String(defaultBitstrSize)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultBitstrSize;
-					setSetupObj({...setupObj, bitstrSize: val});
-				}}
-			/>
-			<NumberInput
-				id="evaporation"
-				label={
-					<TextWithTooltip
-						text="Evaporation factor"
-						info="How much pheromone that is evaporated each generation."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="evaporation"
+						label={
+							<TextWithTooltip
+								text="Evaporation factor"
+								info="How much pheromone that is evaporated each generation."
+							/>
+						}
+						placeholder={String(defaultEvaporation)}
+						min={0.01}
+						precision={2}
+						step={0.01}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, evaporation: val ?? defaultEvaporation});
+						}}
 					/>
-				}
-				placeholder={String(defaultEvaporation)}
-				min={0.01}
-				precision={2}
-				step={0.01}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultEvaporation;
-					setSetupObj({...setupObj, evaporation: val});
-				}}
-			/>
-			<Select
-				id="fitnessFunc"
-				label={
-					<TextWithTooltip
-						text="Fitness function"
-						info="Pick which fitness function to use"
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="fitnessFunc"
+						label={
+							<TextWithTooltip
+								text="Fitness function"
+								info="Pick which fitness function to use"
+							/>
+						}
+						placeholder={defaultFitnessFunc}
+						data={[
+							{
+								value: "OneMax",
+								label: "Fitness is measured by amount of 1-bits"
+							},
+							{
+								value: "LeadingOnes",
+								label: "Fitness is measured by amount of 1-bits before the first 0-bit"
+							}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, fitnessFuncStr: val ?? defaultFitnessFunc});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
-				}
-				placeholder={defaultFitnessFunc}
-				data={[
-					{
-						value: "OneMax",
-						label: "Fitness is measured by amount of 1-bits"
-					},
-					{
-						value: "LeadingOnes",
-						label: "Fitness is measured by amount of 1-bits before the first 0-bit"
-					}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultFitnessFunc;
-					setSetupObj({...setupObj, fitnessFuncStr: val});
-				}}
-				searchable
-				nothingFound="That method was not found"
-			/>
-			<SegmentedControl
-				id="mmasType"
-				data={[
-					{label: "MMAS*", value: "Star"},
-					{label: "MMAS", value: "NonStar"}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultMMASTypeStr;
-					setSetupObj({...setupObj, mmasTypeStr: val});
-				}}
-			/>
-			<NumberInput
-				id="numberOfRuns"
-				label={
-					<TextWithTooltip
-						text="Amount of Runs"
-						info="The amount of times to run these configurations concurrently."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="mmasType"
+						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
+						placeholder={defaultMMASTypeStr}
+						data={[
+							{label: "MMAS*", value: "Star"},
+							{label: "MMAS", value: "NonStar"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
+						}}
 					/>
-				}
-				placeholder={String(defaultAmountOfRuns)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultAmountOfRuns;
-					setSetupObj({...setupObj, amountOfRuns: val});
-				}}
-			/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
+					/>
+				</Grid.Col>
+			</Grid>
 		</Stack>
 	);
 }

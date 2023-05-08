@@ -1,6 +1,6 @@
-import {Stack, NumberInput, Select} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
@@ -20,9 +20,15 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		mutationFunc: defaultMutationFunc,
 		amountOfRuns: defaultAmountOfRuns
 	});
-
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
 	appShellPropsSetter({
 		headerText: "EA Benchmark Setup",
+		footer: {
+			message: [{text: validityLabel}]
+		},
 		backTo: "/SetUpBenchmarkEA",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
@@ -36,7 +42,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			BackToSetup: true
 		},
 		computation: {
-			validInput: true,
+			validInput,
 			start: startEA,
 			link:
 				setupObj.amountOfRuns > 1
@@ -56,108 +62,140 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			});
 	}
 
+	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
+	function checkInput(): void {
+		if (
+			setupObj.mutationFunc === "EqualDistFlipImproved" &&
+			(setupObj.mu !== 1 || setupObj.lambda !== 1)
+		) {
+			setValidInput(false);
+			setValidityLabel("Improved Equal Distribution Flipping only works for (1 + 1) EA");
+		} else {
+			setValidInput(true);
+			setValidityLabel("");
+		}
+	}
+
+	/* Checks the input everytime the user changes it */
+	useEffect(() => {
+		checkInput();
+	}, [setupObj]);
+
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<NumberInput
-				id="mu"
-				label={<TextWithTooltip text="µ (mu)" info="Population size." />}
-				placeholder={String(defaultMu)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultMu;
-					setSetupObj({...setupObj, mu: val});
-				}}
-			/>
-			<NumberInput
-				id="lambda"
-				label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
-				placeholder={String(defaultLambda)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultLambda;
-					setSetupObj({...setupObj, lambda: val});
-				}}
-			/>
-			<NumberInput
-				id="bitStrSize"
-				label={
-					<TextWithTooltip
-						text="Bitstring size"
-						info="The amount of bits solutions consist of."
+			<Grid>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="mu"
+						label={<TextWithTooltip text="µ (mu)" info="Population size." />}
+						placeholder={String(defaultMu)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMu;
+							setSetupObj({...setupObj, mu: val});
+						}}
 					/>
-				}
-				placeholder={String(defaultBitstrSize)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultBitstrSize;
-					setSetupObj({...setupObj, bitstrSize: val});
-				}}
-			/>
-			<Select
-				id="mutateMethod"
-				label={
-					<TextWithTooltip
-						text="Mutation method"
-						info="Pick which mutation method should be used."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="lambda"
+						label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
+						placeholder={String(defaultLambda)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, lambda: val ?? defaultLambda});
+						}}
 					/>
-				}
-				placeholder={defaultMutationFunc}
-				data={[
-					{
-						value: "EqualDistFlip",
-						label: "All bits have equal probability of flipping"
-					}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultMutationFunc;
-					setSetupObj({...setupObj, mutationFunc: val});
-				}}
-				searchable
-				nothingFound="That method was not found"
-			/>
-			<Select
-				id="fitnessFunc"
-				label={
-					<TextWithTooltip
-						text="Fitness function"
-						info="Pick which fitness function to use."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="bitStrSize"
+						label={
+							<TextWithTooltip
+								text="Bitstring size"
+								info="The amount of bits solutions consist of."
+							/>
+						}
+						placeholder={String(defaultBitstrSize)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, bitstrSize: val ?? defaultBitstrSize});
+						}}
 					/>
-				}
-				placeholder={defaultFitnessFunc}
-				data={[
-					{
-						value: "OneMax",
-						label: "Fitness is measured by amount of 1-bits"
-					},
-					{
-						value: "LeadingOnes",
-						label: "Fitness is measured by amount of 1-bits before the first 0-bit"
-					}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultFitnessFunc;
-					setSetupObj({...setupObj, fitnessFunc: val});
-				}}
-				searchable
-				nothingFound="That method was not found"
-			/>
-			<NumberInput
-				id="numberOfRuns"
-				hideControls
-				label={
-					<TextWithTooltip
-						text="Amount of Runs"
-						info="The amount of times to run these configurations concurrently."
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="mutateMethod"
+						label={
+							<TextWithTooltip
+								text="Mutation method"
+								info="Pick which mutation method should be used."
+							/>
+						}
+						placeholder={defaultMutationFunc}
+						data={[
+							{
+								value: "EqualDistFlip",
+								label: "All bits have equal probability of flipping"
+							},
+							{
+								value: "EqualDistFlipImproved",
+								label: "Equal Distribution Flip (improved)"
+							}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
-				}
-				placeholder={String(defaultAmountOfRuns)}
-				min={1}
-				onChange={(val: number) => {
-					if (val === undefined) val = defaultAmountOfRuns;
-					setSetupObj({...setupObj, amountOfRuns: val});
-				}}
-			/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="fitnessFunc"
+						label={
+							<TextWithTooltip
+								text="Fitness function"
+								info="Pick which fitness function to use."
+							/>
+						}
+						placeholder={defaultFitnessFunc}
+						data={[
+							{
+								value: "OneMax",
+								label: "Fitness is measured by amount of 1-bits"
+							},
+							{
+								value: "LeadingOnes",
+								label: "Fitness is measured by amount of 1-bits before the first 0-bit"
+							}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunc});
+						}}
+						searchable
+						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						hideControls
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
+					/>
+				</Grid.Col>
+			</Grid>
 		</Stack>
 	);
 }

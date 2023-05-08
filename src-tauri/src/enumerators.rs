@@ -11,6 +11,7 @@ pub enum FitnessFunction {
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum MutateFunction {
     EqualDistFlip,
+    EqualDistFlipImproved,
     Exchange,
     Jump,
     TwoOptNormal,

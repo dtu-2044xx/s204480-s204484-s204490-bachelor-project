@@ -51,6 +51,7 @@ impl HelperFunctions {
     pub fn string_to_mutate_enum(string: String) -> MutateFunction {
         match string.as_str() {
             "EqualDistFlip" => return MutateFunction::EqualDistFlip,
+            "EqualDistFlipImproved" => return MutateFunction::EqualDistFlipImproved,
             "exchange" => return MutateFunction::Exchange,
             "jump" => return MutateFunction::Jump,
             "2-opt-normal" => return MutateFunction::TwoOptNormal,

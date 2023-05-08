@@ -87,6 +87,11 @@ impl BitComputation for ComputationEABits {
                 offspring.mutate();
                 offspring.calculate_fitness()
             }
+            // If not keeping the child, give the parent the next_pos of the child
+            // Optimize to not check mutate function every time and to work with other than (1 + 1) EA?
+            if self.mutate_func == MutateFunction::EqualDistFlipImproved {
+                self.population.get_mut_population()[0].set_next_pos(offsprings[0].get_next_pos());
+            }
             self.population.get_mut_population().append(&mut offsprings);
             self.population.sort_by_fitness();
             let mut next_generation: Vec<TSPSolutionBits> = vec![];
