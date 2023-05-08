@@ -13,9 +13,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultCoolingSchedule = "exponential";
 	const defaultMutationMethod = "2-opt-normal";
 	const defaultAmountOfRuns = 1;
-
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [problem, setProblem] = useState<string>();
+	const defaultProblem = "tsp";
 
 	// Object with user's parameters
 	const [setupObj, setSetupObj] = useState<SAPermSetup>({
@@ -24,7 +22,7 @@ export default function SetupPermutationSA(): JSX.Element {
 		coolingSchedule: defaultCoolingSchedule,
 		mutationMethod: defaultMutationMethod,
 		amountOfRuns: defaultAmountOfRuns,
-		problemType: problem?.toUpperCase() ?? "tsp".toUpperCase()
+		problemType: defaultProblem
 	});
 
 	appShellPropsSetter({
@@ -67,9 +65,11 @@ export default function SetupPermutationSA(): JSX.Element {
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
-					setSetupObj({...setupObj, filePath: val});
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
-				setProblem={setProblem}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
 				defaultFilePath={defaultFilePath}
 			/>
 			<Grid>

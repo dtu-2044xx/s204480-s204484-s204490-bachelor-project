@@ -20,6 +20,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFilePath = "eil51.tsp";
 	const defaultLocalComputation = true;
 	const defaultAmountOfRuns = 1;
+	const defaultProblem = "tsp";
 	const dirTSPLib = "TSPLib/";
 
 	/* Determines if the user's input is valid or not */
@@ -28,8 +29,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [problem, setProblem] = useState<string>();
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -45,7 +44,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		changeLimit: defaultChangeLimit,
 		localComputation: defaultLocalComputation,
 		amountOfRuns: defaultAmountOfRuns,
-		problemType: problem?.toUpperCase() ?? "tsp".toUpperCase()
+		problemType: defaultProblem
 	});
 
 	appShellPropsSetter({
@@ -148,9 +147,11 @@ export default function SetupPermutationEA(): JSX.Element {
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
-					setSetupObj({...setupObj, filePath: val});
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
-				setProblem={setProblem}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
 				defaultFilePath={defaultFilePath}
 			/>
 			<Select

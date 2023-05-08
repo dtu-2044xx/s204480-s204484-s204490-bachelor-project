@@ -6,7 +6,7 @@ import {IconAlertCircle} from "@tabler/icons-react";
 interface FilePickerProps {
 	buttonText: string;
 	setFilePath: (val: string) => void;
-	setProblem: React.Dispatch<React.SetStateAction<string | undefined>>;
+	setProblem: (val: string) => void;
 	defaultFilePath: string;
 }
 
@@ -45,8 +45,8 @@ export default function FilePicker({
 			case "tsp":
 				setProblem("tsp");
 				return fileName + " (Traveling Salesman Problem)";
-			case "nsk":
-				setProblem("nsk");
+			case "nk":
+				setProblem("nk");
 				return fileName + " (Napsack Problem)";
 			default:
 				if (defaultFile) {

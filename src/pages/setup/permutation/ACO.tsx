@@ -126,9 +126,11 @@ export default function SetupPermutationACO(): JSX.Element {
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
-					setSetupObj({...setupObj, filePath: val});
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
-				setProblem={setSetupObj}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
 				defaultFilePath={defaultFilePath}
 			/>
 			<Grid>
