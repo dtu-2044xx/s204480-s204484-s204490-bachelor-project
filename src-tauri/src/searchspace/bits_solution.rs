@@ -3,8 +3,9 @@ use rand::Rng;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
-    problems::Solution,
 };
+
+use super::Solution;
 
 /// Represents a TSP Solution in a bitstring search space.
 #[derive(Debug, PartialEq, Clone)]

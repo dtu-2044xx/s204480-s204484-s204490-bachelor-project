@@ -4,9 +4,12 @@ pub mod enumerators;
 pub mod frontend_data;
 pub mod helper_functions;
 pub mod problems;
+pub mod searchspace;
+
 use algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
 use enumerators::CrossOverFunction;
-use problems::tsp::{perm::perm_solution::PermSolution, tsp_instance::TSPInstance};
+use problems::tsp_instance::TSPInstance;
+use searchspace::perm_solution::PermSolution;
 use serde::{Deserialize, Serialize};
 
 /// Overall state of the audio player

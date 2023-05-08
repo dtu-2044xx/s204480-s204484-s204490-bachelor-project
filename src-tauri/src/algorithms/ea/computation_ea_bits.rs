@@ -7,12 +7,10 @@ use crate::{
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{EATypes, FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
-    helper_functions::HelperFunctions,
-    problems::{
-        tsp::bits::{bits_population::BitsPopulation, bits_solution::BitsSolution},
-        Population, Solution,
-    },
+    helper_functions::HelperFunctions, searchspace::{bits_solution::BitsSolution, Solution},
 };
+
+use super::{bits_population::BitsPopulation, Population};
 
 /// Used to initialize an EA bitstring Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]

@@ -13,15 +13,10 @@ use crate::{
     enumerators::{CrossOverFunction, MutateFunction},
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp::{
-            perm::{perm_population::PermPopulation, perm_solution::PermSolution},
-            tsp_instance::{tsp_parser, Node},
-        },
-        Population, Solution,
-    },
-    MessageState,
+    MessageState, problems::tsp_instance::{Node, tsp_parser}, searchspace::{perm_solution::PermSolution, Solution},
 };
+
+use super::{perm_population::PermPopulation, Population};
 
 /// Used to initialize an EA Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]

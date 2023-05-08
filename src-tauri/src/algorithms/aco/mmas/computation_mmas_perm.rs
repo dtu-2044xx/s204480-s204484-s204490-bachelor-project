@@ -14,14 +14,7 @@ use crate::{
     enumerators::MMASTypes,
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp::{
-            perm::perm_solution::PermSolution,
-            tsp_instance::{tsp_parser, Node, TSPInstance},
-        },
-        Solution,
-    },
-    MessageState,
+    MessageState, searchspace::{perm_solution::PermSolution, Solution}, problems::tsp_instance::{TSPInstance, tsp_parser, Node},
 };
 
 use super::pheromones_perm::PheromonesPerm;

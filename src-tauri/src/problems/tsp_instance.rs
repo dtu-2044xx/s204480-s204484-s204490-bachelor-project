@@ -7,9 +7,7 @@ use std::{
 };
 use ts_rs::TS;
 
-use crate::{enumerators::MutateFunction, problems::Solution};
-
-use super::perm::perm_solution::PermSolution;
+use crate::{searchspace::{perm_solution::PermSolution, Solution}, enumerators::MutateFunction};
 
 #[derive(Clone, Debug, serde::Serialize, Copy, TS, Deserialize)]
 #[serde(rename_all = "camelCase")]

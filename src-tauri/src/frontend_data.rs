@@ -6,7 +6,8 @@ use std::{
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::problems::tsp::tsp_instance::Node;
+use crate::problems::tsp_instance::Node;
+
 
 /// Object that contains information about a single generation from a permutation algorithm
 #[derive(Clone, serde::Serialize, TS)]

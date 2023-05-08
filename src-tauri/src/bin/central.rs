@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use venom::{problems::tsp::perm::perm_solution::PermSolution, MessageState};
+use venom::{MessageState, searchspace::perm_solution::PermSolution};
 use ws::{listen, Handler, Message, Sender};
 
 #[derive(Debug)]

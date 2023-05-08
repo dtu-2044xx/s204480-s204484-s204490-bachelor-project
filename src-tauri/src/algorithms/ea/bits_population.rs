@@ -1,11 +1,10 @@
 use rand::seq::SliceRandom;
 
 use crate::{
-    enumerators::{FitnessFunction, MutateFunction},
-    problems::{Population, Solution},
+    enumerators::{FitnessFunction, MutateFunction}, searchspace::{bits_solution::BitsSolution, Solution},
 };
 
-use super::bits_solution::BitsSolution;
+use super::Population;
 
 #[derive(Debug, PartialEq, Clone)]
 pub struct BitsPopulation {

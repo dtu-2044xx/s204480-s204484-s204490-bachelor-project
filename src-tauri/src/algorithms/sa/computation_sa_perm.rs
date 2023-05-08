@@ -10,14 +10,7 @@ use crate::{
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
     frontend_data::{PermGenData, PermMultiData},
-    helper_functions::HelperFunctions,
-    problems::{
-        tsp::{
-            perm::perm_solution::PermSolution,
-            tsp_instance::{tsp_parser, Node},
-        },
-        Solution,
-    },
+    helper_functions::HelperFunctions, problems::tsp_instance::{Node, tsp_parser}, searchspace::{perm_solution::PermSolution, Solution},
 };
 
 use super::computation_sa_bits::CoolingSchedule;

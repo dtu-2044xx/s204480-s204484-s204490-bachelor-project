@@ -4,12 +4,10 @@ use serde::{Deserialize, Serialize};
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::{MutateFunction, FitnessFunction},
-    helper_functions::HelperFunctions,
-    problems::{
-        tsp::tsp_instance::{Node, TSPInstance},
-        Solution,
-    },
+    helper_functions::HelperFunctions, problems::tsp_instance::{TSPInstance, Node},
 };
+
+use super::Solution;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PermSolution {
@@ -271,7 +269,8 @@ impl PermSolution {
 
 #[cfg(test)]
 mod tests {
-    use crate::problems::tsp::tsp_instance::tsp_parser;
+
+    use crate::problems::tsp_instance::tsp_parser;
 
     use super::*;
 

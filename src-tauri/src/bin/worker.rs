@@ -3,8 +3,7 @@ use venom::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
-    problems::tsp::perm::perm_solution::PermSolution,
-    MessageState,
+    MessageState, searchspace::perm_solution::PermSolution,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 

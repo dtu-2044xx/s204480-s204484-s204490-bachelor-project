@@ -1,10 +1,9 @@
 use crate::{
     enumerators::MutateFunction,
-    helper_functions::HelperFunctions,
-    problems::{tsp::tsp_instance::TSPInstance, Population, Solution},
+    helper_functions::HelperFunctions, searchspace::{perm_solution::PermSolution, Solution}, problems::tsp_instance::TSPInstance,
 };
 
-use super::perm_solution::PermSolution;
+use super::Population;
 
 pub struct PermPopulation {
     population: Vec<PermSolution>,
@@ -108,7 +107,8 @@ impl PermPopulation {
 
 #[cfg(test)]
 mod tests {
-    use crate::problems::tsp::tsp_instance::{tsp_parser, TSPInstance};
+
+    use crate::problems::tsp_instance::tsp_parser;
 
     use super::*;
 
