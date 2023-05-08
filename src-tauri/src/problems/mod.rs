@@ -18,3 +18,9 @@ pub trait Solution<T> {
     fn calculate_fitness(&mut self);
     fn mutate(&mut self);
 }
+
+pub enum Problems {
+    TSP,
+    Benchmark,
+    KS,
+}

@@ -15,7 +15,7 @@ use crate::{
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
-            perm::{population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm},
+            perm::{perm_population::PermPopulation, perm_solution::PermSolution},
             tsp_instance::{tsp_parser, Node},
         },
         Population, Solution,
@@ -92,7 +92,7 @@ impl PermComputation for ComputationEAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let mut population = PopulationTSPPerm::new(
+        let mut population = PermPopulation::new(
             self.mu,
             self.minimize,
             tsp_parser(&self.path),
@@ -120,7 +120,7 @@ impl PermComputation for ComputationEAPerm {
                 // Create threads receiving a vector of parents and then transmitting the offspring back to main
                 std::thread::spawn(move || loop {
                     let received_solution = rx_thread.recv();
-                    let parents: Vec<TSPSolutionPerm>;
+                    let parents: Vec<PermSolution>;
                     match received_solution {
                         Ok(vec) => parents = vec,
                         Err(_) => break,
@@ -152,7 +152,7 @@ impl PermComputation for ComputationEAPerm {
                 // Using local multithreading
                 // Send set(s) of parents to each thread
                 for i in 0..self.lambda {
-                    let parents: Vec<TSPSolutionPerm> = population.select(2);
+                    let parents: Vec<PermSolution> = population.select(2);
                     transmitters[i % amount_of_threads].send(parents).unwrap();
                 }
                 // Gather all offspring in vector
@@ -214,7 +214,7 @@ impl PermComputation for ComputationEAPerm {
             }
             drop(offspring_lock);
             population.sort_by_fitness();
-            let mut new_population: Vec<TSPSolutionPerm> = vec![];
+            let mut new_population: Vec<PermSolution> = vec![];
             for i in 0..self.mu {
                 new_population.push(population.get_population()[i].clone());
             }
@@ -347,16 +347,16 @@ impl ComputationEAPerm {
     }
 
     /// Calls crossover_main with the parents given as argument and the crossover method of the object it's called upon.
-    pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
+    pub fn crossover(&self, parents: Vec<PermSolution>) -> PermSolution {
         ComputationEAPerm::crossover_main(parents, &self.crossover_method)
     }
     /// Performs crossover using the parents and crossover specified by the arguments.
     /// Takes two arguments.
     /// Can also be called using the method 'crossover' which only takes one argument but requires a ComputationEAPerm object.
     pub fn crossover_main(
-        parents: Vec<TSPSolutionPerm>,
+        parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
-    ) -> TSPSolutionPerm {
+    ) -> PermSolution {
         match crossover_method {
             CrossOverFunction::Order => {
                 let parent_1 = &parents[0];
@@ -371,7 +371,7 @@ impl ComputationEAPerm {
                         parent_2.get_solution()[(numbers[1] + i) % amount_of_cities],
                     );
                 }
-                let mut offspring: TSPSolutionPerm = parent_1.clone();
+                let mut offspring: PermSolution = parent_1.clone();
                 for i in (numbers[0] + 1)..numbers[1] {
                     let index: usize =
                         HelperFunctions::index_of(offspring.get_solution()[i], &missing_numbers);
@@ -393,10 +393,10 @@ impl ComputationEAPerm {
     }
 
     pub fn create_new_solution(
-        parents: Vec<TSPSolutionPerm>,
+        parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
-    ) -> TSPSolutionPerm {
-        let mut clone: TSPSolutionPerm =
+    ) -> PermSolution {
+        let mut clone: PermSolution =
             ComputationEAPerm::crossover_main(parents, &crossover_method);
         clone.mutate();
         clone.calculate_fitness();

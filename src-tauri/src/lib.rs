@@ -6,7 +6,7 @@ pub mod helper_functions;
 pub mod problems;
 use algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
 use enumerators::CrossOverFunction;
-use problems::tsp::{perm::tsp_solution_perm::TSPSolutionPerm, tsp_instance::TSPInstance};
+use problems::tsp::{perm::perm_solution::PermSolution, tsp_instance::TSPInstance};
 use serde::{Deserialize, Serialize};
 
 /// Overall state of the audio player
@@ -26,11 +26,11 @@ pub enum AlgoStates {
     },
     EAPermReq {
         amount: usize,
-        parents: Vec<TSPSolutionPerm>,
+        parents: Vec<PermSolution>,
         crossover_method: CrossOverFunction,
     },
     TSPPermSols {
-        sols: Vec<TSPSolutionPerm>,
+        sols: Vec<PermSolution>,
     },
     WorkerConnected,
 }

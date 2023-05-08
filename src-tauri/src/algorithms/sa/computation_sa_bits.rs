@@ -9,7 +9,7 @@ use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, Solution},
+    problems::{tsp::bits::bits_solution::BitsSolution, Solution},
 };
 
 #[derive(Debug, PartialEq, Clone)]
@@ -74,7 +74,7 @@ impl BitComputation for ComputationSABits {
         let mut sent_bitstr_size = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
-        let mut solution: TSPSolutionBits = TSPSolutionBits::new(
+        let mut solution: BitsSolution = BitsSolution::new(
             self.optimal_solution.len(),
             self.fitness_function.clone(),
             self.mutate_function.clone(),
@@ -89,7 +89,7 @@ impl BitComputation for ComputationSABits {
             if stop_value {
                 break;
             }
-            let mut new_solution: TSPSolutionBits = solution.clone();
+            let mut new_solution: BitsSolution = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
             if new_solution.get_fitness() >= solution.get_fitness() {

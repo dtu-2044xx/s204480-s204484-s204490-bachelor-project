@@ -16,7 +16,7 @@ use crate::{
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
-            perm::tsp_solution_perm::TSPSolutionPerm,
+            perm::perm_solution::PermSolution,
             tsp_instance::{tsp_parser, Node, TSPInstance},
         },
         Solution,
@@ -75,7 +75,7 @@ pub struct ComputationMMASPerm {
     current_generation: Arc<Mutex<usize>>,
     pheromones: Arc<Mutex<PheromonesPerm>>,
     mmas_type: Arc<MMASTypes>,
-    solution: Arc<Mutex<TSPSolutionPerm>>,
+    solution: Arc<Mutex<PermSolution>>,
     tsp_instance: Arc<TSPInstance>,
     ants: usize,
     alpha: Arc<f64>,
@@ -132,8 +132,8 @@ impl ComputationMMASPerm {
             PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
 
         // Construct first solution
-        let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new_probs(&tsp_instance, setup.alpha, setup.beta, &pheromones);
+        let mut solution: PermSolution =
+            PermSolution::new_probs(&tsp_instance, setup.alpha, setup.beta, &pheromones);
         solution.calculate_fitness();
 
         // Update pheromones
@@ -164,9 +164,9 @@ impl ComputationMMASPerm {
         alpha: f64,
         beta: f64,
         pheromones: &PheromonesPerm,
-        sols: &mut Vec<TSPSolutionPerm>,
-    ) -> TSPSolutionPerm {
-        let mut sol = TSPSolutionPerm::new_probs(tsp_instance, alpha, beta, pheromones);
+        sols: &mut Vec<PermSolution>,
+    ) -> PermSolution {
+        let mut sol = PermSolution::new_probs(tsp_instance, alpha, beta, pheromones);
         sol.calculate_fitness();
         sols.push(sol.clone());
         sol
@@ -229,7 +229,7 @@ impl PermComputation for ComputationMMASPerm {
                         Ok(ok) => _ok_l = ok,
                         Err(_) => break,
                     }
-                    let mut sols: Vec<TSPSolutionPerm> = vec![];
+                    let mut sols: Vec<PermSolution> = vec![];
                     let phero_lock = pheromones.lock().unwrap();
                     let sol = ComputationMMASPerm::create_new_solution(
                         &tsp_instance,
@@ -263,7 +263,7 @@ impl PermComputation for ComputationMMASPerm {
             drop(cur_gen_lock);
 
             // Solutions that are found per generation
-            let solutions_made = Arc::new(Mutex::<Vec<TSPSolutionPerm>>::new(vec![]));
+            let solutions_made = Arc::new(Mutex::<Vec<PermSolution>>::new(vec![]));
 
             // Determine how to compute solutions
             if self.local_computation {

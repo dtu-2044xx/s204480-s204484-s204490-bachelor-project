@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
-    enumerators::MutateFunction,
+    enumerators::{MutateFunction, FitnessFunction},
     helper_functions::HelperFunctions,
     problems::{
         tsp::tsp_instance::{Node, TSPInstance},
@@ -12,14 +12,14 @@ use crate::{
 };
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct TSPSolutionPerm {
+pub struct PermSolution {
     solution: Vec<usize>,
     fitness: usize,
     tsp_instance: TSPInstance,
     mutate_func: MutateFunction,
 }
 
-impl Solution<Vec<usize>> for TSPSolutionPerm {
+impl Solution<Vec<usize>> for PermSolution {
     fn get_solution(&self) -> &Vec<usize> {
         &self.solution
     }
@@ -32,13 +32,22 @@ impl Solution<Vec<usize>> for TSPSolutionPerm {
     /// Calculates the fitness value of the caller based on its solution value.
     /// Takes no arguments.
     fn calculate_fitness(&mut self) {
-        self.fitness = self
-            .tsp_instance
-            .get_distance(self.solution[self.solution.len() - 1], self.solution[0]);
-        for index in 0..self.solution.len() - 1 {
-            self.fitness += self
-                .tsp_instance
-                .get_distance(self.solution[index], self.solution[index + 1]);
+        let fit = FitnessFunction::TSP;
+
+        match fit {
+            FitnessFunction::TSP => {
+                self.fitness = self
+                    .tsp_instance
+                    .get_distance(self.solution[self.solution.len() - 1], self.solution[0]);
+                for index in 0..self.solution.len() - 1 {
+                    self.fitness += self
+                        .tsp_instance
+                        .get_distance(self.solution[index], self.solution[index + 1]);
+                }
+            }
+            FitnessFunction::KS => panic!("Knapsack problem is not supported in the permutation searchspace"),
+            FitnessFunction::LeadingOnes => panic!("LeadingOnes is not supported in the permutation searchspace"),
+            FitnessFunction::OneMax => panic!("OneMax is not supported in the permutation searchspace"),
         }
     }
     /// Mutates the TSPSolutionPerm it is called upon.
@@ -119,7 +128,7 @@ impl Solution<Vec<usize>> for TSPSolutionPerm {
     }
 }
 
-impl TSPSolutionPerm {
+impl PermSolution {
     /// Returns a TSPSolution with its solution being a random order of cities.
     /// Takes one argument: The path for the TSPInstance file.
     /// Does not automatically call its calculate_fitness method.
@@ -269,7 +278,7 @@ mod tests {
     #[test]
     fn test_new() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
-        let sol: TSPSolutionPerm = TSPSolutionPerm::new(tsp_instance, MutateFunction::TwoOptCheats);
+        let sol: PermSolution = PermSolution::new(tsp_instance, MutateFunction::TwoOptCheats);
         assert_eq!(sol.solution.len(), 4);
     }
 
@@ -278,7 +287,7 @@ mod tests {
         let tsp_instance = tsp_parser("tsp_test.txt");
         let mut phero = PheromonesPerm::new(4, 0.5, 0., 0.);
         let phero_before = phero.clone();
-        let mut sol: TSPSolutionPerm = TSPSolutionPerm::new_probs(&tsp_instance, 1., 1., &phero);
+        let mut sol: PermSolution = PermSolution::new_probs(&tsp_instance, 1., 1., &phero);
         sol.calculate_fitness();
         phero.update(sol.get_solution().clone());
         assert_ne!(phero, phero_before);
@@ -287,7 +296,7 @@ mod tests {
     #[test]
     fn test_calculate_fitness() {
         let tsp_instance: TSPInstance = tsp_parser(r"tsp_test.txt");
-        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+        let mut solution: PermSolution = PermSolution {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             tsp_instance,
@@ -297,7 +306,7 @@ mod tests {
         assert_eq!(solution.fitness, 14);
 
         let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
-        let mut solution_2: TSPSolutionPerm = TSPSolutionPerm {
+        let mut solution_2: PermSolution = PermSolution {
             solution: vec![0, 2, 1, 3],
             fitness: 0,
             tsp_instance: tsp_instance_2,
@@ -310,7 +319,7 @@ mod tests {
     #[test]
     fn test_mutate_exchange() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
-        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+        let mut solution: PermSolution = PermSolution {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             tsp_instance,
@@ -338,7 +347,7 @@ mod tests {
     #[test]
     fn test_two_opt_swap() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
-        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+        let mut solution: PermSolution = PermSolution {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             tsp_instance,
@@ -352,7 +361,7 @@ mod tests {
     #[test]
     fn test_two_opt() {
         let tsp_instance: TSPInstance = tsp_parser("test_two_opt.txt");
-        let mut solution: TSPSolutionPerm = TSPSolutionPerm {
+        let mut solution: PermSolution = PermSolution {
             solution: vec![0, 1, 2, 4, 3],
             fitness: 0,
             tsp_instance,

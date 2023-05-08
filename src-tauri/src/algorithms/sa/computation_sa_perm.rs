@@ -13,7 +13,7 @@ use crate::{
     helper_functions::HelperFunctions,
     problems::{
         tsp::{
-            perm::tsp_solution_perm::TSPSolutionPerm,
+            perm::perm_solution::PermSolution,
             tsp_instance::{tsp_parser, Node},
         },
         Solution,
@@ -73,8 +73,8 @@ impl PermComputation for ComputationSAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new(tsp_parser(&self.path), self.mutate_method.clone());
+        let mut solution: PermSolution =
+            PermSolution::new(tsp_parser(&self.path), self.mutate_method.clone());
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
         if self.start_temperature == 0 {
@@ -97,7 +97,7 @@ impl PermComputation for ComputationSAPerm {
                 break;
             }
 
-            let mut new_solution: TSPSolutionPerm = solution.clone();
+            let mut new_solution: PermSolution = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
 

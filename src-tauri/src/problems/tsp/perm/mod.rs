@@ -1,2 +1,2 @@
-pub mod population_tsp_perm;
-pub mod tsp_solution_perm;
+pub mod perm_population;
+pub mod perm_solution;

@@ -1,12 +1,12 @@
 use std::sync::{Arc, Mutex};
 
-use venom::{problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm, MessageState};
+use venom::{problems::tsp::perm::perm_solution::PermSolution, MessageState};
 use ws::{listen, Handler, Message, Sender};
 
 #[derive(Debug)]
 struct Central {
     out: Sender,
-    sols: Arc<Mutex<Vec<TSPSolutionPerm>>>,
+    sols: Arc<Mutex<Vec<PermSolution>>>,
     workers: Arc<Mutex<usize>>,
     request_amount: Arc<Mutex<usize>>,
 }

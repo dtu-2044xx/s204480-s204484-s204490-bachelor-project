@@ -9,7 +9,7 @@ use crate::{
     enumerators::{FitnessFunction, MMASTypes},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, Solution},
+    problems::{tsp::bits::bits_solution::BitsSolution, Solution},
 };
 
 use super::pheromones_bits::PheromonesBits;
@@ -49,7 +49,7 @@ pub struct ComputationMMASBits {
     optimal_solution: BitVec,
     pheromones: PheromonesBits,
     mmas_type: MMASTypes,
-    solution: TSPSolutionBits,
+    solution: BitsSolution,
     fitness_func: FitnessFunction,
     bitstr_size: usize,
     index: usize,
@@ -85,7 +85,7 @@ impl ComputationMMASBits {
                     / (pheromones.lookup(i, false as usize) + pheromones.lookup(i, true as usize)),
             )
         }
-        let mut solution: TSPSolutionBits = TSPSolutionBits::new_probs(
+        let mut solution: BitsSolution = BitsSolution::new_probs(
             probs,
             fitness_func.clone(),
             crate::enumerators::MutateFunction::None,
@@ -141,7 +141,7 @@ impl BitComputation for ComputationMMASBits {
                             + self.pheromones.lookup(i, true as usize)),
                 )
             }
-            let mut new_sol: TSPSolutionBits = TSPSolutionBits::new_probs(
+            let mut new_sol: BitsSolution = BitsSolution::new_probs(
                 probs,
                 self.fitness_func.clone(),
                 crate::enumerators::MutateFunction::None,

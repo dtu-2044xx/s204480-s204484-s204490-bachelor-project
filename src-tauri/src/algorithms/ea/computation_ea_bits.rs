@@ -9,7 +9,7 @@ use crate::{
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
     problems::{
-        tsp::bits::{population_tsp_bits::PopulationTSPBits, tsp_solution_bits::TSPSolutionBits},
+        tsp::bits::{bits_population::BitsPopulation, bits_solution::BitsSolution},
         Population, Solution,
     },
 };
@@ -52,7 +52,7 @@ pub struct ComputationEABits {
     mutate_func: MutateFunction,
     mut_prob: f64,
     ea_type: EATypes,
-    population: PopulationTSPBits,
+    population: BitsPopulation,
     fitness_func: FitnessFunction,
     optimal_fitness: usize,
     optimal_solution: BitVec,
@@ -94,7 +94,7 @@ impl BitComputation for ComputationEABits {
             }
             self.population.get_mut_population().append(&mut offsprings);
             self.population.sort_by_fitness();
-            let mut next_generation: Vec<TSPSolutionBits> = vec![];
+            let mut next_generation: Vec<BitsSolution> = vec![];
             for i in 0..self.mu {
                 next_generation.insert(i, self.population.get_population()[i].clone());
             }
@@ -180,7 +180,7 @@ impl ComputationEABits {
             fitness_func: fitness_func.clone(),
             mut_prob: 1. / setup.bitstr_size as f64,
             ea_type,
-            population: PopulationTSPBits::new(
+            population: BitsPopulation::new(
                 setup.mu,
                 setup.bitstr_size,
                 fitness_func,
