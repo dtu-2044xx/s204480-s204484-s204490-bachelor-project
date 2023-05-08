@@ -121,7 +121,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
-						label={<TextWithTooltip text="ACO type" info="Some info here" />}
+						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
 						placeholder={defaultMMASTypeStr}
 						data={[
 							{label: "MMAS*", value: "Star"},

@@ -408,7 +408,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
-						label={<TextWithTooltip text="EA type" info="Some info here" />}
+						label={<TextWithTooltip text="EA type" info="Which type of EA to use" />}
 						placeholder={defaultEAType}
 						data={[
 							{label: "(µ+λ)", value: "+"},
