@@ -13,6 +13,8 @@ pub struct TSPSolutionBits {
     fitness: usize,
     fitness_func: FitnessFunction,
     mutate_func: MutateFunction,
+    next_pos: isize,
+    l: f64,
 }
 
 impl TSPSolution<BitVec> for TSPSolutionBits {
@@ -62,12 +64,53 @@ impl TSPSolution<BitVec> for TSPSolutionBits {
                     }
                 }
             }
+            MutateFunction::EqualDistFlipImproved => {
+                let mut start: isize = 0;
+                let n: isize = self.solution.len() as isize;
+                let mut next: isize = self.get_calc_next_pos(n - 1);
+                // Keep computing mutation sites and flip this boolean value while still inside the bitstring
+                while next != -1 {
+                    let index: usize = (start + next) as usize;
+                    self.solution.set(index, !self.solution[index]);
+                    self.calculate_fitness();
+                    start += next + 1;
+                    next = self.get_calc_next_pos(n - start - 1);
+                }
+            }
             _ => {}
         }
     }
 }
 
 impl TSPSolutionBits {
+    pub fn set_next_pos(&mut self, next_pos: isize) {
+        self.next_pos = next_pos;
+    }
+    pub fn get_next_pos(&self) -> isize {
+        self.next_pos
+    }
+    /// Helper function for MutateFunction::EqualDistFlipImproved
+    /// Returns the position of the next mutation site or -1 if it's outside of the bitstring. Updates 'self.next_pos' accordingly
+    /// Computes the next mutation site if necessary
+    pub fn get_calc_next_pos(&mut self, length: isize) -> isize {
+        // If no position is available, create one
+        if self.next_pos < 0 {
+            let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+            let num: f64 = (r.log10() / self.l).floor();
+            self.next_pos = num as isize;
+        }
+        // The position is outside of the current solution, so save it for next one and return '-1'
+        if self.next_pos > length {
+            self.next_pos = self.next_pos - length - 1;
+            return -1;
+        // The position is in the current solution, so return the position and set the value of 'self.next_pos' to '-1' indicating a new value should be generated next time
+        } else {
+            let pos: isize = self.next_pos;
+            self.next_pos = -1;
+            return pos;
+        }
+    }
+
     /// Creates a new TSPSolution object with a bitstring of given size. The fitness value will default to 0.
     pub fn new(size: usize, fitness_func: FitnessFunction, mutate_func: MutateFunction) -> Self {
         let mut solution = BitVec::from_elem(size, false);
@@ -82,6 +125,8 @@ impl TSPSolutionBits {
             fitness: 0,
             fitness_func,
             mutate_func,
+            next_pos: -1,
+            l: (1. - 1. / size as f64).log10(), // which logarithm should be used here or does it not matter?
         }
     }
 
@@ -92,11 +137,14 @@ impl TSPSolutionBits {
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
     ) -> Self {
+        let solution_clone = solution.clone();
         Self {
             solution,
             fitness,
             fitness_func,
             mutate_func,
+            next_pos: -1,
+            l: (1. - 1. / solution_clone.len() as f64).log10(),
         }
     }
 
@@ -118,6 +166,8 @@ impl TSPSolutionBits {
             fitness: 0,
             fitness_func,
             mutate_func,
+            next_pos: -1,
+            l: 5.,
         }
     }
 }
@@ -138,6 +188,8 @@ mod tests {
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            next_pos: -1,
+            l: 5.,
         };
         assert!(tsp_sol_2
             .solution
@@ -164,6 +216,8 @@ mod tests {
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            next_pos: -1,
+            l: 5.,
         };
         assert_eq!(tsp_sol.get_solution(), &solution);
     }
@@ -176,6 +230,8 @@ mod tests {
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            next_pos: -1,
+            l: 5.,
         };
         assert_eq!(tsp_sol.get_fitness(), 0);
     }
@@ -188,6 +244,8 @@ mod tests {
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            next_pos: -1,
+            l: 5.,
         };
         tsp_sol_1.calculate_fitness();
         assert_eq!(tsp_sol_1.fitness, 5);
@@ -196,6 +254,8 @@ mod tests {
             fitness: 0,
             fitness_func: FitnessFunction::LeadingOnes,
             mutate_func: MutateFunction::EqualDistFlip,
+            next_pos: -1,
+            l: 5.,
         };
         tsp_sol_2.calculate_fitness();
         assert_eq!(tsp_sol_2.fitness, 2);

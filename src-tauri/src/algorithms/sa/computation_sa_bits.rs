@@ -100,6 +100,9 @@ impl BitComputation for ComputationSABits {
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 if r <= p {
                     solution = new_solution;
+                // If not keeping the new solution, give the old solution the next_pos of the new one
+                } else if self.mutate_function == MutateFunction::EqualDistFlipImproved {
+                    solution.set_next_pos(new_solution.get_next_pos());
                 }
             }
             current_generation += 1;

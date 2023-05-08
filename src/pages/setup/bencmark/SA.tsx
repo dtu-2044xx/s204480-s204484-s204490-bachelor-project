@@ -142,7 +142,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 					{
 						value: "EqualDistFlip",
 						label: "All bits have equal probability of flipping"
-					}
+					},
+					{value: "EqualDistFlipImproved", label: "Equal Distance Flip (improved)"}
 				]}
 				onChange={(val: string) => {
 					setSetupObj({...setupObj, mutationFunc: val});
