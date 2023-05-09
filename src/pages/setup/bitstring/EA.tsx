@@ -11,7 +11,7 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultLambda = 1;
 	const defaultMutationFunc = "EqualDistFlip";
 	const defaultAmountOfRuns = 1;
-	const defaultPath = "";
+	const defaultPath = "KSLib/test.ks";
 	const defaultProblem = "ks";
 	const defaultGenCount = 2_000;
 	const defaultTimeLimit = 0;

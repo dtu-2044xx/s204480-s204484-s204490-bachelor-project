@@ -11,7 +11,7 @@ export default function SetupBitstringSA(): JSX.Element {
 	const defaultMutationFunction = "EqualDistFlip";
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
-	const defaultPath = "";
+	const defaultPath = "KSLib/test.ks";
 	const defaultProblem = "ks";
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,

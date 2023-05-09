@@ -1,8 +1,10 @@
+use std::{fs::File, path::Path};
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
 pub struct KSInstance {
-    // SHOULD SUPPORT F64
     items: usize,
     weights: Vec<usize>,
     values: Vec<usize>,
@@ -10,13 +12,10 @@ pub struct KSInstance {
 }
 
 impl KSInstance {
-    pub fn parse(_filename: &str) -> KSInstance {
-        Self {
-            items: 6,
-            weights: vec![1, 5, 3, 7, 4, 2],
-            values: vec![2, 8, 5, 3, 6, 2],
-            max_cap: 10,
-        }
+    pub fn parse(filename: &str) -> KSInstance {
+        let json_file_path = Path::new(filename);
+        let file = File::open(json_file_path).expect("Error in opening knapsack file");
+        serde_json::from_reader(file).expect("Error in parsing knapsack file")
     }
 
     pub fn get_weight_for(&self, item: usize) -> usize {
