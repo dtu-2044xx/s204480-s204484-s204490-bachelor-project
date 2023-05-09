@@ -5,11 +5,90 @@ import {useEffect} from "react";
 let maxRepPos: number = 0;
 let maxNewPos: number = 0;
 
-interface props {
+/**
+ * The props for the BenchmarkGraph component
+ * @field bitstrSize The size of the bitstring being used for the run
+ * @field done Indicates if the run is done and that no more data will be received
+ * @field optimalSol The run's optimal solution
+ * @field solutions Contains all the solutions that should be drawn in the hypercube
+ */
+interface drawingData {
 	bitstrSize: number;
-	solutions: number[][];
-	optimalSol: number[];
 	done: boolean;
+	optimalSol: number[];
+	solutions: number[][];
+}
+
+/**
+ * Calculates a given bitstring's vertical placement inside the hypercube
+ * The placement is equal to the amount of 1-bits in the given bitstring
+ * @param b The bitstring
+ * @returns The vertical coordinate
+ */
+export function verticalPos(b: number[]): number {
+	let sum: number = 0;
+	b.forEach((bit) => {
+		if (bit === 1) sum += 1;
+	});
+	return sum;
+}
+
+/**
+ * Calculates a given bitstring's horizontal placement inside the hypercube
+ * The placement is based on the distribution of 1-bits on the left and right halves of the given bitstring
+ * @param b The bitstring
+ * @returns The horizontal coordinate
+ */
+export function horizontalPos(b: number[]): number {
+	let halfwayPoint: number;
+	let leftStop: number;
+	let rightStart: number;
+	let odd: boolean;
+	if (b.length % 2 !== 0) {
+		odd = true;
+		halfwayPoint = Math.floor((b.length - 1) / 2);
+		leftStop = halfwayPoint;
+		rightStart = halfwayPoint + 1;
+	} else {
+		odd = false;
+		halfwayPoint = Math.floor(b.length / 2);
+		leftStop = halfwayPoint;
+		rightStart = halfwayPoint;
+	}
+	let sumL: number = 0;
+	for (let index = 0; index < leftStop; index++) {
+		if (b[index] === 1) sumL += index + 1;
+	}
+	let sumR: number = 0;
+	for (let index = rightStart; index < b.length; index++) {
+		if (b[index] === 1) {
+			if (odd) {
+				sumR += index - 1 + 1 - halfwayPoint;
+			} else {
+				sumR += index + 1 - halfwayPoint;
+			}
+		}
+	}
+	return sumL - sumR;
+}
+
+/**
+ * Maps a value from range `A = [x1;y1]` to range `B = [x2;y2]`
+ * @param value A value in `A`
+ * @param x1 Range `A`'s lowest possible value
+ * @param y1 Range `A`'s highest possible value
+ * @param x2 Range `B`'s lowest possible value
+ * @param y2 Range `B`'s highest possible value
+ * @returns `value`'s equivalent in `B`
+ */
+export function numberMapping(
+	value: number,
+	x1: number,
+	y1: number,
+	x2: number,
+	y2: number
+): number {
+	return ((value - x1) * (y2 - x2)) / (y1 - x1) + x2;
 }
 
 interface GenerationProps {
@@ -152,40 +231,13 @@ export default function BenchmarkGraph({
 	solutions,
 	optimalSol,
 	done
-}: props): JSX.Element {
+}: drawingData): JSX.Element {
 	useEffect(() => {
 		return () => {
 			maxRepPos = 0;
 			maxNewPos = 0;
 		};
 	}, []);
-
-	/** Calculates the x coordinate of the given bitstring */
-	function calcX(b: number[]): number {
-		let sum: number = 0;
-		b.forEach((bit) => {
-			if (bit === 1) sum += 1;
-		});
-		return sum;
-	}
-
-	/** Calculates the y coordinate of the given bitstring */
-	function calcY(b: number[]): number {
-		let sumL: number = 0;
-		for (let index = 0; index < Math.floor(b.length / 2); index++) {
-			if (b[index] === 1) sumL += 1 * (index + 1);
-		}
-		let sumR: number = 0;
-		for (let index = Math.floor(b.length / 2); index < b.length; index++) {
-			if (b[index] === 1) sumR += 1 * (index + 1 - Math.floor(b.length / 2));
-		}
-		return sumL - sumR;
-	}
-
-	/** Maps a value from range [x1;y1] to range [x2;y2] */
-	function map(value: number, x1: number, y1: number, x2: number, y2: number): number {
-		return ((value - x1) * (y2 - x2)) / (y1 - x1) + x2;
-	}
 
 	function drawHypercube(p5: p5Types): void {
 		p5.noFill();
@@ -195,8 +247,8 @@ export default function BenchmarkGraph({
 		p5.beginShape();
 		for (let x = 0; x <= res; x++) {
 			p5.vertex(
-				map(x, 0, res, pad, p5.width - pad),
-				map(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, pad)
+				numberMapping(x, 0, res, pad, p5.width - pad),
+				numberMapping(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, pad)
 			);
 		}
 		p5.endShape();
@@ -205,8 +257,8 @@ export default function BenchmarkGraph({
 		p5.beginShape();
 		for (let x = 0; x <= res; x++) {
 			p5.vertex(
-				map(x, 0, res, pad, p5.width - pad),
-				map(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, p5.height - pad)
+				numberMapping(x, 0, res, pad, p5.width - pad),
+				numberMapping(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, p5.height - pad)
 			);
 		}
 		p5.endShape();
@@ -223,8 +275,8 @@ export default function BenchmarkGraph({
 	R.fill(1, Math.floor(R.length / 2));
 	const L = Array<number>(bitstrSize).fill(0);
 	L.fill(1, 0, Math.floor(L.length / 2));
-	const lowY = calcY(R);
-	const highY = calcY(L);
+	const lowY = horizontalPos(R);
+	const highY = horizontalPos(L);
 
 	const setup = (p5: p5Types, canvasParentRef: Element): void => {
 		const container = document.querySelector(".benchmark-top");
@@ -259,8 +311,8 @@ export default function BenchmarkGraph({
 		let newPos: number = 0;
 
 		const generations: Generation[] = solutions.map((solution) => {
-			const x = map(calcX(solution), lowX, highX, pad, p5.width - pad);
-			const y = map(calcY(solution), lowY, highY, p5.height - pad, pad);
+			const x = numberMapping(verticalPos(solution), lowX, highX, pad, p5.width - pad);
+			const y = numberMapping(horizontalPos(solution), lowY, highY, p5.height - pad, pad);
 
 			if (x === preX && y === preY) {
 				repPos++;
