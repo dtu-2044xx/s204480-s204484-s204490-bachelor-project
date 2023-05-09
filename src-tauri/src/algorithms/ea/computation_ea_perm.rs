@@ -33,7 +33,7 @@ pub struct EAPermSetup {
     /// Name of a crossover method.
     pub cross_method: String,
     /// Which type of EA is used. E.g. (mu + lambda) or (mu, lambda)
-    pub ea_type: String,
+    pub is_plus_ea: bool,
     /// Used as an end condition: When this fitness value is reached, the algorithm stops
     pub fitness_limit: usize,
     /// Used as an end condition: When this generation is reached, the algorithm stops
@@ -333,7 +333,7 @@ impl ComputationEAPerm {
             lambda: setup.mu,
             mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutate_method),
             crossover_method,
-            is_plus_ea: setup.ea_type == "+",
+            is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
             path: setup.file_path,
@@ -414,7 +414,7 @@ mod tests {
         let setup = EAPermSetup {
             change_limit: 0,
             cross_method: "".to_string(),
-            ea_type: "+".to_string(),
+            is_plus_ea: true,
             file_path: "eil51.tsp".to_string(),
             fitness_limit: 0,
             gen_count: 2000,

@@ -13,7 +13,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultLambda = 1;
 	const defaultMutateMethod = "2-opt-normal";
 	const defaultCrossoverMethod = "none";
-	const defaultEAType = "+";
+	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
@@ -30,7 +30,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		lambda: defaultLambda,
 		mutateMethod: defaultMutateMethod,
 		crossMethod: defaultCrossoverMethod,
-		eaType: defaultEAType,
+		isPlusEa: defaultIsPlusEA,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
@@ -101,10 +101,10 @@ export default function SetupPermutationEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.eaType === "," && setupObj.mu > setupObj.lambda) {
+		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
-				"The amount of offspring cannot be smaller than the population for (µ,λ) EA."
+				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
 		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
@@ -408,14 +408,19 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
-						label={<TextWithTooltip text="EA type" info="Which type of EA to use" />}
-						placeholder={defaultEAType}
+						label={
+							<TextWithTooltip
+								text="EA type"
+								info="Type of EA determining if parents can be part of following generation."
+							/>
+						}
+						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
 						data={[
-							{label: "(µ+λ)", value: "+"},
-							{label: "(µ,λ)", value: ","}
+							{label: "(µ + λ)", value: "+"},
+							{label: "(µ, λ)", value: ","}
 						]}
 						onChange={(val: string) => {
-							setSetupObj({...setupObj, eaType: val ?? defaultEAType});
+							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
 						}}
 					/>
 				</Grid.Col>
