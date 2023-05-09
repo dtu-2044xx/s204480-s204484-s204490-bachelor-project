@@ -19,7 +19,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	const defaultLocalComputation = true;
+	const defaultClusterComputation = false;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = "tsp";
 	const dirTSPLib = "TSPLib/";
@@ -29,7 +29,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
-	const [localComputation, setLocalComputation] = useState<boolean>(true);
+	const [clusterComputation, setClusterComputation] =
+		useState<boolean>(defaultClusterComputation);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 
 	// Object for containing all of the user's parameters
@@ -44,7 +45,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
-		localComputation: defaultLocalComputation,
+		clusterComputation: defaultClusterComputation,
 		amountOfRuns: defaultAmountOfRuns,
 		problemType: defaultProblem
 	});
@@ -113,6 +114,19 @@ export default function SetupPermutationEA(): JSX.Element {
 			setValidityLabel(
 				"Position based crossover has not been implemented yet, so please choose another crossover method."
 			);
+		} else if (setupObj.clusterComputation) {
+			invoke<boolean>("check_cluster_status")
+				.then((clusterReady) => {
+					if (!clusterReady) {
+						setValidInput(false);
+						setValidityLabel(
+							"A connection to the cluster could not be made. Make sure it is online."
+						);
+					}
+				})
+				.catch((err) => {
+					console.log("Failed to check status of cluster: ", err);
+				});
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -433,10 +447,10 @@ export default function SetupPermutationEA(): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAmountOfRuns;
 							if (val > 1) {
-								setLocalComputation(true);
+								setClusterComputation(false);
 								setSetupObj({
 									...setupObj,
-									localComputation: true,
+									clusterComputation: false,
 									amountOfRuns: val
 								});
 							} else {
@@ -448,29 +462,14 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Checkbox
 						disabled={setupObj.amountOfRuns > 1}
-						label="Use local computation"
-						checked={localComputation}
+						label="Use cluster computation"
+						checked={clusterComputation}
 						onChange={(event) => {
-							const checked = event.currentTarget.checked;
-							invoke<boolean>("check_cluster_status")
-								.then((clusterReady) => {
-									if (!checked && clusterReady) {
-										setLocalComputation(false);
-										setSetupObj({
-											...setupObj,
-											localComputation: false
-										});
-									} else {
-										setLocalComputation(true);
-										setSetupObj({
-											...setupObj,
-											localComputation: true
-										});
-									}
-								})
-								.catch((err) => {
-									console.log("Failed to check status of cluster: ", err);
-								});
+							setClusterComputation(event.currentTarget.checked);
+							setSetupObj({
+								...setupObj,
+								clusterComputation: event.currentTarget.checked
+							});
 						}}
 					/>
 				</Grid.Col>

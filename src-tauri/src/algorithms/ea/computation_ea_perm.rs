@@ -49,7 +49,7 @@ pub struct EAPermSetup {
     /// Path to the problem's file
     pub file_path: String,
     /// Indicates if the algorithm should run locally or on a cluster
-    pub local_computation: bool,
+    pub cluster_computation: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
     /// The type of problem to be solved
@@ -76,7 +76,7 @@ pub struct ComputationEAPerm {
     minimize: bool,
     end_conditions: EndConditions,
     path: String,
-    pub local_computation: bool,
+    pub cluster_computation: bool,
     index: usize,
     problem_type: String,
 }
@@ -115,7 +115,7 @@ impl PermComputation for ComputationEAPerm {
         let mut receivers = vec![];
         let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
 
-        if self.local_computation {
+        if !self.cluster_computation {
             amount_of_threads *= 3;
             if amount_of_threads > self.lambda {
                 amount_of_threads = self.lambda;
@@ -157,7 +157,7 @@ impl PermComputation for ComputationEAPerm {
             let offspring = Arc::new(Mutex::new(vec![]));
 
             // Determine how to compute solutions
-            if self.local_computation {
+            if !self.cluster_computation {
                 // Using local multithreading
                 // Send set(s) of parents to each thread
                 for i in 0..self.lambda {
@@ -351,7 +351,7 @@ impl ComputationEAPerm {
             minimize: true,
             end_conditions,
             path: setup.file_path,
-            local_computation: setup.local_computation,
+            cluster_computation: setup.cluster_computation,
             index: 0,
             problem_type: setup.problem_type,
         }
@@ -433,7 +433,7 @@ mod tests {
             fitness_limit: 0,
             gen_count: 2000,
             lambda: 1,
-            local_computation: true,
+            cluster_computation: true,
             mu: 1,
             mutate_method: "exchange".to_string(),
             time_limit: 0,
