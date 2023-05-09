@@ -483,6 +483,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Checkbox
+						id="clusterComputation"
 						disabled={setupObj.amountOfRuns > 1}
 						label="Use cluster computation"
 						checked={clusterComputation}
