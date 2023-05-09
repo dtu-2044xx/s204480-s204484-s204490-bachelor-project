@@ -417,6 +417,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
+						searchable={true}
 						label={
 							<TextWithTooltip
 								text="EA type"
@@ -461,6 +462,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Checkbox
+						id="clusterComputation"
 						disabled={setupObj.amountOfRuns > 1}
 						label="Use cluster computation"
 						checked={clusterComputation}

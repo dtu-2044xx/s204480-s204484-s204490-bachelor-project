@@ -11,7 +11,7 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 			<div style={{display: "flex", gap: "2rem"}}>
 				{message?.map((content, index) => {
 					return (
-						<Text color={"red"} key={index}>
+						<Text id="validity" color={"red"} key={index}>
 							{content.text}
 						</Text>
 					);
