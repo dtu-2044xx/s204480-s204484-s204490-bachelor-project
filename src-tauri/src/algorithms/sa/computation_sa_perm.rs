@@ -12,12 +12,10 @@ use crate::{
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
-        tsp::{
-            perm::tsp_solution_perm::TSPSolutionPerm,
-            tsp_instance::{tsp_parser, Node},
-        },
-        TSPSolution,
+        tsp_instance::{tsp_parser, Node},
+        ProblemInstances,
     },
+    searchspace::{perm_solution::PermSolution, Solution},
 };
 
 use super::computation_sa_bits::CoolingSchedule;
@@ -37,6 +35,8 @@ pub struct SAPermSetup {
     pub file_path: String,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+    /// The type of problem to be solved
+    pub problem_type: String,
 }
 
 impl PermSetup for SAPermSetup {
@@ -57,6 +57,7 @@ pub struct ComputationSAPerm {
     path: String,
     alpha: f64,
     index: usize,
+    pub problem_type: String,
 }
 
 impl PermComputation for ComputationSAPerm {
@@ -73,8 +74,16 @@ impl PermComputation for ComputationSAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let mut solution: TSPSolutionPerm =
-            TSPSolutionPerm::new(tsp_parser(&self.path), self.mutate_method.clone());
+        let mut solution: PermSolution;
+        match self.problem_type.clone().as_str() {
+            "tsp" => {
+                solution = PermSolution::new(
+                    crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
+                    self.mutate_method.clone(),
+                );
+            }
+            _ => panic!("Unknown problem type"),
+        }
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
         if self.start_temperature == 0 {
@@ -97,7 +106,7 @@ impl PermComputation for ComputationSAPerm {
                 break;
             }
 
-            let mut new_solution: TSPSolutionPerm = solution.clone();
+            let mut new_solution: PermSolution = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
 
@@ -153,7 +162,15 @@ impl PermComputation for ComputationSAPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize = solution.get_tsp_instance().get_optimal_fitness();
+            let optimal_fitness: usize;
+            let problem = solution.get_prob_instance().clone();
+            match problem {
+                ProblemInstances::TSP(tsp_instance) => {
+                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                }
+                _ => todo!(),
+            }
+
             let (absolute_difference, percentage_difference): (usize, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
@@ -197,6 +214,7 @@ impl ComputationSAPerm {
             path: setup.file_path,
             alpha: 0.,
             index: 0,
+            problem_type: setup.problem_type,
         }
     }
     pub fn cool(&self, temperature: f64) -> f64 {

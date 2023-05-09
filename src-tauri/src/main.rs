@@ -27,7 +27,7 @@ use venom::{
     },
     computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
     frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
-    problems::tsp::tsp_instance::Node,
+    problems::tsp_instance::Node,
 };
 
 fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {

@@ -20,7 +20,9 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		fitnessFunc: defaultFitnessFunction,
 		mutationFunc: defaultMutationFunction,
 		mutationProbability: defaultMutationProbability,
-		amountOfRuns: 1
+		amountOfRuns: 1,
+		path: "",
+		problemType: "benchmark"
 	});
 
 	appShellPropsSetter({

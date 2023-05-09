@@ -42,8 +42,6 @@ export default function ComputationTSP(): JSX.Element {
 	});
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
-	let fitnessPlotData: data_point[] = [];
-	const tmpHis: number[][] = [];
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
 
 	/* Timer variable for requesting data from the backend every X ms */
@@ -95,7 +93,6 @@ export default function ComputationTSP(): JSX.Element {
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
 					// console.log(data);
-					const tmpArr: data_point[] = [];
 					data.forEach((state) => {
 						setStateData({
 							...Statedata,
@@ -104,15 +101,19 @@ export default function ComputationTSP(): JSX.Element {
 							generations: [...Statedata.generations, state.generation],
 							solution: state.solution
 						});
-						tmpHis.push(state.solution);
-						setSolutionHistory(tmpHis);
+						setSolutionHistory((previousSolutions) => [
+							...previousSolutions,
+							state.solution
+						]);
 						doneRequesting = state.done;
 						setBestFitness(state.fitness);
 						setGeneration(state.generation);
-						tmpArr.push({
-							genS: state.generation.toString(),
-							fitness: state.fitness
-						});
+
+						setFitnessData((previousFitnesses) => [
+							...previousFitnesses,
+							{genS: String(state.generation), fitness: state.fitness}
+						]);
+
 						setTimeSpent(state.timeSpent);
 						if (state.optimalFitness !== 0) {
 							setOptimalFitness(state.optimalFitness);
@@ -125,8 +126,6 @@ export default function ComputationTSP(): JSX.Element {
 						}
 					});
 
-					fitnessPlotData = fitnessPlotData.concat(tmpArr);
-					setFitnessData(fitnessPlotData);
 					setStartDrawing(true);
 				})
 				.catch((err) => {

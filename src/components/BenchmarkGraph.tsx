@@ -2,7 +2,8 @@ import Sketch from "react-p5";
 import type p5Types from "p5";
 import {useEffect} from "react";
 
-let maxCount: number = 0;
+let maxRepPos: number = 0;
+let maxNewPos: number = 0;
 
 interface props {
 	bitstrSize: number;
@@ -15,7 +16,8 @@ interface GenerationProps {
 	p5: p5Types;
 	x: number;
 	y: number;
-	count: number;
+	repPos: number;
+	newPos: number;
 }
 
 class Generation {
@@ -23,17 +25,19 @@ class Generation {
 	x: number;
 	y: number;
 	r: number = 10;
-	count: number;
-	max: number = maxCount;
+	repPos: number;
+	newPos: number;
 	colorType = this.noColor;
+	colorStyle = this.setRepeatedColor;
 	shapeType = this.dot;
 	rotationType = this.noRotation;
 
-	constructor({p5, x, y, count}: GenerationProps) {
+	constructor({p5, x, y, repPos, newPos}: GenerationProps) {
 		this.p5 = p5;
 		this.x = x;
 		this.y = y;
-		this.count = count;
+		this.repPos = repPos;
+		this.newPos = newPos;
 	}
 
 	display(): void {
@@ -53,7 +57,7 @@ class Generation {
 	}
 
 	setRotation(): void {
-		const rot = this.p5.map(this.count, 0, this.max, 0, this.p5.PI);
+		const rot = this.p5.map(this.repPos, 0, maxRepPos, 0, this.p5.PI);
 		this.p5.translate(this.x, this.y);
 		this.p5.rotate(rot);
 		this.p5.translate(-this.x, -this.y);
@@ -69,11 +73,26 @@ class Generation {
 		this.rotationType = this.setNoRotation;
 	}
 
+	setRepeatedColor(): number {
+		return this.p5.map(this.repPos, 0, maxRepPos, 100, 0);
+	}
+
+	repeatedColor(): void {
+		this.colorStyle = this.setRepeatedColor;
+	}
+
+	setConnectedColor(): number {
+		return this.p5.map(this.newPos, 0, maxNewPos, 100, 360);
+	}
+
+	connectedColor(): void {
+		this.colorStyle = this.setConnectedColor;
+	}
+
 	setColorStroke(): void {
 		this.p5.noFill();
 		this.p5.colorMode(this.p5.HSB);
-		const colorMap = this.p5.map(this.count, 0, this.max, 100, 0);
-		this.p5.stroke(colorMap, 80, 90);
+		this.p5.stroke(this.colorStyle(), 80, 90);
 	}
 
 	colorStroke(): void {
@@ -83,8 +102,7 @@ class Generation {
 	setColorFill(): void {
 		this.p5.noStroke();
 		this.p5.colorMode(this.p5.HSB);
-		const colorMap = this.p5.map(this.count, 0, this.max, 100, 0);
-		this.p5.fill(colorMap, 80, 90);
+		this.p5.fill(this.colorStyle(), 80, 90);
 	}
 
 	colorFill(): void {
@@ -137,7 +155,8 @@ export default function BenchmarkGraph({
 }: props): JSX.Element {
 	useEffect(() => {
 		return () => {
-			maxCount = 0;
+			maxRepPos = 0;
+			maxNewPos = 0;
 		};
 	}, []);
 
@@ -224,7 +243,7 @@ export default function BenchmarkGraph({
 		// if (done) p5.noLoop();
 		// else if (solutions.length === 1) return;
 		p5.clear();
-		// p5.frameRate(2);
+		p5.frameRate(2);
 
 		// Rotate 270 degrees around center of canvas
 		p5.translate(p5.width / 2, p5.height / 2);
@@ -234,34 +253,37 @@ export default function BenchmarkGraph({
 		// Draw the hypercube
 		drawHypercube(p5);
 
-		// const generations: Generation[] = [];
-
 		let preX: number;
 		let preY: number;
-		let count: number = 0;
+		let repPos: number = 0;
+		let newPos: number = 0;
 
 		const generations: Generation[] = solutions.map((solution) => {
 			const x = map(calcX(solution), lowX, highX, pad, p5.width - pad);
 			const y = map(calcY(solution), lowY, highY, p5.height - pad, pad);
 
 			if (x === preX && y === preY) {
-				count++;
+				repPos++;
 			} else {
 				preX = x;
 				preY = y;
-				count = 0;
+				repPos = 0;
+				newPos++;
 			}
-			if (count >= maxCount) {
-				maxCount = count + 1;
+			if (repPos >= maxRepPos) {
+				maxRepPos = repPos + 1;
+			}
+			if (newPos >= maxNewPos) {
+				maxNewPos = newPos + 1;
 			}
 
-			return new Generation({p5, x, y, count});
+			return new Generation({p5, x, y, repPos, newPos});
 		});
 
 		generations.forEach((generation) => {
-			// generation.colorStroke();
 			generation.dot();
-			// generation.rotate();
+			generation.connectedColor();
+			// generation.repeatedColor();
 			generation.colorFill();
 			generation.display();
 		});

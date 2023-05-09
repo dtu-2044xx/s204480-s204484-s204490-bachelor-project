@@ -2,38 +2,39 @@ use rand::seq::SliceRandom;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
-    problems::{Population, TSPSolution},
+    problems::ProblemInstances,
+    searchspace::{bits_solution::BitsSolution, Solution},
 };
 
-use super::tsp_solution_bits::TSPSolutionBits;
+use super::Population;
 
 #[derive(Debug, PartialEq, Clone)]
-pub struct PopulationTSPBits {
-    population: Vec<TSPSolutionBits>,
-    fittest: TSPSolutionBits,
+pub struct BitsPopulation {
+    population: Vec<BitsSolution>,
+    fittest: BitsSolution,
     fitness_func: FitnessFunction,
     mutate_func: MutateFunction,
 }
 
-impl Population<TSPSolutionBits> for PopulationTSPBits {
-    fn get_population(&self) -> &Vec<TSPSolutionBits> {
+impl Population<BitsSolution> for BitsPopulation {
+    fn get_population(&self) -> &Vec<BitsSolution> {
         &self.population
     }
 
-    fn get_mut_population(&mut self) -> &mut Vec<TSPSolutionBits> {
+    fn get_mut_population(&mut self) -> &mut Vec<BitsSolution> {
         &mut self.population
     }
 
-    fn set_population(&mut self, new_pop: Vec<TSPSolutionBits>) {
+    fn set_population(&mut self, new_pop: Vec<BitsSolution>) {
         self.population = new_pop;
     }
 
-    fn get_fittest(&self) -> TSPSolutionBits {
+    fn get_fittest(&self) -> BitsSolution {
         self.fittest.clone()
     }
 
     /// Returns `amount` TSPSolutionBits from the population
-    fn select(&self, amount: usize) -> Vec<TSPSolutionBits> {
+    fn select(&self, amount: usize) -> Vec<BitsSolution> {
         let mut rng = &mut rand::thread_rng();
         self.population
             .choose_multiple(&mut rng, amount)
@@ -61,19 +62,25 @@ impl Population<TSPSolutionBits> for PopulationTSPBits {
     }
 }
 
-impl PopulationTSPBits {
+impl BitsPopulation {
     /// Creates a new Population object with a given size. The bitstring size, fitness- and mutation function is also given.
     pub fn new(
         pop_size: usize,
         bits_size: usize,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        problem_instance: ProblemInstances,
     ) -> Self {
-        let mut population: Vec<TSPSolutionBits> = vec![];
+        let mut population: Vec<BitsSolution> = vec![];
         for i in 0..pop_size {
             population.insert(
                 i,
-                TSPSolutionBits::new(bits_size, fitness_func.clone(), mutate_func.clone()),
+                BitsSolution::new(
+                    bits_size,
+                    fitness_func.clone(),
+                    mutate_func.clone(),
+                    problem_instance.clone(),
+                ),
             );
         }
         let mut res = Self {
@@ -88,8 +95,8 @@ impl PopulationTSPBits {
 
     /// Create a PopulationTSPBits objects with specific value for each attribute
     pub fn new_raw(
-        population: Vec<TSPSolutionBits>,
-        fittest: TSPSolutionBits,
+        population: Vec<BitsSolution>,
+        fittest: BitsSolution,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
     ) -> Self {
@@ -110,8 +117,13 @@ mod test {
 
     #[test]
     fn test_new() {
-        let population: PopulationTSPBits =
-            PopulationTSPBits::new(5, 8, FitnessFunction::OneMax, MutateFunction::EqualDistFlip);
+        let population: BitsPopulation = BitsPopulation::new(
+            5,
+            8,
+            FitnessFunction::OneMax,
+            MutateFunction::EqualDistFlip,
+            ProblemInstances::Benchmark,
+        );
         assert_eq!(population.population.len(), 5);
         assert_eq!(
             population.population.get(0).unwrap().get_solution().len(),
@@ -122,27 +134,27 @@ mod test {
     #[test]
     fn test_get_population() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol_1: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
-        let tsp_sol_2: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
-        let tsp_sol_3: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
-        let population: PopulationTSPBits = PopulationTSPBits::new_raw(
+        let population: BitsPopulation = BitsPopulation::new_raw(
             vec![tsp_sol_1.clone(), tsp_sol_2.clone(), tsp_sol_3.clone()],
             tsp_sol_1.clone(),
             FitnessFunction::OneMax,
@@ -157,27 +169,27 @@ mod test {
     #[test]
     fn test_get_fitness() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol_1: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
             5,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
-        let tsp_sol_2: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
             5,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
-        let tsp_sol_3: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
             3,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
-        let population: PopulationTSPBits = PopulationTSPBits::new_raw(
+        let population: BitsPopulation = BitsPopulation::new_raw(
             vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
             tsp_sol_1.clone(),
             FitnessFunction::OneMax,
@@ -189,27 +201,27 @@ mod test {
     #[test]
     fn test_calculate_fitness() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol_1: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
-        let tsp_sol_2: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
-        let tsp_sol_3: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
-        let mut population: PopulationTSPBits = PopulationTSPBits {
+        let mut population: BitsPopulation = BitsPopulation {
             population: vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
             fittest: tsp_sol_1,
             fitness_func: FitnessFunction::OneMax,
@@ -228,63 +240,63 @@ mod test {
     #[test]
     fn test_select() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol_1: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
-        let tsp_sol_2: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
-        let tsp_sol_3: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
             0,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
-        let population: PopulationTSPBits = PopulationTSPBits {
+        let population: BitsPopulation = BitsPopulation {
             population: vec![tsp_sol_1.clone(), tsp_sol_2.clone(), tsp_sol_3.clone()],
             fittest: tsp_sol_1,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
         };
-        let selection: Vec<TSPSolutionBits> = population.select(2);
+        let selection: Vec<BitsSolution> = population.select(2);
         assert_eq!(selection.len(), 2);
     }
 
     #[test]
     fn test_sort_by_fitness() {
-        let solution_1: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let solution_1: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             10,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
-        let solution_2: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let solution_2: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             5,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
-        let solution_3: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let solution_3: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             6,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
-        let solution_4: TSPSolutionBits = TSPSolutionBits::new_raw(
+        let solution_4: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             6,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
-        let mut population_1: PopulationTSPBits = PopulationTSPBits::new_raw(
+        let mut population_1: BitsPopulation = BitsPopulation::new_raw(
             vec![solution_1.clone(), solution_2, solution_3, solution_4],
             solution_1.clone(),
             FitnessFunction::LeadingOnes,

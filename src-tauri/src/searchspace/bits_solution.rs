@@ -3,21 +3,24 @@ use rand::Rng;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
-    problems::TSPSolution,
+    problems::ProblemInstances,
 };
+
+use super::Solution;
 
 /// Represents a TSP Solution in a bitstring search space.
 #[derive(Debug, PartialEq, Clone)]
-pub struct TSPSolutionBits {
+pub struct BitsSolution {
     solution: BitVec,
     fitness: usize,
     fitness_func: FitnessFunction,
     mutate_func: MutateFunction,
     next_pos: isize,
     l: f64,
+    problem_instance: ProblemInstances,
 }
 
-impl TSPSolution<BitVec> for TSPSolutionBits {
+impl Solution<BitVec> for BitsSolution {
     fn get_solution(&self) -> &BitVec {
         &self.solution
     }
@@ -49,6 +52,26 @@ impl TSPSolution<BitVec> for TSPSolutionBits {
                     }
                 }
             }
+            FitnessFunction::KS => {
+                match self.problem_instance.clone() {
+                    ProblemInstances::KS(ks_instance) => {
+                        let mut used_capacity = 0;
+                        for item in 0..self.solution.len() {
+                            if self.solution.get(item).unwrap() {
+                                // If the item is in the solution, then add its value and weight
+                                self.fitness += ks_instance.get_value_for(item);
+                                used_capacity += ks_instance.get_weight_for(item);
+                            }
+                        }
+                        // If the weight is exceeded then set fitness to 0
+                        if used_capacity > ks_instance.get_capacity() {
+                            self.fitness = 0
+                        }
+                    }
+                    _ => panic!("Only the knapsack problem can use its fitness function"),
+                }
+            }
+            FitnessFunction::TSP => panic!("TSP is not supported in the bitstring searchspace"),
         }
     }
 
@@ -82,7 +105,7 @@ impl TSPSolution<BitVec> for TSPSolutionBits {
     }
 }
 
-impl TSPSolutionBits {
+impl BitsSolution {
     pub fn set_next_pos(&mut self, next_pos: isize) {
         self.next_pos = next_pos;
     }
@@ -112,7 +135,12 @@ impl TSPSolutionBits {
     }
 
     /// Creates a new TSPSolution object with a bitstring of given size. The fitness value will default to 0.
-    pub fn new(size: usize, fitness_func: FitnessFunction, mutate_func: MutateFunction) -> Self {
+    pub fn new(
+        size: usize,
+        fitness_func: FitnessFunction,
+        mutate_func: MutateFunction,
+        problem_instance: ProblemInstances,
+    ) -> Self {
         let mut solution = BitVec::from_elem(size, false);
         for i in 0..solution.len() {
             let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
@@ -120,6 +148,7 @@ impl TSPSolutionBits {
                 solution.set(i, !solution[i]);
             }
         }
+
         Self {
             solution,
             fitness: 0,
@@ -127,6 +156,7 @@ impl TSPSolutionBits {
             mutate_func,
             next_pos: -1,
             l: (1. - 1. / size as f64).log10(), // which logarithm should be used here or does it not matter?
+            problem_instance,
         }
     }
 
@@ -145,6 +175,7 @@ impl TSPSolutionBits {
             mutate_func,
             next_pos: -1,
             l: (1. - 1. / solution_clone.len() as f64).log10(),
+            problem_instance: ProblemInstances::Benchmark,
         }
     }
 
@@ -168,6 +199,7 @@ impl TSPSolutionBits {
             mutate_func,
             next_pos: -1,
             l: 5.,
+            problem_instance: ProblemInstances::Benchmark,
         }
     }
 }
@@ -178,18 +210,23 @@ mod tests {
 
     #[test]
     fn test_new() {
-        let tsp_sol_1: TSPSolutionBits =
-            TSPSolutionBits::new(8, FitnessFunction::OneMax, MutateFunction::EqualDistFlip);
+        let tsp_sol_1: BitsSolution = BitsSolution::new(
+            8,
+            FitnessFunction::OneMax,
+            MutateFunction::EqualDistFlip,
+            ProblemInstances::Benchmark,
+        );
         assert_eq!(tsp_sol_1.solution.len(), 8);
 
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol_2: TSPSolutionBits = TSPSolutionBits {
+        let tsp_sol_2: BitsSolution = BitsSolution {
             solution,
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             next_pos: -1,
             l: 5.,
+            problem_instance: ProblemInstances::Benchmark,
         };
         assert!(tsp_sol_2
             .solution
@@ -199,7 +236,7 @@ mod tests {
 
     #[test]
     fn test_new_probs() {
-        let tsp_sol: TSPSolutionBits = TSPSolutionBits::new_probs(
+        let tsp_sol: BitsSolution = BitsSolution::new_probs(
             vec![1., 1., 0., 0., 1.],
             FitnessFunction::OneMax,
             MutateFunction::None,
@@ -211,13 +248,14 @@ mod tests {
     #[test]
     fn test_get_solution() {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol: TSPSolutionBits = TSPSolutionBits {
+        let tsp_sol: BitsSolution = BitsSolution {
             solution: solution.clone(),
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             next_pos: -1,
             l: 5.,
+            problem_instance: ProblemInstances::Benchmark,
         };
         assert_eq!(tsp_sol.get_solution(), &solution);
     }
@@ -225,13 +263,14 @@ mod tests {
     #[test]
     fn test_get_fitness() {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let tsp_sol: TSPSolutionBits = TSPSolutionBits {
+        let tsp_sol: BitsSolution = BitsSolution {
             solution,
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             next_pos: -1,
             l: 5.,
+            problem_instance: ProblemInstances::Benchmark,
         };
         assert_eq!(tsp_sol.get_fitness(), 0);
     }
@@ -239,23 +278,25 @@ mod tests {
     #[test]
     fn test_calculate_fitness() {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
-        let mut tsp_sol_1: TSPSolutionBits = TSPSolutionBits {
+        let mut tsp_sol_1: BitsSolution = BitsSolution {
             solution: solution.clone(),
             fitness: 0,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             next_pos: -1,
             l: 5.,
+            problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_1.calculate_fitness();
         assert_eq!(tsp_sol_1.fitness, 5);
-        let mut tsp_sol_2: TSPSolutionBits = TSPSolutionBits {
+        let mut tsp_sol_2: BitsSolution = BitsSolution {
             solution,
             fitness: 0,
             fitness_func: FitnessFunction::LeadingOnes,
             mutate_func: MutateFunction::EqualDistFlip,
             next_pos: -1,
             l: 5.,
+            problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_2.calculate_fitness();
         assert_eq!(tsp_sol_2.fitness, 2);

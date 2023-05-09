@@ -19,8 +19,14 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		bitstrSize: defaultBitstrSize,
 		fitnessFunc: defaultFitnessFunc,
 		mutationFunc: defaultMutationFunc,
-		isPlusEa: defaultIsPlusEA,
-		amountOfRuns: defaultAmountOfRuns
+		amountOfRuns: defaultAmountOfRuns,
+		path: "",
+		problemType: "benchmark",
+		changeLimit: 0,
+		fitnessLimit: 0,
+		genCount: 0,
+		timeLimit: 0,
+		isPlusEa: defaultIsPlusEA
 	});
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);

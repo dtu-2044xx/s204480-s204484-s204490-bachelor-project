@@ -5,6 +5,8 @@ use serde::{Deserialize, Serialize};
 pub enum FitnessFunction {
     OneMax,
     LeadingOnes,
+    TSP,
+    KS,
 }
 
 /// Represents the different mutation functions.
