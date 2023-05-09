@@ -220,7 +220,6 @@ impl ComputationEABits {
 
         match setup.problem_type.as_str() {
             "benchmark" => {
-                println!("hello");
                 problem_instance = ProblemInstances::Benchmark;
                 fitness_func = HelperFunctions::string_to_fitness_enum(setup.fitness_func);
                 population = BitsPopulation::new(
