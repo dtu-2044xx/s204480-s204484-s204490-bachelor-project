@@ -29,6 +29,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -153,8 +154,10 @@ export default function SetupPermutationEA(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={defaultFilePath}
+				SetRessourceFileSelect={setPremadeFile}
 			/>
 			<Select
+				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
@@ -244,8 +247,16 @@ export default function SetupPermutationEA(): JSX.Element {
 					{value: "vm1748.tsp", label: "vm1748"}
 				]}
 				onChange={(val: string) => {
-					if (val === undefined) val = defaultFilePath;
-					setSetupObj({...setupObj, filePath: dirTSPLib + val});
+					setPremadeFile(val);
+
+					setSetupObj({...setupObj, filePath: dirTSPLib + val ?? defaultFilePath});
+					const filePickerText: HTMLElement | null =
+						document.querySelector("#filePickerText");
+					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+
+					const filePickerAlert: HTMLElement | null =
+						document.querySelector("#filePickerAlert");
+					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
 				nothingFound="That method was not found"
