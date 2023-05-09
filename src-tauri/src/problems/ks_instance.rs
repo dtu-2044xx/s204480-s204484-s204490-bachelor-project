@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct KSInstance {
+    // SHOULD SUPPORT F64
     items: usize,
     weights: Vec<usize>,
     values: Vec<usize>,

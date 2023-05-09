@@ -17,6 +17,8 @@ import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
 import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
 import ComputationTSPMultiple from "./pages/computation/TSPMultiple";
+import SetupBitstringEA from "./pages/setup/bitstring/EA";
+import SetupBitstringSA from "./pages/setup/bitstring/SA";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue"};
@@ -78,6 +80,8 @@ export default function App(): JSX.Element {
 									path="/SetupPermutationSA"
 									element={<SetupPermutationSA />}
 								/>
+								<Route path="/SetupBitstringEA" element={<SetupBitstringEA />} />
+								<Route path="/SetupBitstringSA" element={<SetupBitstringSA />} />
 								<Route path="/SetupBenchmarkACO" element={<SetupBencmarkACO />} />
 								<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
 								<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />

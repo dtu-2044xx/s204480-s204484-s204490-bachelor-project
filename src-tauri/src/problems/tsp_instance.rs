@@ -14,7 +14,7 @@ use crate::{
 
 use super::ProblemInstances;
 
-#[derive(Clone, Debug, serde::Serialize, Copy, TS, Deserialize)]
+#[derive(Clone, Debug, serde::Serialize, Copy, TS, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct Node {
@@ -23,7 +23,7 @@ pub struct Node {
     y: f32,
 }
 
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct TSPInstance {
     pub nodes: Vec<Node>,
     distance_matrix: Vec<usize>,

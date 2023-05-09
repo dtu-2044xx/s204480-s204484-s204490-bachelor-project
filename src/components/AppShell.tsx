@@ -39,6 +39,13 @@ const navbarData: INavbar = {
 				{label: "SA Benchmark", linkTo: "/SetupBenchmarkSA", id: "SetupBenchmarkSA"},
 				{label: "ACO Benchmark", linkTo: "/SetupBenchmarkACO", id: "SetupBenchmarkACO"}
 			]
+		},
+		{
+			topic: "Bitstring Setup",
+			pages: [
+				{label: "EA Bitstring", linkTo: "/SetupBitstringEA", id: "SetupBitstringEA"},
+				{label: "SA Bitstring", linkTo: "/SetupBitstringSA", id: "SetupBitstringSA"}
+			]
 		}
 	]
 };

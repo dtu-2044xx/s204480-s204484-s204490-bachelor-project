@@ -1,0 +1,255 @@
+import {Stack, NumberInput, Select, Grid, TextInput} from "@mantine/core";
+import {invoke} from "@tauri-apps/api/tauri";
+import {useEffect, useState} from "react";
+import type {EABitsSetup} from "../../../rustTypes";
+import {appShellPropsSetter} from "../../../components/AppShellProps";
+import {TextWithTooltip} from "../../../components/Tooltip";
+import {convertTimeLimit} from "../../../functions";
+
+export default function SetupBitstringEA(): JSX.Element {
+	const defaultMu = 1;
+	const defaultLambda = 1;
+	const defaultMutationFunc = "EqualDistFlip";
+	const defaultAmountOfRuns = 1;
+	const defaultPath = "";
+	const defaultProblem = "ks";
+	const defaultGenCount = 2_000;
+	const defaultTimeLimit = 0;
+	const defaultFitnessLimit = 0;
+	const defaultChangeLimit = 0;
+	const [setupObj, setSetupObj] = useState<EABitsSetup>({
+		mu: defaultMu,
+		lambda: defaultLambda,
+		bitstrSize: 0,
+		fitnessFunc: "",
+		mutationFunc: defaultMutationFunc,
+		amountOfRuns: defaultAmountOfRuns,
+		path: defaultPath,
+		problemType: defaultProblem,
+		changeLimit: defaultChangeLimit,
+		fitnessLimit: defaultFitnessLimit,
+		genCount: defaultGenCount,
+		timeLimit: defaultTimeLimit
+	});
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	appShellPropsSetter({
+		headerText: "EA Bitstring Setup",
+		footer: {
+			message: [{text: validityLabel}]
+		},
+		backTo: "/SetupBitstringEA",
+		aside: {
+			data: Object.entries(setupObj).map((element) => {
+				return {description: element[0], value: element[1]};
+			})
+		},
+		hide: {
+			burger: false,
+			startComputation: false,
+			navBar: false,
+			BackToSetup: true
+		},
+		computation: {
+			validInput,
+			start: startEA,
+			link:
+				setupObj.amountOfRuns > 1
+					? "/ComputationBenchmarkMultiple"
+					: "/ComputationBenchmark"
+		}
+	});
+
+	/* When called it starts the EA computation with the user's parameters. */
+	function startEA(): void {
+		invoke("setup_bit_ea", {setup: setupObj})
+			.then(() => {
+				console.log("Successfully sent EA benchmark request to backend.");
+			})
+			.catch(() => {
+				console.log("Failed to send EA benchmark request to backend.");
+			});
+	}
+
+	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
+	function checkInput(): void {
+		if (
+			setupObj.mutationFunc === "EqualDistFlipImproved" &&
+			(setupObj.mu !== 1 || setupObj.lambda !== 1)
+		) {
+			setValidInput(false);
+			setValidityLabel("Improved Equal Distribution Flipping only works for (1 + 1) EA");
+		} else if (
+			setupObj.genCount === 0 &&
+			setupObj.timeLimit === 0 &&
+			setupObj.changeLimit === 0
+		) {
+			setValidInput(false);
+			if (setupObj.fitnessLimit === 0) setValidityLabel("An end condition has to be chosen.");
+			else
+				setValidityLabel(
+					"Desired fitness cannot be the only end condition as it might not be possible to reach."
+				);
+		} else {
+			setValidInput(true);
+			setValidityLabel("");
+		}
+	}
+
+	/* Checks the input everytime the user changes it */
+	useEffect(() => {
+		checkInput();
+	}, [setupObj]);
+
+	/* The HTML for the page */
+	return (
+		<Stack>
+			<Grid>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="genCount"
+						// label="Generation count"
+						label={
+							<TextWithTooltip
+								text="Generation count"
+								info="Amount of generations to create before stopping the
+								computaion."
+								important="0 disables this option"
+							/>
+						}
+						placeholder={String(defaultGenCount)}
+						min={0}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, genCount: val ?? defaultGenCount});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<TextInput
+						id="timeLimit"
+						label={
+							<TextWithTooltip
+								text="Time limit"
+								info="Time before stopping the computation."
+								important="Leave blank to disable this option."
+								example="Examples: '5s', '1h1m5s'."
+							/>
+						}
+						placeholder={String(defaultTimeLimit)}
+						min={1}
+						onChange={(event) => {
+							const val = event.currentTarget.value;
+							let timeLimit: number;
+							if (val === "") timeLimit = defaultTimeLimit;
+							else timeLimit = convertTimeLimit(val);
+							setSetupObj({...setupObj, timeLimit});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="fitnessLimit"
+						label={
+							<TextWithTooltip
+								text="Desired fitness value."
+								info="Fitness value to reach to stop the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(defaultFitnessLimit)}
+						min={0}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, fitnessLimit: val ?? defaultFitnessLimit});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="changeLimit"
+						label={
+							<TextWithTooltip
+								text="Limit without change."
+								info="Amount of generations created without an improvement before stopping the computation."
+								important="Leave blank to disable this option."
+							/>
+						}
+						placeholder={String(defaultChangeLimit)}
+						min={0}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, changeLimit: val ?? defaultChangeLimit});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="mu"
+						label={<TextWithTooltip text="µ (mu)" info="Population size." />}
+						placeholder={String(defaultMu)}
+						min={1}
+						onChange={(val: number) => {
+							if (val === undefined) val = defaultMu;
+							setSetupObj({...setupObj, mu: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="lambda"
+						label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
+						placeholder={String(defaultLambda)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, lambda: val ?? defaultLambda});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="mutateMethod"
+						label={
+							<TextWithTooltip
+								text="Mutation method"
+								info="Pick which mutation method should be used."
+							/>
+						}
+						placeholder={defaultMutationFunc}
+						data={[
+							{
+								value: "EqualDistFlip",
+								label: "All bits have equal probability of flipping"
+							},
+							{
+								value: "EqualDistFlipImproved",
+								label: "Equal Distribution Flip (improved)"
+							}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
+						}}
+						searchable
+						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						hideControls
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
+					/>
+				</Grid.Col>
+			</Grid>
+		</Stack>
+	);
+}

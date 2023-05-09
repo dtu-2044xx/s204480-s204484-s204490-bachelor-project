@@ -2,6 +2,7 @@ use rand::seq::SliceRandom;
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
+    problems::ProblemInstances,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
 
@@ -68,12 +69,18 @@ impl BitsPopulation {
         bits_size: usize,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        problem_instance: ProblemInstances,
     ) -> Self {
         let mut population: Vec<BitsSolution> = vec![];
         for i in 0..pop_size {
             population.insert(
                 i,
-                BitsSolution::new(bits_size, fitness_func.clone(), mutate_func.clone()),
+                BitsSolution::new(
+                    bits_size,
+                    fitness_func.clone(),
+                    mutate_func.clone(),
+                    problem_instance.clone(),
+                ),
             );
         }
         let mut res = Self {
@@ -110,8 +117,13 @@ mod test {
 
     #[test]
     fn test_new() {
-        let population: BitsPopulation =
-            BitsPopulation::new(5, 8, FitnessFunction::OneMax, MutateFunction::EqualDistFlip);
+        let population: BitsPopulation = BitsPopulation::new(
+            5,
+            8,
+            FitnessFunction::OneMax,
+            MutateFunction::EqualDistFlip,
+            ProblemInstances::Benchmark,
+        );
         assert_eq!(population.population.len(), 5);
         assert_eq!(
             population.population.get(0).unwrap().get_solution().len(),
