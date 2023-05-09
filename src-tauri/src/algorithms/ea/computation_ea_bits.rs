@@ -81,11 +81,12 @@ impl BitComputation for ComputationEABits {
             if stop_value {
                 break;
             }
-
-            let mut offsprings = self.population.select(self.lambda);
-            for offspring in &mut offsprings {
+            let mut offsprings: Vec<TSPSolutionBits> = vec![];
+            for _ in 0..self.lambda {
+                let mut offspring: TSPSolutionBits = self.population.select(1)[0].clone();
                 offspring.mutate();
-                offspring.calculate_fitness()
+                offspring.calculate_fitness();
+                offsprings.push(offspring);
             }
             // If not keeping the child, give the parent the next_pos of the child
             // Optimize to not check mutate function every time and to work with other than (1 + 1) EA?
