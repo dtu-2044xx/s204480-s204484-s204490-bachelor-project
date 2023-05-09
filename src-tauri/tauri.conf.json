@@ -37,7 +37,7 @@
 				"providerShortName": null,
 				"signingIdentity": null
 			},
-			"resources": [],
+			"resources": ["TSPLib/*.tsp", "KSLib/*"],
 			"shortDescription": "",
 			"targets": "all",
 			"windows": {

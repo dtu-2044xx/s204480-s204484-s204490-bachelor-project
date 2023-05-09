@@ -3,7 +3,7 @@ use venom_toolkit::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
-    problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm,
+    searchspace::perm_solution::PermSolution,
     AlgoStates, MessageState,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
@@ -30,15 +30,15 @@ impl Handler for Worker {
                 Ok(status) => match status.state {
                     AlgoStates::MMASPermReq {
                         amount,
-                        tsp_instance,
+                        problem_instance,
                         alpha,
                         beta,
                         phero,
                     } => {
-                        let mut sols: Vec<TSPSolutionPerm> = vec![];
+                        let mut sols: Vec<PermSolution> = vec![];
                         for _ in 0..amount {
                             ComputationMMASPerm::create_new_solution(
-                                &tsp_instance,
+                                &problem_instance,
                                 alpha,
                                 beta,
                                 &phero,
@@ -56,7 +56,7 @@ impl Handler for Worker {
                         parents,
                         crossover_method,
                     } => {
-                        let mut sols: Vec<TSPSolutionPerm> = vec![];
+                        let mut sols: Vec<PermSolution> = vec![];
                         for _ in 0..amount {
                             sols.push(ComputationEAPerm::create_new_solution(
                                 parents.clone(),

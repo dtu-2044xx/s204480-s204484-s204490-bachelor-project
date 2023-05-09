@@ -1,11 +1,11 @@
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import BenchmarkGraph from "../../components/BenchmarkGraph";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
+import BenchmarkGraph from "../../components/BenchmarkGraph";
 
 /**
  * Convert string containing a binary number into an array of integers, with a given size.
@@ -42,11 +42,8 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	/** How much CPU time the backend used */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
-	/** A local variable that has the same purpose as `done` */
+	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
-	/** A local variable for containing the fitness plot data */
-	let fitnessPlotData: data_point[] = [];
-	/** A local variable for storing all of the generations' best solution */
 	const solutionHistory: number[][] = [];
 	/** A local variable for storing the run's bitstring size */
 	let bitSize = 0;
@@ -84,8 +81,7 @@ export default function ComputationBenchmark(): JSX.Element {
 					.then((size) => {
 						bitSize = size;
 						setBitstrSize(bitSize);
-						const optSol = new Array(size).fill(1);
-						setOptimalSol(optSol);
+						setOptimalSol(new Array(size).fill(1));
 					})
 					.catch((err) => {
 						console.log(err);
@@ -94,14 +90,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
 					console.log(data);
-					const tmpArr: data_point[] = [];
-					let genCount = fitnessPlotData.length;
-					data.forEach((gen) => {
-						tmpArr.push({
-							genS: genCount.toString(),
-							fitness: gen.fitness
-						});
-						genCount += 1;
+					data.forEach((gen, index) => {
 						setDone(gen.done);
 						doneRequesting = gen.done;
 
@@ -109,12 +98,15 @@ export default function ComputationBenchmark(): JSX.Element {
 						gen.solution.forEach((byte) => {
 							b = b.concat((byte >>> 0).toString(2));
 						});
+
 						const str = strToBits(b, bitSize);
 						solutionHistory.push(str);
 						setTimeSpent(gen.timeSpent);
+						setFitnesses((previousFitnesses) => [
+							...previousFitnesses,
+							{genS: String(index), fitness: gen.fitness}
+						]);
 					});
-					fitnessPlotData = fitnessPlotData.concat(tmpArr);
-					setFitnesses(fitnessPlotData);
 					setSolutions(solutionHistory);
 				})
 				.catch(() => {
@@ -133,19 +125,21 @@ export default function ComputationBenchmark(): JSX.Element {
 		};
 	}, []);
 
-	/** The HTML for the page */
+	const sol = hisGen < 0 ? solutions : solutions.slice(0, Number(hisGen) + 1);
+
+	/* The HTML for the page */
 	return (
 		<div className="benchmark-container">
 			<div className="benchmark-top">
 				<BenchmarkGraph
 					bitstrSize={bitstrSize}
 					optimalSol={optimalSol}
-					solutions={solutions}
+					solutions={sol}
 					done={done}
 				/>
 			</div>
 			<div className="benchmark-bot">
-				<FitnessPlot data={fitnesses} setHisGen={null} />
+				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
 			</div>
 		</div>
 	);

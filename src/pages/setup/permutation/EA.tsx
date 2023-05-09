@@ -1,18 +1,11 @@
-import {
-	NumberInput,
-	SegmentedControl,
-	Select,
-	Stack,
-	TextInput,
-	Grid,
-	Checkbox
-} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {convertTimeLimit} from "../../../functions";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -21,40 +14,40 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultLambda = 1;
 	const defaultMutateMethod = "2-opt-normal";
 	const defaultCrossoverMethod = "none";
-	const defaultEAType = "+";
+	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
 	const defaultLocalComputation = true;
 	const defaultAmountOfRuns = 1;
+	const defaultProblem = "tsp";
+	const dirTSPLib = "TSPLib/";
 
-	// Object for containing all of the user's parameters
-	const [setupObj, setSetupObj] = useState<EAPermSetup>({
-		filePath: defaultFilePath,
-		genCount: defaultGenCount,
-		mu: defaultMu,
-		lambda: defaultLambda,
-		mutateMethod: defaultMutateMethod,
-		crossMethod: defaultCrossoverMethod,
-		eaType: defaultEAType,
-		timeLimit: defaultTimeLimit,
-		fitnessLimit: defaultFitnessLimit,
-		changeLimit: defaultChangeLimit,
-		localComputation: defaultLocalComputation,
-		amountOfRuns: defaultAmountOfRuns
-	});
-
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [filePath, setFilePath] = useState<string>(defaultFilePath);
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [problem, setProblem] = useState<string>();
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+
+	// Object for containing all of the user's parameters
+	const [setupObj, setSetupObj] = useState<EAPermSetup>({
+		filePath: dirTSPLib + defaultFilePath,
+		genCount: defaultGenCount,
+		mu: defaultMu,
+		lambda: defaultLambda,
+		mutateMethod: defaultMutateMethod,
+		crossMethod: defaultCrossoverMethod,
+		isPlusEa: defaultIsPlusEA,
+		timeLimit: defaultTimeLimit,
+		fitnessLimit: defaultFitnessLimit,
+		changeLimit: defaultChangeLimit,
+		localComputation: defaultLocalComputation,
+		amountOfRuns: defaultAmountOfRuns,
+		problemType: defaultProblem
+	});
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -110,10 +103,10 @@ export default function SetupPermutationEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.eaType === "," && setupObj.mu > setupObj.lambda) {
+		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
-				"The amount of offspring cannot be smaller than the population for (µ,λ) EA."
+				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
 		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
@@ -131,33 +124,124 @@ export default function SetupPermutationEA(): JSX.Element {
 		checkInput();
 	}, [setupObj]);
 
-	/**
-	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
-	 * Example inputs: '5s', '1h1m5s'.
-	 * Could probably be done in a better way.
-	 * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
-	 * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
-	 * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
-	 */
-	function convertTimeLimit(val: string): number {
-		val = val.replaceAll(/\s/g, "");
-		let tmp: string[] | null = val.match(/\d*h/);
-		const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*m/);
-		const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*s/);
-		const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
-		return 3600 * hours + 60 * minutes + seconds;
-	}
-
 	/* The HTML for the page */
 	return (
 		<Stack className="page">
 			<FilePicker
 				buttonText="Choose Problem"
-				setFilePath={setFilePath}
-				setProblem={setProblem}
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
 				defaultFilePath={defaultFilePath}
+				SetRessourceFileSelect={setPremadeFile}
+			/>
+			<Select
+				value={premadeFile}
+				id="ressourceFileSelect"
+				label={
+					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+				}
+				placeholder={setupObj.filePath.slice(
+					setupObj.filePath.lastIndexOf("/") + 1,
+					setupObj.filePath.lastIndexOf(".")
+				)}
+				data={[
+					{value: "a280.tsp", label: "a280"},
+					{value: "berlin52.tsp", label: "berlin52"},
+					{value: "bier127.tsp", label: "bier127"},
+					{value: "brd14051.tsp", label: "brd14051"},
+					{value: "ch130.tsp", label: "ch130"},
+					{value: "ch150.tsp", label: "ch150"},
+					{value: "d1291.tsp", label: "d1291"},
+					{value: "d15112.tsp", label: "d15112"},
+					{value: "d1655.tsp", label: "d1655"},
+					{value: "d18512.tsp", label: "d18512"},
+					{value: "d198.tsp", label: "d198"},
+					{value: "d2103.tsp", label: "d2103"},
+					{value: "d493.tsp", label: "d493"},
+					{value: "d657.tsp", label: "d657"},
+					{value: "eil101.tsp", label: "eil101"},
+					{value: "eil51.tsp", label: "eil51"},
+					{value: "eil76.tsp", label: "eil76"},
+					{value: "fl1400.tsp", label: "fl1400"},
+					{value: "fl1577.tsp", label: "fl1577"},
+					{value: "fl3795.tsp", label: "fl3795"},
+					{value: "fl417.tsp", label: "fl417"},
+					{value: "fnl4461.tsp", label: "fnl4461"},
+					{value: "gil262.tsp", label: "gil262"},
+					{value: "kroA100.tsp", label: "kroA100"},
+					{value: "kroA150.tsp", label: "kroA150"},
+					{value: "kroA200.tsp", label: "kroA200"},
+					{value: "kroB100.tsp", label: "kroB100"},
+					{value: "kroB150.tsp", label: "kroB150"},
+					{value: "kroB200.tsp", label: "kroB200"},
+					{value: "kroC100.tsp", label: "kroC100"},
+					{value: "kroD100.tsp", label: "kroD100"},
+					{value: "kroE100.tsp", label: "kroE100"},
+					{value: "lin105.tsp", label: "lin105"},
+					{value: "lin318.tsp", label: "lin318"},
+					{value: "linhp318.tsp", label: "linhp318"},
+					{value: "nrw1379.tsp", label: "nrw1379"},
+					{value: "p654.tsp", label: "p654"},
+					{value: "pcb1173.tsp", label: "pcb1173"},
+					{value: "pcb3038.tsp", label: "pcb3038"},
+					{value: "pcb442.tsp", label: "pcb442"},
+					{value: "pr1002.tsp", label: "pr1002"},
+					{value: "pr107.tsp", label: "pr107"},
+					{value: "pr124.tsp", label: "pr124"},
+					{value: "pr136.tsp", label: "pr136"},
+					{value: "pr144.tsp", label: "pr144"},
+					{value: "pr152.tsp", label: "pr152"},
+					{value: "pr226.tsp", label: "pr226"},
+					{value: "pr2392.tsp", label: "pr2392"},
+					{value: "pr264.tsp", label: "pr264"},
+					{value: "pr299.tsp", label: "pr299"},
+					{value: "pr439.tsp", label: "pr439"},
+					{value: "pr76.tsp", label: "pr76"},
+					{value: "rat195.tsp", label: "rat195"},
+					{value: "rat575.tsp", label: "rat575"},
+					{value: "rat783.tsp", label: "rat783"},
+					{value: "rat99.tsp", label: "rat99"},
+					{value: "rd100.tsp", label: "rd100"},
+					{value: "rd400.tsp", label: "rd400"},
+					{value: "rl11849.tsp", label: "rl11849"},
+					{value: "rl1304.tsp", label: "rl1304"},
+					{value: "rl1323.tsp", label: "rl1323"},
+					{value: "rl1889.tsp", label: "rl1889"},
+					{value: "rl5915.tsp", label: "rl5915"},
+					{value: "rl5934.tsp", label: "rl5934"},
+					{value: "st70.tsp", label: "st70"},
+					{value: "ts225.tsp", label: "ts225"},
+					{value: "tsp225.tsp", label: "tsp225"},
+					{value: "u1060.tsp", label: "u1060"},
+					{value: "u1432.tsp", label: "u1432"},
+					{value: "u159.tsp", label: "u159"},
+					{value: "u1817.tsp", label: "u1817"},
+					{value: "u2152.tsp", label: "u2152"},
+					{value: "u2319.tsp", label: "u2319"},
+					{value: "u574.tsp", label: "u574"},
+					{value: "u724.tsp", label: "u724"},
+					{value: "usa13509.tsp", label: "usa13509"},
+					{value: "vm1084.tsp", label: "vm1084"},
+					{value: "vm1748.tsp", label: "vm1748"}
+				]}
+				onChange={(val: string) => {
+					setPremadeFile(val);
+
+					setSetupObj({...setupObj, filePath: dirTSPLib + val ?? defaultFilePath});
+					const filePickerText: HTMLElement | null =
+						document.querySelector("#filePickerText");
+					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+
+					const filePickerAlert: HTMLElement | null =
+						document.querySelector("#filePickerAlert");
+					filePickerAlert?.setAttribute("hidden", "true");
+				}}
+				searchable
+				nothingFound="That method was not found"
 			/>
 			<Grid>
 				<Grid.Col md={6}>
@@ -175,8 +259,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultGenCount)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultGenCount;
-							setSetupObj({...setupObj, genCount: val});
+							setSetupObj({...setupObj, genCount: val ?? defaultGenCount});
 						}}
 					/>
 				</Grid.Col>
@@ -215,8 +298,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultFitnessLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultFitnessLimit;
-							setSetupObj({...setupObj, fitnessLimit: val});
+							setSetupObj({...setupObj, fitnessLimit: val ?? defaultFitnessLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -233,8 +315,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultChangeLimit)}
 						min={0}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultChangeLimit;
-							setSetupObj({...setupObj, changeLimit: val});
+							setSetupObj({...setupObj, changeLimit: val ?? defaultChangeLimit});
 						}}
 					/>
 				</Grid.Col>
@@ -250,8 +331,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultMu;
-							setSetupObj({...setupObj, mu: val});
+							setSetupObj({...setupObj, mu: val ?? defaultMu});
 						}}
 					/>
 				</Grid.Col>
@@ -267,8 +347,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
-							if (val === undefined) val = defaultLambda;
-							setSetupObj({...setupObj, lambda: val});
+							setSetupObj({...setupObj, lambda: val ?? defaultLambda});
 						}}
 					/>
 				</Grid.Col>
@@ -290,8 +369,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							{value: "jump", label: "Jump"}
 						]}
 						onChange={(val: string) => {
-							if (val === undefined) val = defaultMutateMethod;
-							setSetupObj({...setupObj, mutateMethod: val});
+							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
 						}}
 						searchable
 						nothingFound="That method was not found"
@@ -313,11 +391,32 @@ export default function SetupPermutationEA(): JSX.Element {
 							{value: "position", label: "Position based crossover"}
 						]}
 						onChange={(val: string) => {
-							if (val === undefined) val = defaultCrossoverMethod;
-							setSetupObj({...setupObj, crossMethod: val});
+							setSetupObj({
+								...setupObj,
+								crossMethod: val ?? defaultCrossoverMethod
+							});
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="eaType"
+						label={
+							<TextWithTooltip
+								text="EA type"
+								info="Type of EA determining if parents can be part of following generation."
+							/>
+						}
+						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
+						data={[
+							{label: "(µ + λ)", value: "+"},
+							{label: "(µ, λ)", value: ","}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
+						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -346,45 +445,36 @@ export default function SetupPermutationEA(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						disabled={setupObj.amountOfRuns > 1}
+						label="Use local computation"
+						checked={localComputation}
+						onChange={(event) => {
+							const checked = event.currentTarget.checked;
+							invoke<boolean>("check_cluster_status")
+								.then((clusterReady) => {
+									if (!checked && clusterReady) {
+										setLocalComputation(false);
+										setSetupObj({
+											...setupObj,
+											localComputation: false
+										});
+									} else {
+										setLocalComputation(true);
+										setSetupObj({
+											...setupObj,
+											localComputation: true
+										});
+									}
+								})
+								.catch((err) => {
+									console.log("Failed to check status of cluster: ", err);
+								});
+						}}
+					/>
+				</Grid.Col>
 			</Grid>
-			<SegmentedControl
-				id="eaType"
-				data={[
-					{label: "(µ+λ)", value: "+"},
-					{label: "(µ,λ)", value: ","}
-				]}
-				onChange={(val: string) => {
-					if (val === undefined) val = defaultEAType;
-					setSetupObj({...setupObj, eaType: val});
-				}}
-			/>
-			<Checkbox
-				disabled={setupObj.amountOfRuns > 1}
-				label="Use local computation"
-				checked={localComputation}
-				onChange={(event) => {
-					const checked = event.currentTarget.checked;
-					invoke<boolean>("check_cluster_status")
-						.then((clusterReady) => {
-							if (!checked && clusterReady) {
-								setLocalComputation(false);
-								setSetupObj({
-									...setupObj,
-									localComputation: false
-								});
-							} else {
-								setLocalComputation(true);
-								setSetupObj({
-									...setupObj,
-									localComputation: true
-								});
-							}
-						})
-						.catch((err) => {
-							console.log("Failed to check status of cluster: ", err);
-						});
-				}}
-			/>
 		</Stack>
 	);
 }

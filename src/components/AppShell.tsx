@@ -39,9 +39,30 @@ const navbarData: INavbar = {
 				{label: "SA Benchmark", linkTo: "/SetupBenchmarkSA", id: "SetupBenchmarkSA"},
 				{label: "ACO Benchmark", linkTo: "/SetupBenchmarkACO", id: "SetupBenchmarkACO"}
 			]
+		},
+		{
+			topic: "Bitstring Setup",
+			pages: [
+				{label: "EA Bitstring", linkTo: "/SetupBitstringEA", id: "SetupBitstringEA"},
+				{label: "SA Bitstring", linkTo: "/SetupBitstringSA", id: "SetupBitstringSA"}
+			]
 		}
 	]
 };
+
+function hotkeysToNavbar(navData: INavbar): any {
+	let count = 0;
+	const data = navData.navSections.flatMap((section) =>
+		section.pages.map((page) => [
+			"mod+" + String(++count),
+			() => {
+				const hotBack: HTMLElement = document.querySelector("#" + page.id) as HTMLElement;
+				hotBack.click();
+			}
+		])
+	);
+	return data;
+}
 
 export default function AppShellMain(): JSX.Element {
 	const [navOpened, setNavOpened] = useState(true);
@@ -107,12 +128,7 @@ export default function AppShellMain(): JSX.Element {
 					setNavOpened((o) => !o);
 				}
 			],
-			[
-				"mod+k",
-				() => {
-					console.log("new color");
-				}
-			]
+			...hotkeysToNavbar(navbarData)
 		],
 		[""]
 	);

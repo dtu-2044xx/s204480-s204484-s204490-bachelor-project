@@ -15,7 +15,7 @@ function FitnessPlot({data, setHisGen}: props): JSX.Element {
 				data={data}
 				onMouseMove={(data) => {
 					if (data?.activePayload && data.activePayload.length > 0) {
-						setHisGen?.(data.activePayload[0].payload.genS - 1);
+						setHisGen?.(data.activePayload[0].payload.genS);
 					}
 				}}
 				onMouseLeave={() => {

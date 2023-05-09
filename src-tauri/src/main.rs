@@ -29,7 +29,7 @@ use venom_toolkit::{
         BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
     },
     frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
-    problems::tsp::tsp_instance::Node,
+    problems::tsp_instance::Node,
     AlgoStates, MessageState,
 };
 use ws::{connect, CloseCode, Message};
