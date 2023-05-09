@@ -5,12 +5,15 @@ use serde::{Deserialize, Serialize};
 pub enum FitnessFunction {
     OneMax,
     LeadingOnes,
+    TSP,
+    KS,
 }
 
 /// Represents the different mutation functions.
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum MutateFunction {
     EqualDistFlip,
+    EqualDistFlipImproved,
     Exchange,
     Jump,
     TwoOptNormal,
@@ -23,12 +26,6 @@ pub enum MutateFunction {
 pub enum CrossOverFunction {
     Order,
     None,
-}
-
-/// Types of EA
-#[derive(Debug, PartialEq, Clone)]
-pub enum EATypes {
-    Plus,
 }
 
 /// Types of MMAS (ACO)

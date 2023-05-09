@@ -1,14 +1,12 @@
 use std::sync::{Arc, Mutex};
 
-use venom_toolkit::{
-    problems::tsp::perm::tsp_solution_perm::TSPSolutionPerm, AlgoStates, MessageState,
-};
+use venom_toolkit::{searchspace::perm_solution::PermSolution, AlgoStates, MessageState};
 use ws::{listen, Handler, Message, Sender};
 
 #[derive(Debug)]
 struct Central {
     out: Sender,
-    sols: Arc<Mutex<Vec<TSPSolutionPerm>>>,
+    sols: Arc<Mutex<Vec<PermSolution>>>,
     workers: Arc<Mutex<usize>>,
     request_amount: Arc<Mutex<usize>>,
 }
@@ -41,7 +39,7 @@ impl Handler for Central {
                     // Receiving request from user
                     AlgoStates::MMASPermReq {
                         amount,
-                        tsp_instance,
+                        problem_instance: tsp_instance,
                         alpha,
                         beta,
                         phero,
@@ -51,7 +49,7 @@ impl Handler for Central {
                         let state = MessageState {
                             state: AlgoStates::MMASPermReq {
                                 amount: amount / w,
-                                tsp_instance,
+                                problem_instance: tsp_instance,
                                 alpha,
                                 beta,
                                 phero,

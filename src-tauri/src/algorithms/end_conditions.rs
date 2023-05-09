@@ -2,7 +2,7 @@ use std::time::{Duration, Instant};
 
 use bit_vec::BitVec;
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq, Clone)]
 pub struct EndConditions {
     end_conditions: BitVec,
     generation_limit: usize,

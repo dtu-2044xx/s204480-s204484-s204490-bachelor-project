@@ -59,8 +59,6 @@ export default function ComputationTSP(): JSX.Element {
 	});
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
-	let fitnessPlotData: data_point[] = [];
-	const tmpHis: number[][] = [];
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
 
 	const fileDataOut: FileData = {
@@ -108,7 +106,6 @@ export default function ComputationTSP(): JSX.Element {
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
-			console.log(solutionHistory);
 		} else {
 			if (genes.length === 0) {
 				invoke<Node[]>("get_perm_genes")
@@ -121,7 +118,7 @@ export default function ComputationTSP(): JSX.Element {
 			}
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
-					const tmpArr: data_point[] = [];
+					// console.log(data);
 					data.forEach((state) => {
 						setStateData({
 							...stateData,
@@ -130,15 +127,19 @@ export default function ComputationTSP(): JSX.Element {
 							generations: [...stateData.generations, state.generation],
 							solution: state.solution
 						});
-						tmpHis.push(state.solution);
-						setSolutionHistory(tmpHis);
+						setSolutionHistory((previousSolutions) => [
+							...previousSolutions,
+							state.solution
+						]);
 						doneRequesting = state.done;
 						setBestFitness(state.fitness);
 						setGeneration(state.generation);
-						tmpArr.push({
-							genS: state.generation.toString(),
-							fitness: state.fitness
-						});
+
+						setFitnessData((previousFitnesses) => [
+							...previousFitnesses,
+							{genS: String(state.generation), fitness: state.fitness}
+						]);
+
 						setTimeSpent(state.timeSpent);
 						if (state.optimalFitness !== 0) {
 							setOptimalFitness(state.optimalFitness);
@@ -150,9 +151,6 @@ export default function ComputationTSP(): JSX.Element {
 							setPercentageDifference(-1);
 						}
 					});
-
-					fitnessPlotData = fitnessPlotData.concat(tmpArr);
-					setFitnessData(fitnessPlotData);
 
 					setStartDrawing(true);
 				})
@@ -197,7 +195,7 @@ export default function ComputationTSP(): JSX.Element {
 	}, []);
 
 	const solution =
-		hisGen < 0 ? solutionHistory[solutionHistory.length - 1] : solutionHistory[hisGen];
+		hisGen < 0 ? solutionHistory[solutionHistory.length - 1] : solutionHistory[hisGen - 1];
 
 	/* The HTML for the page */
 	return (
