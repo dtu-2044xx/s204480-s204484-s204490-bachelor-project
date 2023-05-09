@@ -8,11 +8,10 @@ use crate::{
     enumerators::{EATypes, FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp::bits::{population_tsp_bits::PopulationTSPBits, tsp_solution_bits::TSPSolutionBits},
-        Population, TSPSolution,
-    },
+    searchspace::{bits_solution::BitsSolution, Solution},
 };
+
+use super::{bits_population::BitsPopulation, Population};
 
 /// Used to initialize an EA bitstring Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -52,7 +51,7 @@ pub struct ComputationEABits {
     mutate_func: MutateFunction,
     mut_prob: f64,
     ea_type: EATypes,
-    population: PopulationTSPBits,
+    population: BitsPopulation,
     fitness_func: FitnessFunction,
     optimal_fitness: usize,
     optimal_solution: BitVec,
@@ -94,7 +93,7 @@ impl BitComputation for ComputationEABits {
             }
             self.population.get_mut_population().append(&mut offsprings);
             self.population.sort_by_fitness();
-            let mut next_generation: Vec<TSPSolutionBits> = vec![];
+            let mut next_generation: Vec<BitsSolution> = vec![];
             for i in 0..self.mu {
                 next_generation.insert(i, self.population.get_population()[i].clone());
             }
@@ -180,12 +179,7 @@ impl ComputationEABits {
             fitness_func: fitness_func.clone(),
             mut_prob: 1. / setup.bitstr_size as f64,
             ea_type,
-            population: PopulationTSPBits::new(
-                setup.mu,
-                setup.bitstr_size,
-                fitness_func,
-                mutate_func,
-            ),
+            population: BitsPopulation::new(setup.mu, setup.bitstr_size, fitness_func, mutate_func),
             optimal_fitness: setup.bitstr_size,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             index: 0,

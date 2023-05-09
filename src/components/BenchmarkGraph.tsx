@@ -1,6 +1,6 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
-import {useEffect, useState} from "react";
+import {useEffect} from "react";
 
 let maxRepPos: number = 0;
 let maxNewPos: number = 0;

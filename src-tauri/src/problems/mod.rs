@@ -1,19 +1,15 @@
-pub mod tsp;
+use serde::{Deserialize, Serialize};
 
-pub trait Population<T> {
-    fn get_population(&self) -> &Vec<T>;
-    fn get_mut_population(&mut self) -> &mut Vec<T>;
-    fn set_population(&mut self, new_pop: Vec<T>);
-    fn get_fittest(&self) -> T;
-    fn calculate_fitness(&mut self);
-    fn select(&self, amount: usize) -> Vec<T>;
-    fn sort_by_fitness(&mut self);
+use self::{ks_instance::KSInstance, tsp_instance::TSPInstance};
+
+pub mod ks_instance;
+pub mod tsp_instance;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum ProblemInstances {
+    TSP(TSPInstance),
+    Benchmark,
+    KS(KSInstance),
 }
 
-pub trait TSPSolution<T> {
-    fn get_solution(&self) -> &T;
-    fn get_mut_solution(&mut self) -> &mut T;
-    fn get_fitness(&self) -> usize;
-    fn calculate_fitness(&mut self);
-    fn mutate(&mut self);
-}
+pub trait Instance {}

@@ -21,6 +21,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultMaxPhero = 0;
 	const defaultMinPhero = 0;
 	const defaultAmountOfRuns = 1;
+	const defaultProblem = "tsp";
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -28,8 +29,6 @@ export default function SetupPermutationACO(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [problem, setProblem] = useState<string>();
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
@@ -46,7 +45,8 @@ export default function SetupPermutationACO(): JSX.Element {
 		localComputation: defaultLocalComputation,
 		maxPhero: defaultMaxPhero,
 		minPhero: defaultMinPhero,
-		amountOfRuns: defaultAmountOfRuns
+		amountOfRuns: defaultAmountOfRuns,
+		problemType: defaultProblem
 	});
 
 	appShellPropsSetter({
@@ -126,9 +126,11 @@ export default function SetupPermutationACO(): JSX.Element {
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
-					setSetupObj({...setupObj, filePath: val});
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
-				setProblem={setProblem}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
 				defaultFilePath={defaultFilePath}
 			/>
 			<Grid>

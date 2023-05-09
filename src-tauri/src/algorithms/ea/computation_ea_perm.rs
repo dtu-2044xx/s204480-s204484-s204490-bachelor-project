@@ -14,14 +14,14 @@ use crate::{
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
-        tsp::{
-            perm::{population_tsp_perm::PopulationTSPPerm, tsp_solution_perm::TSPSolutionPerm},
-            tsp_instance::{tsp_parser, Node},
-        },
-        Population, TSPSolution,
+        tsp_instance::{tsp_parser, Node},
+        ProblemInstances,
     },
+    searchspace::{perm_solution::PermSolution, Solution},
     MessageState,
 };
+
+use super::{perm_population::PermPopulation, Population};
 
 /// Used to initialize an EA Computation.
 #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
@@ -52,6 +52,8 @@ pub struct EAPermSetup {
     pub local_computation: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+    /// The type of problem to be solved
+    pub problem_type: String,
 }
 
 impl PermSetup for EAPermSetup {
@@ -76,6 +78,7 @@ pub struct ComputationEAPerm {
     path: String,
     pub local_computation: bool,
     index: usize,
+    problem_type: String,
 }
 
 impl PermComputation for ComputationEAPerm {
@@ -92,12 +95,18 @@ impl PermComputation for ComputationEAPerm {
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
-        let mut population = PopulationTSPPerm::new(
-            self.mu,
-            self.minimize,
-            tsp_parser(&self.path),
-            self.mutate_method.clone(),
-        );
+        let mut population: PermPopulation;
+        match self.problem_type.clone().as_str() {
+            "tsp" => {
+                population = PermPopulation::new(
+                    self.mu,
+                    self.minimize,
+                    ProblemInstances::TSP(tsp_parser(&self.path)),
+                    self.mutate_method.clone(),
+                );
+            }
+            _ => panic!("Unkown problem type"),
+        }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
         let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
@@ -120,7 +129,7 @@ impl PermComputation for ComputationEAPerm {
                 // Create threads receiving a vector of parents and then transmitting the offspring back to main
                 std::thread::spawn(move || loop {
                     let received_solution = rx_thread.recv();
-                    let parents: Vec<TSPSolutionPerm>;
+                    let parents: Vec<PermSolution>;
                     match received_solution {
                         Ok(vec) => parents = vec,
                         Err(_) => break,
@@ -152,7 +161,7 @@ impl PermComputation for ComputationEAPerm {
                 // Using local multithreading
                 // Send set(s) of parents to each thread
                 for i in 0..self.lambda {
-                    let parents: Vec<TSPSolutionPerm> = population.select(2);
+                    let parents: Vec<PermSolution> = population.select(2);
                     transmitters[i % amount_of_threads].send(parents).unwrap();
                 }
                 // Gather all offspring in vector
@@ -214,7 +223,7 @@ impl PermComputation for ComputationEAPerm {
             }
             drop(offspring_lock);
             population.sort_by_fitness();
-            let mut new_population: Vec<TSPSolutionPerm> = vec![];
+            let mut new_population: Vec<PermSolution> = vec![];
             for i in 0..self.mu {
                 new_population.push(population.get_population()[i].clone());
             }
@@ -261,10 +270,15 @@ impl PermComputation for ComputationEAPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize = population
-                .get_fittest()
-                .get_tsp_instance()
-                .get_optimal_fitness();
+            let optimal_fitness: usize;
+            let problem = population.get_fittest().get_prob_instance().clone();
+            match problem {
+                ProblemInstances::TSP(tsp_instance) => {
+                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                }
+                _ => todo!(),
+            }
+
             let (absolute_difference, percentage_difference): (usize, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
@@ -339,6 +353,7 @@ impl ComputationEAPerm {
             path: setup.file_path,
             local_computation: setup.local_computation,
             index: 0,
+            problem_type: setup.problem_type,
         }
     }
 
@@ -347,16 +362,16 @@ impl ComputationEAPerm {
     }
 
     /// Calls crossover_main with the parents given as argument and the crossover method of the object it's called upon.
-    pub fn crossover(&self, parents: Vec<TSPSolutionPerm>) -> TSPSolutionPerm {
+    pub fn crossover(&self, parents: Vec<PermSolution>) -> PermSolution {
         ComputationEAPerm::crossover_main(parents, &self.crossover_method)
     }
     /// Performs crossover using the parents and crossover specified by the arguments.
     /// Takes two arguments.
     /// Can also be called using the method 'crossover' which only takes one argument but requires a ComputationEAPerm object.
     pub fn crossover_main(
-        parents: Vec<TSPSolutionPerm>,
+        parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
-    ) -> TSPSolutionPerm {
+    ) -> PermSolution {
         match crossover_method {
             CrossOverFunction::Order => {
                 let parent_1 = &parents[0];
@@ -371,7 +386,7 @@ impl ComputationEAPerm {
                         parent_2.get_solution()[(numbers[1] + i) % amount_of_cities],
                     );
                 }
-                let mut offspring: TSPSolutionPerm = parent_1.clone();
+                let mut offspring: PermSolution = parent_1.clone();
                 for i in (numbers[0] + 1)..numbers[1] {
                     let index: usize =
                         HelperFunctions::index_of(offspring.get_solution()[i], &missing_numbers);
@@ -393,11 +408,10 @@ impl ComputationEAPerm {
     }
 
     pub fn create_new_solution(
-        parents: Vec<TSPSolutionPerm>,
+        parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
-    ) -> TSPSolutionPerm {
-        let mut clone: TSPSolutionPerm =
-            ComputationEAPerm::crossover_main(parents, &crossover_method);
+    ) -> PermSolution {
+        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, &crossover_method);
         clone.mutate();
         clone.calculate_fitness();
         clone
@@ -424,6 +438,7 @@ mod tests {
             mutate_method: "exchange".to_string(),
             time_limit: 0,
             amount_of_runs: 1,
+            problem_type: "TSP".to_string(),
         };
 
         let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(setup);
