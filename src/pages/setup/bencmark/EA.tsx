@@ -11,6 +11,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = "OneMax";
 	const defaultMutationFunc = "EqualDistFlip";
+	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
@@ -18,6 +19,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		bitstrSize: defaultBitstrSize,
 		fitnessFunc: defaultFitnessFunc,
 		mutationFunc: defaultMutationFunc,
+		isPlusEa: defaultIsPlusEA,
 		amountOfRuns: defaultAmountOfRuns
 	});
 	/* Determines if the user's input is valid or not */
@@ -70,6 +72,11 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("Improved Equal Distribution Flipping only works for (1 + 1) EA");
+		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
+			setValidInput(false);
+			setValidityLabel(
+				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
+			);
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -164,11 +171,11 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						data={[
 							{
 								value: "OneMax",
-								label: "Fitness is measured by amount of 1-bits"
+								label: "OneMax"
 							},
 							{
 								value: "LeadingOnes",
-								label: "Fitness is measured by amount of 1-bits before the first 0-bit"
+								label: "LeadingOnes"
 							}
 						]}
 						onChange={(val: string) => {
@@ -192,6 +199,25 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						min={1}
 						onChange={(val: number) => {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="eaType"
+						label={
+							<TextWithTooltip
+								text="EA type"
+								info="Type of EA determining if parents can be part of following generation."
+							/>
+						}
+						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
+						data={[
+							{label: "(µ + λ)", value: "+"},
+							{label: "(µ, λ)", value: ","}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
 						}}
 					/>
 				</Grid.Col>

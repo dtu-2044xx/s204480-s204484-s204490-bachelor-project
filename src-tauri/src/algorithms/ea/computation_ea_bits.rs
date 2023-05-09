@@ -5,7 +5,7 @@ use ts_rs::TS;
 
 use crate::{
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
-    enumerators::{EATypes, FitnessFunction, MutateFunction},
+    enumerators::{FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
     searchspace::{bits_solution::BitsSolution, Solution},
@@ -28,6 +28,8 @@ pub struct EABitsSetup {
     pub fitness_func: String,
     /// Which mutation method to use
     pub mutation_func: String,
+    /// If plus EA should be used. Alternative is comma EA
+    pub is_plus_ea: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
 }
@@ -50,9 +52,9 @@ pub struct ComputationEABits {
     lambda: usize,
     mutate_func: MutateFunction,
     mut_prob: f64,
-    ea_type: EATypes,
     population: BitsPopulation,
     fitness_func: FitnessFunction,
+    is_plus_ea: bool,
     optimal_fitness: usize,
     optimal_solution: BitVec,
     index: usize,
@@ -80,18 +82,25 @@ impl BitComputation for ComputationEABits {
             if stop_value {
                 break;
             }
-
-            let mut offsprings = self.population.select(self.lambda);
-            for offspring in &mut offsprings {
+            let mut offsprings: Vec<BitsSolution> = vec![];
+            for _ in 0..self.lambda {
+                let mut offspring: BitsSolution = self.population.select(1)[0].clone();
                 offspring.mutate();
-                offspring.calculate_fitness()
+                offspring.calculate_fitness();
+                offsprings.push(offspring);
             }
             // If not keeping the child, give the parent the next_pos of the child
             // Optimize to not check mutate function every time and to work with other than (1 + 1) EA?
             if self.mutate_func == MutateFunction::EqualDistFlipImproved {
                 self.population.get_mut_population()[0].set_next_pos(offsprings[0].get_next_pos());
             }
-            self.population.get_mut_population().append(&mut offsprings);
+            // is mu + lambda EA
+            if self.is_plus_ea {
+                self.population.get_mut_population().append(&mut offsprings);
+            // is mu, lambda EA
+            } else {
+                self.population.set_population(offsprings);
+            }
             self.population.sort_by_fitness();
             let mut next_generation: Vec<BitsSolution> = vec![];
             for i in 0..self.mu {
@@ -158,15 +167,6 @@ impl BitComputation for ComputationEABits {
 impl ComputationEABits {
     /// Creates a new ComputationEABits object based on parameters that will be sent from the frontend.
     pub fn new(setup: EABitsSetup) -> Self {
-        let ea_type: EATypes;
-        match "Plus" {
-            "Plus" => {
-                ea_type = EATypes::Plus;
-            }
-            _ => {
-                ea_type = EATypes::Plus;
-            }
-        }
         let fitness_func: FitnessFunction =
             HelperFunctions::string_to_fitness_enum(setup.fitness_func);
         let mutate_func: MutateFunction =
@@ -178,7 +178,7 @@ impl ComputationEABits {
             mutate_func: mutate_func.clone(),
             fitness_func: fitness_func.clone(),
             mut_prob: 1. / setup.bitstr_size as f64,
-            ea_type,
+            is_plus_ea: setup.is_plus_ea,
             population: BitsPopulation::new(setup.mu, setup.bitstr_size, fitness_func, mutate_func),
             optimal_fitness: setup.bitstr_size,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
@@ -197,12 +197,13 @@ mod test {
     #[test]
     fn test_new() {
         let setup = EABitsSetup {
-            amount_of_runs: 1,
+            mu: 1,
+            lambda: 1,
             bitstr_size: 8,
             fitness_func: "OneMax".to_string(),
-            lambda: 1,
-            mu: 1,
             mutation_func: "EqualDistFlip".to_string(),
+            is_plus_ea: true,
+            amount_of_runs: 1,
         };
 
         let ea = ComputationEABits::new(setup);
@@ -211,7 +212,7 @@ mod test {
         assert_eq!(ea.lambda, 1);
         assert_eq!(ea.mutate_func, MutateFunction::EqualDistFlip);
         assert_eq!(ea.mut_prob, 0.125);
-        assert_eq!(ea.ea_type, EATypes::Plus);
+        assert_eq!(ea.is_plus_ea, true);
         assert_eq!(ea.population.get_population().len(), 1);
         assert_eq!(ea.fitness_func, FitnessFunction::OneMax);
         assert_eq!(ea.optimal_fitness, 8);
