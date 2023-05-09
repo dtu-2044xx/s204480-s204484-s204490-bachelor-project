@@ -5,7 +5,6 @@ import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
-import {Button} from "@mantine/core";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
 
 export default function ComputationBenchmark(): JSX.Element {
@@ -17,7 +16,6 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
-	let fitnessPlotData: data_point[] = [];
 	const solutionHistory: number[][] = [];
 	let bitSize = 0;
 
@@ -58,8 +56,7 @@ export default function ComputationBenchmark(): JSX.Element {
 					.then((size) => {
 						bitSize = size;
 						setBitstrSize(bitSize);
-						const optSol = new Array(size).fill(1);
-						setOptimalSol(optSol);
+						setOptimalSol(new Array(size).fill(1));
 					})
 					.catch((err) => {
 						console.log(err);
@@ -68,14 +65,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
 					console.log(data);
-					const tmpArr: data_point[] = [];
-					let genCount = fitnessPlotData.length;
-					data.forEach((gen) => {
-						tmpArr.push({
-							genS: genCount.toString(),
-							fitness: gen.fitness
-						});
-						genCount += 1;
+					data.forEach((gen, index) => {
 						setDone(gen.done);
 						doneRequesting = gen.done;
 
@@ -83,12 +73,15 @@ export default function ComputationBenchmark(): JSX.Element {
 						gen.solution.forEach((byte) => {
 							b = b.concat((byte >>> 0).toString(2));
 						});
+
 						const str = strToBits(b, bitSize);
 						solutionHistory.push(str);
 						setTimeSpent(gen.timeSpent);
+						setFitnesses((previousFitnesses) => [
+							...previousFitnesses,
+							{genS: String(index), fitness: gen.fitness}
+						]);
 					});
-					fitnessPlotData = fitnessPlotData.concat(tmpArr);
-					setFitnesses(fitnessPlotData);
 					setSolutions(solutionHistory);
 				})
 				.catch(() => {
