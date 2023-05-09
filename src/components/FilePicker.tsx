@@ -8,13 +8,15 @@ interface FilePickerProps {
 	setFilePath: (val: string) => void;
 	setProblem: (val: string) => void;
 	defaultFilePath: string;
+	SetRessourceFileSelect: (val: null) => void;
 }
 
 export default function FilePicker({
 	buttonText,
 	setFilePath,
 	setProblem,
-	defaultFilePath
+	defaultFilePath,
+	SetRessourceFileSelect
 }: FilePickerProps): JSX.Element {
 	const // Set values
 		[text, setText] = useState<string>(buttonText);
@@ -28,6 +30,11 @@ export default function FilePicker({
 			});
 			console.log(selectedPath);
 			if (selectedPath === null) return;
+			SetRessourceFileSelect(null);
+
+			const filePickerAlert: HTMLElement | null = document.querySelector("#filePickerAlert");
+			filePickerAlert?.setAttribute("hidden", "false");
+
 			const path = selectedPath as string;
 			const fileName = path.replace(/^.*[\\/]/, "");
 			setFilePath(path);
@@ -85,7 +92,12 @@ export default function FilePicker({
 	}
 	function ErrorMessage({title, message}: alertProps): JSX.Element {
 		return (
-			<Alert icon={<IconAlertCircle size="1em" />} title={title} color="red">
+			<Alert
+				id="filePickerAlert"
+				icon={<IconAlertCircle size="1em" />}
+				title={title}
+				color="red"
+			>
 				{message}
 			</Alert>
 		);
@@ -94,7 +106,7 @@ export default function FilePicker({
 	return (
 		<>
 			<Button variant="filled" onClick={getFilePath}>
-				{text}
+				<div id="filePickerText">{text}</div>
 			</Button>
 			{AlertObj}
 		</>

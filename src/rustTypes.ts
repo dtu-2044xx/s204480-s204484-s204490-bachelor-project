@@ -21,6 +21,7 @@ export interface EABitsSetup {
 	bitstrSize: number;
 	fitnessFunc: string;
 	mutationFunc: string;
+	isPlusEa: boolean;
 	amountOfRuns: number;
 	problemType: string;
 	path: string;
@@ -33,7 +34,7 @@ export interface EABitsSetup {
 export interface EAPermSetup {
 	changeLimit: number;
 	crossMethod: string;
-	eaType: string;
+	isPlusEa: boolean;
 	fitnessLimit: number;
 	genCount: number;
 	lambda: number;

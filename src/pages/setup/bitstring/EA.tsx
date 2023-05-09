@@ -17,6 +17,7 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
+	const defaultIsPlusEA = true;
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
 		lambda: defaultLambda,
@@ -29,7 +30,8 @@ export default function SetupBitstringEA(): JSX.Element {
 		changeLimit: defaultChangeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		genCount: defaultGenCount,
-		timeLimit: defaultTimeLimit
+		timeLimit: defaultTimeLimit,
+		isPlusEa: defaultIsPlusEA
 	});
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);

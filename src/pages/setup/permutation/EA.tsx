@@ -14,7 +14,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultLambda = 1;
 	const defaultMutateMethod = "2-opt-normal";
 	const defaultCrossoverMethod = "none";
-	const defaultEAType = "+";
+	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
@@ -30,6 +30,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -39,7 +40,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		lambda: defaultLambda,
 		mutateMethod: defaultMutateMethod,
 		crossMethod: defaultCrossoverMethod,
-		eaType: defaultEAType,
+		isPlusEa: defaultIsPlusEA,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
@@ -102,10 +103,10 @@ export default function SetupPermutationEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.eaType === "," && setupObj.mu > setupObj.lambda) {
+		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
-				"The amount of offspring cannot be smaller than the population for (µ,λ) EA."
+				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
 		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
@@ -135,8 +136,10 @@ export default function SetupPermutationEA(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={defaultFilePath}
+				SetRessourceFileSelect={setPremadeFile}
 			/>
 			<Select
+				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
@@ -226,8 +229,16 @@ export default function SetupPermutationEA(): JSX.Element {
 					{value: "vm1748.tsp", label: "vm1748"}
 				]}
 				onChange={(val: string) => {
-					if (val === undefined) val = defaultFilePath;
-					setSetupObj({...setupObj, filePath: dirTSPLib + val});
+					setPremadeFile(val);
+
+					setSetupObj({...setupObj, filePath: dirTSPLib + val ?? defaultFilePath});
+					const filePickerText: HTMLElement | null =
+						document.querySelector("#filePickerText");
+					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+
+					const filePickerAlert: HTMLElement | null =
+						document.querySelector("#filePickerAlert");
+					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
 				nothingFound="That method was not found"
@@ -392,14 +403,19 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
-						label={<TextWithTooltip text="EA type" info="Some info here" />}
-						placeholder={defaultEAType}
+						label={
+							<TextWithTooltip
+								text="EA type"
+								info="Type of EA determining if parents can be part of following generation."
+							/>
+						}
+						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
 						data={[
-							{label: "(µ+λ)", value: "+"},
-							{label: "(µ,λ)", value: ","}
+							{label: "(µ + λ)", value: "+"},
+							{label: "(µ, λ)", value: ","}
 						]}
 						onChange={(val: string) => {
-							setSetupObj({...setupObj, eaType: val ?? defaultEAType});
+							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
 						}}
 					/>
 				</Grid.Col>
