@@ -21,7 +21,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultMaxPhero = 0;
 	const defaultMinPhero = 0;
 	const defaultAmountOfRuns = 1;
-	const defaultProblem = "TSP";
+	const defaultProblem = "tsp";
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);

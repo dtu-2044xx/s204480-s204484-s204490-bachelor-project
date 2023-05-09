@@ -76,7 +76,7 @@ impl PermComputation for ComputationSAPerm {
         let mut sent_genes = false;
         let mut solution: PermSolution;
         match self.problem_type.clone().as_str() {
-            "TSP" => {
+            "tsp" => {
                 solution = PermSolution::new(
                     crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
                     self.mutate_method.clone(),

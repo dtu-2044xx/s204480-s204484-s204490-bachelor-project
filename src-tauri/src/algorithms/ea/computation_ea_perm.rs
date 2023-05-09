@@ -97,7 +97,7 @@ impl PermComputation for ComputationEAPerm {
         let mut sent_genes = false;
         let mut population: PermPopulation;
         match self.problem_type.clone().as_str() {
-            "TSP" => {
+            "tsp" => {
                 population = PermPopulation::new(
                     self.mu,
                     self.minimize,

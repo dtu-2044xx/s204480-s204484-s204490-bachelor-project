@@ -127,7 +127,7 @@ impl ComputationMMASPerm {
         let mut solution: PermSolution;
         let mut pheromones: PheromonesPerm;
         match setup.problem_type.as_str() {
-            "TSP" => {
+            "tsp" => {
                 // Get size of TSP problem (amount of cities)
                 let tsp_instance: TSPInstance = tsp_parser(&setup.file_path);
                 let size = tsp_instance.matrix_dim;
