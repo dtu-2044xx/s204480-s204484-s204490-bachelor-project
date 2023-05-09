@@ -10,7 +10,7 @@ use crate::{
         sa::{computation_sa_bits::SABitsSetup, computation_sa_perm::SAPermSetup},
     },
     frontend_data::{BitGenData, BitMultiData, PermGenData, PermMultiData},
-    problems::tsp::tsp_instance::Node,
+    problems::tsp_instance::Node,
 };
 
 pub trait PermComputation {

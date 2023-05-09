@@ -9,7 +9,8 @@ use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
-    problems::{tsp::bits::tsp_solution_bits::TSPSolutionBits, TSPSolution},
+    problems::{ks_instance::KSInstance, ProblemInstances},
+    searchspace::{bits_solution::BitsSolution, Solution},
 };
 
 #[derive(Debug, PartialEq, Clone)]
@@ -36,6 +37,10 @@ pub struct SABitsSetup {
     pub mutation_probability: f64,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
+    /// The type of problem to be solved, if its not a benchmark run
+    pub problem_type: String,
+    /// Path to the problem file, if its not a benchmark run
+    pub path: String,
 }
 
 impl BitsSetup for SABitsSetup {
@@ -59,6 +64,7 @@ pub struct ComputationSABits {
     optimal_solution: BitVec,
     alpha: f64,
     index: usize,
+    problem_instance: ProblemInstances,
 }
 
 impl BitComputation for ComputationSABits {
@@ -74,14 +80,36 @@ impl BitComputation for ComputationSABits {
         let mut sent_bitstr_size = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
-        let mut solution: TSPSolutionBits = TSPSolutionBits::new(
-            self.optimal_solution.len(),
-            self.fitness_function.clone(),
-            self.mutate_function.clone(),
-        );
+        let mut solution: BitsSolution;
         let end_temperature: f64 = 10_f64.powi(-20);
         let mut current_generation: usize = 0;
-        while solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
+
+        let mut end: bool;
+
+        match self.problem_instance.clone() {
+            ProblemInstances::Benchmark => {
+                solution = BitsSolution::new(
+                    self.optimal_solution.len(),
+                    self.fitness_function.clone(),
+                    self.mutate_function.clone(),
+                    self.problem_instance.clone(),
+                );
+                end =
+                    solution.get_fitness() < self.optimal_fitness && temperature > end_temperature;
+            }
+            ProblemInstances::KS(ks_instance) => {
+                solution = BitsSolution::new(
+                    ks_instance.get_item_amount(),
+                    FitnessFunction::KS,
+                    self.mutate_function.clone(),
+                    self.problem_instance.clone(),
+                );
+                end = temperature > end_temperature;
+            }
+            ProblemInstances::TSP(_) => panic!("TSP is not supported in the bitstring searchspace"),
+        }
+
+        while end {
             // Check if the current run needs to be terminated now
             let stop_lock = stop.lock().unwrap();
             let stop_value = *stop_lock;
@@ -89,7 +117,7 @@ impl BitComputation for ComputationSABits {
             if stop_value {
                 break;
             }
-            let mut new_solution: TSPSolutionBits = solution.clone();
+            let mut new_solution: BitsSolution = solution.clone();
             new_solution.mutate();
             new_solution.calculate_fitness();
             if new_solution.get_fitness() >= solution.get_fitness() {
@@ -110,7 +138,19 @@ impl BitComputation for ComputationSABits {
             // Write data
             let mut multi_lock = multi.lock().unwrap();
             let mut done = true;
-            if solution.get_fitness() < self.optimal_fitness && temperature > end_temperature {
+
+            match self.problem_instance.clone() {
+                ProblemInstances::Benchmark => {
+                    end = solution.get_fitness() < self.optimal_fitness
+                        && temperature > end_temperature;
+                }
+                ProblemInstances::KS(_) => end = temperature > end_temperature,
+                ProblemInstances::TSP(_) => {
+                    panic!("TSP is not supported in the bitstring searchspace")
+                }
+            }
+
+            if end {
                 done = false
             } else {
                 multi_lock.finished_runs[self.index] = true;
@@ -163,23 +203,49 @@ impl BitComputation for ComputationSABits {
 impl ComputationSABits {
     /// Creates a new SAComputation object based on parameters that will be sent from the frontend.
     pub fn new(mut setup: SABitsSetup) -> Self {
-        if setup.start_temperature == 0 {
-            setup.start_temperature = setup.bitstr_size.pow(2);
+        let fitness_func: FitnessFunction;
+        let problem_instance: ProblemInstances;
+        let mut_prob: f64;
+        let alpha: f64;
+
+        match setup.problem_type.as_str() {
+            "benchmark" => {
+                problem_instance = ProblemInstances::Benchmark;
+                fitness_func = HelperFunctions::string_to_fitness_enum(setup.fitness_func);
+                mut_prob = if setup.mutation_probability == 0. {
+                    1. / setup.bitstr_size as f64
+                } else {
+                    setup.mutation_probability
+                };
+                if setup.start_temperature == 0 {
+                    setup.start_temperature = setup.bitstr_size.pow(2);
+                }
+                alpha = 1. - (1. / setup.bitstr_size as f64);
+            }
+            "ks" => {
+                let ks_instance = KSInstance::parse(&setup.path);
+                mut_prob = 1. / ks_instance.get_item_amount() as f64;
+                problem_instance = ProblemInstances::KS(ks_instance.clone());
+                fitness_func = FitnessFunction::KS;
+                if setup.start_temperature == 0 {
+                    setup.start_temperature = ks_instance.get_item_amount().pow(2);
+                }
+                alpha = 1. - (1. / ks_instance.get_item_amount() as f64);
+            }
+            _ => panic!("Unknown problem for the bitstring searchspace"),
         }
+
         Self {
             start_temperature: setup.start_temperature,
             cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
             mutate_function: HelperFunctions::string_to_mutate_enum(setup.mutation_func),
-            mut_prob: if setup.mutation_probability == 0. {
-                1. / setup.bitstr_size as f64
-            } else {
-                setup.mutation_probability
-            },
-            fitness_function: HelperFunctions::string_to_fitness_enum(setup.fitness_func),
+            mut_prob,
+            fitness_function: fitness_func,
             optimal_fitness: setup.bitstr_size,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
-            alpha: 1. - (1. / setup.bitstr_size as f64),
+            alpha,
             index: 0,
+            problem_instance,
         }
     }
 
@@ -209,6 +275,8 @@ mod test {
             mutation_func: "EqualDistFlip".to_string(),
             mutation_probability: 0.5,
             start_temperature: 500,
+            path: "".to_string(),
+            problem_type: "benchmark".to_string(),
         };
 
         let sa = ComputationSABits::new(setup);
@@ -234,6 +302,7 @@ mod test {
             optimal_solution: BitVec::from_elem(8, true),
             alpha: 0.,
             index: 0,
+            problem_instance: ProblemInstances::Benchmark,
         };
         let temperature_1: f64 = sa.cool(sa.start_temperature as f64);
         assert_eq!(temperature_1, 1999.);

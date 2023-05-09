@@ -5,6 +5,7 @@ import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {convertTimeLimit} from "../../../functions";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -13,14 +14,23 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultLambda = 1;
 	const defaultMutateMethod = "2-opt-normal";
 	const defaultCrossoverMethod = "none";
-	const defaultEAType = "+";
+	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
 	const defaultLocalComputation = true;
 	const defaultAmountOfRuns = 1;
+	const defaultProblem = "tsp";
 	const dirTSPLib = "TSPLib/";
+
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the computation should be local or on a cluster */
+	const [localComputation, setLocalComputation] = useState<boolean>(true);
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -30,22 +40,14 @@ export default function SetupPermutationEA(): JSX.Element {
 		lambda: defaultLambda,
 		mutateMethod: defaultMutateMethod,
 		crossMethod: defaultCrossoverMethod,
-		eaType: defaultEAType,
+		isPlusEa: defaultIsPlusEA,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
 		localComputation: defaultLocalComputation,
-		amountOfRuns: defaultAmountOfRuns
+		amountOfRuns: defaultAmountOfRuns,
+		problemType: defaultProblem
 	});
-
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the computation should be local or on a cluster */
-	const [localComputation, setLocalComputation] = useState<boolean>(true);
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
-	const [problem, setProblem] = useState<string>();
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -101,10 +103,10 @@ export default function SetupPermutationEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.eaType === "," && setupObj.mu > setupObj.lambda) {
+		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
-				"The amount of offspring cannot be smaller than the population for (µ,λ) EA."
+				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
 		} else if (setupObj.crossMethod === "position") {
 			setValidInput(false);
@@ -122,37 +124,22 @@ export default function SetupPermutationEA(): JSX.Element {
 		checkInput();
 	}, [setupObj]);
 
-	/**
-	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
-	 * Example inputs: '5s', '1h1m5s'.
-	 * Could probably be done in a better way.
-	 * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
-	 * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
-	 * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
-	 */
-	function convertTimeLimit(val: string): number {
-		val = val.replaceAll(/\s/g, "");
-		let tmp: string[] | null = val.match(/\d*h/);
-		const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*m/);
-		const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*s/);
-		const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
-		return 3600 * hours + 60 * minutes + seconds;
-	}
-
 	/* The HTML for the page */
 	return (
 		<Stack className="page">
 			<FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
-					setSetupObj({...setupObj, filePath: val});
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
-				setProblem={setProblem}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
 				defaultFilePath={defaultFilePath}
+				SetRessourceFileSelect={setPremadeFile}
 			/>
 			<Select
+				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
@@ -242,8 +229,16 @@ export default function SetupPermutationEA(): JSX.Element {
 					{value: "vm1748.tsp", label: "vm1748"}
 				]}
 				onChange={(val: string) => {
-					if (val === undefined) val = defaultFilePath;
-					setSetupObj({...setupObj, filePath: dirTSPLib + val});
+					setPremadeFile(val);
+
+					setSetupObj({...setupObj, filePath: dirTSPLib + val ?? defaultFilePath});
+					const filePickerText: HTMLElement | null =
+						document.querySelector("#filePickerText");
+					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+
+					const filePickerAlert: HTMLElement | null =
+						document.querySelector("#filePickerAlert");
+					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
 				nothingFound="That method was not found"
@@ -408,14 +403,19 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
-						label={<TextWithTooltip text="EA type" info="Which type of EA to use" />}
-						placeholder={defaultEAType}
+						label={
+							<TextWithTooltip
+								text="EA type"
+								info="Type of EA determining if parents can be part of following generation."
+							/>
+						}
+						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
 						data={[
-							{label: "(µ+λ)", value: "+"},
-							{label: "(µ,λ)", value: ","}
+							{label: "(µ + λ)", value: "+"},
+							{label: "(µ, λ)", value: ","}
 						]}
 						onChange={(val: string) => {
-							setSetupObj({...setupObj, eaType: val ?? defaultEAType});
+							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
 						}}
 					/>
 				</Grid.Col>
