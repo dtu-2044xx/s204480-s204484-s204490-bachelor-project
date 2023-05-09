@@ -390,7 +390,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
-						label={<TextWithTooltip text="ACO type" info="Info here" />}
+						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
 						placeholder={defaultMMASTypeStr}
 						data={[
 							{label: "MMAS*", value: "Star"},
