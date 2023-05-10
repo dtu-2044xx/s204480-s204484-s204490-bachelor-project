@@ -11,7 +11,7 @@ use ws::{connect, CloseCode, Message};
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
     computations::{PermComputation, PermSetup, PermSetupEnum},
-    enumerators::MMASTypes,
+    enumerators::{MMASTypes, MutateFunction},
     frontend_data::{PermGenData, PermMultiData},
     helper_functions::HelperFunctions,
     problems::{
@@ -55,6 +55,8 @@ pub struct MMASPermSetup {
     pub max_phero: f64,
     /// Lowest possible pheromone value
     pub min_phero: f64,
+    // Indicates if deterministic search should be performed when reaching an end condition
+    pub deterministic_search: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
     /// The type of problem to be solved
@@ -83,6 +85,7 @@ pub struct ComputationMMASPerm {
     end_conditions: EndConditions,
     minimize: Arc<bool>,
     cluster_computation: bool,
+    deterministic_search: bool,
     index: usize,
 }
 
@@ -162,6 +165,7 @@ impl ComputationMMASPerm {
             end_conditions,
             minimize: Arc::new(true),
             cluster_computation: setup.cluster_computation,
+            deterministic_search: setup.deterministic_search,
             problem_instance: Arc::new(problem_instance),
             index: 0,
         }
@@ -385,30 +389,46 @@ impl PermComputation for ComputationMMASPerm {
 
             // Write data
             let mut multi_lock = multi.lock().unwrap();
-            let mut done = true;
             let cur_gen_lock = self.current_generation.lock().unwrap();
             let fit_lock = fitnesses.lock().unwrap();
             let gen_lock = generations.lock().unwrap();
-            let sol_lock = self.solution.lock().unwrap();
+            let mut sol_lock = self.solution.lock().unwrap();
 
             generation = *cur_gen_lock;
             fitness = fit_lock[fit_lock.len() - 1];
             last_generation_change = gen_lock[gen_lock.len() - 1];
-
-            if !self.end_conditions.end_condition_reached(
+            let mut done: bool;
+            if self.end_conditions.end_condition_reached(
                 generation,
                 fitness,
                 last_generation_change,
             ) {
-                done = false;
-            } else {
+                done = true;
+                if self.deterministic_search {
+                    let original_fitness_function: MutateFunction =
+                        sol_lock.get_mutation_function();
+                    sol_lock.set_mutation_function(MutateFunction::DeterministicLocalSearch);
+                    loop {
+                        fitness = sol_lock.get_fitness();
+                        sol_lock.mutate();
+                        if sol_lock.get_fitness() == fitness {
+                            break;
+                        }
+                    }
+                    sol_lock.set_mutation_function(original_fitness_function);
+                }
+                // Check if other potential runs are done
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
-                    if multi_lock.finished_runs[i] == false {
+                    if !multi_lock.finished_runs[i] {
+                        done = false;
                         break;
                     }
                 }
+            } else {
+                done = false;
             }
+
             let mut solution = sol_lock.get_solution().clone();
             for gene in solution.iter_mut() {
                 *gene += 1

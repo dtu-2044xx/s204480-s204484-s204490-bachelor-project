@@ -16,8 +16,8 @@ pub enum MutateFunction {
     EqualDistFlipImproved,
     Exchange,
     Jump,
-    TwoOptNormal,
-    TwoOptCheats,
+    TwoOpt,
+    DeterministicLocalSearch,
     None,
     RLS,
 }

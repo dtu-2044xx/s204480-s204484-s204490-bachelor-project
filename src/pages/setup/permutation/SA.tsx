@@ -11,9 +11,10 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = "exponential";
-	const defaultMutationMethod = "2-opt-normal";
+	const defaultMutationMethod = "2-opt";
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = "tsp";
+	const defaultDeterministicSearch = false;
 	const dirTSPLib = "TSPLib/";
 
 	// Object with user's parameters
@@ -23,6 +24,7 @@ export default function SetupPermutationSA(): JSX.Element {
 		coolingSchedule: defaultCoolingSchedule,
 		mutationMethod: defaultMutationMethod,
 		amountOfRuns: defaultAmountOfRuns,
+		deterministicSearch: defaultDeterministicSearch,
 		problemType: defaultProblem
 	});
 
@@ -237,8 +239,11 @@ export default function SetupPermutationSA(): JSX.Element {
 						}
 						placeholder={defaultMutationMethod}
 						data={[
-							{value: "2-opt-normal", label: "2-opt-normal"},
-							{value: "2-opt-cheats", label: "2-opt-cheats"},
+							{value: "2-opt", label: "2-opt"},
+							{
+								value: "Deterministic Local Search",
+								label: "Deterministic, local search"
+							},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}
@@ -250,6 +255,30 @@ export default function SetupPermutationSA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="Mutate Method not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="deterministicSearch"
+						label={
+							<TextWithTooltip
+								text="Local Search"
+								info="Whether or not deterministic, local search should be done after reaching end condition."
+							/>
+						}
+						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
+						data={[
+							{value: "Yes", label: "Yes"},
+							{value: "No", label: "No"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
+							});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

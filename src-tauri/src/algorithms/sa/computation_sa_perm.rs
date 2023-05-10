@@ -33,6 +33,8 @@ pub struct SAPermSetup {
     pub mutation_method: String,
     /// A string with a path to a TSPLib file.
     pub file_path: String,
+    // Indicates if deterministic search should be performed when reaching an end condition
+    pub deterministic_search: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
     /// The type of problem to be solved
@@ -55,6 +57,7 @@ pub struct ComputationSAPerm {
     mutate_method: MutateFunction,
     minimize: bool,
     path: String,
+    deterministic_search: bool,
     alpha: f64,
     index: usize,
     pub problem_type: String,
@@ -126,12 +129,29 @@ impl PermComputation for ComputationSAPerm {
                 }
             }
 
+            let mut done: bool;
+            if self.cool(temperature) <= end_temperature {
+                done = true;
+                if self.deterministic_search {
+                    let original_fitness_function: MutateFunction =
+                        solution.get_mutation_function();
+                    solution.set_mutation_function(MutateFunction::DeterministicLocalSearch);
+                    loop {
+                        let fitness: usize = solution.get_fitness();
+                        solution.mutate();
+                        if solution.get_fitness() == fitness {
+                            break;
+                        }
+                    }
+                    solution.set_mutation_function(original_fitness_function);
+                }
+            } else {
+                done = false;
+            }
             // Write data
             let mut multi_lock = multi.lock().unwrap();
-            let mut done = true;
-            if self.cool(temperature) > end_temperature {
-                done = false;
-            } else {
+            // if done with this permutation run, check if it's the only remaining one
+            if done {
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
                     if !multi_lock.finished_runs[i] {
@@ -207,6 +227,7 @@ impl ComputationSAPerm {
             mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutation_method),
             minimize: true,
             path: setup.file_path,
+            deterministic_search: setup.deterministic_search,
             alpha: 0.,
             index: 0,
             problem_type: setup.problem_type,

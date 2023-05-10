@@ -22,6 +22,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultMinPhero = 0;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = "tsp";
+	const defaultDeterministicSearch = false;
 	const dirTSPLib = "TSPLib/";
 
 	/* Determines if the user's input is valid or not */
@@ -46,6 +47,7 @@ export default function SetupPermutationACO(): JSX.Element {
 		evaporation: defaultEvaporation,
 		mmasTypeStr: defaultMMASTypeStr,
 		clusterComputation: defaultClusterComputation,
+		deterministicSearch: defaultDeterministicSearch,
 		maxPhero: defaultMaxPhero,
 		minPhero: defaultMinPhero,
 		amountOfRuns: defaultAmountOfRuns,
@@ -453,6 +455,30 @@ export default function SetupPermutationACO(): JSX.Element {
 							if (val === undefined) val = defaultMinPhero;
 							setSetupObj({...setupObj, minPhero: val});
 						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="deterministicSearch"
+						label={
+							<TextWithTooltip
+								text="Local Search"
+								info="Whether or not deterministic, local search should be done after reaching end condition."
+							/>
+						}
+						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
+						data={[
+							{value: "Yes", label: "Yes"},
+							{value: "No", label: "No"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
+							});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

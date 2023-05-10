@@ -50,6 +50,8 @@ pub struct EAPermSetup {
     pub file_path: String,
     /// Indicates if the algorithm should run locally or on a cluster
     pub cluster_computation: bool,
+    // Indicates if deterministic search should be performed when reaching an end condition
+    pub deterministic_search: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
     /// The type of problem to be solved
@@ -77,6 +79,7 @@ pub struct ComputationEAPerm {
     end_conditions: EndConditions,
     path: String,
     pub cluster_computation: bool,
+    deterministic_search: bool,
     index: usize,
     problem_type: String,
 }
@@ -234,17 +237,33 @@ impl PermComputation for ComputationEAPerm {
                 generations.push(self.generation_count);
                 fitnesses.push(population.get_fittest().get_fitness());
             }
-
-            // Write data
-            let mut multi_lock = multi.lock().unwrap();
-            let mut done = true;
-            if !self.end_conditions.end_condition_reached(
+            let mut done: bool;
+            if self.end_conditions.end_condition_reached(
                 self.generation_count,
                 fitnesses[fitnesses.len() - 1],
                 generations[generations.len() - 1],
             ) {
-                done = false;
+                done = true;
+                if self.deterministic_search {
+                    let mut clone: PermSolution = population.get_fittest();
+                    clone.set_mutation_function(MutateFunction::DeterministicLocalSearch);
+                    loop {
+                        let fitness: usize = clone.get_fitness();
+                        clone.mutate();
+                        if clone.get_fitness() == fitness {
+                            break;
+                        }
+                    }
+                    clone.set_mutation_function(population.get_fittest().get_mutation_function());
+                    population.set_fittest(clone);
+                }
             } else {
+                done = false;
+            }
+            // Write data
+            let mut multi_lock = multi.lock().unwrap();
+            // if done with this permutation run, check if it's the only remaining one
+            if done {
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
                     if !multi_lock.finished_runs[i] {
@@ -347,6 +366,7 @@ impl ComputationEAPerm {
             end_conditions,
             path: setup.file_path,
             cluster_computation: setup.cluster_computation,
+            deterministic_search: setup.deterministic_search,
             index: 0,
             problem_type: setup.problem_type,
         }
@@ -435,6 +455,7 @@ mod tests {
             mu: 1,
             mutate_method: "exchange".to_string(),
             time_limit: 0,
+            deterministic_search: false,
             amount_of_runs: 1,
             problem_type: "TSP".to_string(),
         };

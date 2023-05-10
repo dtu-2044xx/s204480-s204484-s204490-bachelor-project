@@ -12,7 +12,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt-normal";
+	const defaultMutateMethod = "2-opt";
 	const defaultCrossoverMethod = "none";
 	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
@@ -22,6 +22,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultClusterComputation = false;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = "tsp";
+	const defaultDeterministicSearch = false;
 	const dirTSPLib = "TSPLib/";
 
 	/* Determines if the user's input is valid or not */
@@ -46,6 +47,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
 		clusterComputation: defaultClusterComputation,
+		deterministicSearch: defaultDeterministicSearch,
 		amountOfRuns: defaultAmountOfRuns,
 		problemType: defaultProblem
 	});
@@ -377,8 +379,11 @@ export default function SetupPermutationEA(): JSX.Element {
 						placeholder={defaultMutateMethod}
 						data={[
 							{value: "none", label: "None"},
-							{value: "2-opt-normal", label: "2-opt-normal"},
-							{value: "2-opt-cheats", label: "2-opt-cheats"},
+							{value: "2-opt", label: "2-opt"},
+							{
+								value: "Deterministic Local Search",
+								label: "Deterministic, local search"
+							},
 							{value: "exchange", label: "Exchange"},
 							{value: "jump", label: "Jump"}
 						]}
@@ -432,6 +437,30 @@ export default function SetupPermutationEA(): JSX.Element {
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
 						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="deterministicSearch"
+						label={
+							<TextWithTooltip
+								text="Local Search"
+								info="Whether or not deterministic, local search should be done after reaching end condition."
+							/>
+						}
+						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
+						data={[
+							{value: "Yes", label: "Yes"},
+							{value: "No", label: "No"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
+							});
+						}}
+						searchable
+						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
