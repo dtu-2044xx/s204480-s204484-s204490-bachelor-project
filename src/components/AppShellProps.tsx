@@ -20,7 +20,7 @@ export interface AppShellProps {
 		BackToSetup?: boolean;
 	};
 	backTo?: string;
-	computation?: {validInput: boolean; start: any; link: string};
+	computation?: {validInput: boolean; start: any; link: string; state?: any; problem?: string};
 	stopBackendFunc?: () => void;
 }
 

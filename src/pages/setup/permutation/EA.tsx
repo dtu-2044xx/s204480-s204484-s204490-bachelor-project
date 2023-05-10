@@ -31,6 +31,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	const [JSON, setJSON] = useState<JSON>();
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -48,6 +49,8 @@ export default function SetupPermutationEA(): JSX.Element {
 		amountOfRuns: defaultAmountOfRuns,
 		problemType: defaultProblem
 	});
+
+	const preComputed = setupObj.problemType === "json";
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -68,8 +71,13 @@ export default function SetupPermutationEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: startPermEA,
-			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+			start: preComputed ? () => {} : startPermEA,
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationTSPMultiple"
+					: "/ComputationTSP",
+			state: {fileDataIn: JSON},
+			problem: setupObj.problemType
 		}
 	});
 
@@ -137,6 +145,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setJSON}
 			/>
 			<Select
 				value={premadeFile}
@@ -151,8 +160,11 @@ export default function SetupPermutationEA(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
-
-					setSetupObj({...setupObj, filePath: dirTSPLib + val ?? defaultFilePath});
+					setSetupObj({
+						...setupObj,
+						filePath: dirTSPLib + val ?? defaultFilePath,
+						problemType: defaultProblem
+					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
 					filePickerText && (filePickerText.innerHTML = "Choose Problem");
@@ -168,7 +180,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						// label="Generation count"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Generation count"
@@ -187,6 +199,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Time limit"
@@ -209,6 +222,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Desired fitness value."
@@ -226,6 +240,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Limit without change."
@@ -243,6 +258,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Population size ('µ' or 'mu')"
@@ -259,6 +275,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Offspring count ('λ' or 'lambda')"
@@ -275,6 +292,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation method"
@@ -299,6 +317,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Crossover method"
@@ -324,6 +343,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="EA type"
@@ -343,6 +363,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Amount of Runs"
@@ -368,7 +389,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Checkbox
-						disabled={setupObj.amountOfRuns > 1}
+						disabled={preComputed || setupObj.amountOfRuns > 1}
 						label="Use local computation"
 						checked={localComputation}
 						onChange={(event) => {

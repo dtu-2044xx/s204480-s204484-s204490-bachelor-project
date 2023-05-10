@@ -5,7 +5,7 @@ import type {MMASPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import { premadeFiles } from "../../../functions";
+import {premadeFiles} from "../../../functions";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -32,6 +32,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [localComputation, setLocalComputation] = useState<boolean>(true);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	const [JSON, setJSON] = useState<JSON>();
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
@@ -52,6 +53,8 @@ export default function SetupPermutationACO(): JSX.Element {
 		problemType: defaultProblem
 	});
 
+	const preComputed = setupObj.problemType === "json";
+
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
 		backTo: "/SetupPermutationACO",
@@ -68,8 +71,13 @@ export default function SetupPermutationACO(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: startPermACO,
-			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+			start: preComputed ? () => {} : startPermACO,
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationTSPMultiple"
+					: "/ComputationTSP",
+			state: {fileDataIn: JSON},
+			problem: setupObj.problemType
 		},
 		footer: {message: [{text: validityLabel}]}
 	});
@@ -136,6 +144,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setJSON}
 			/>
 			<Select
 				value={premadeFile}
@@ -167,6 +176,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Generation count"
@@ -184,6 +194,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Time limit"
@@ -206,6 +217,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Desired fitness value"
@@ -223,6 +235,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Limit without change"
@@ -240,6 +253,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="ants"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Number of ants"
@@ -258,6 +272,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="alpha"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Alpha parameter"
@@ -276,6 +291,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="beta"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Beta parameter"
@@ -294,6 +310,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="evaporation"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Evaporation parameter"
@@ -312,6 +329,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
+						disabled={preComputed}
 						label={<TextWithTooltip text="ACO type" info="Info here" />}
 						placeholder={defaultMMASTypeStr}
 						data={[
@@ -326,6 +344,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="maxPhero"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Maximum pheromone value"
@@ -346,6 +365,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="minPhero"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Minimum pheromone value"
@@ -366,6 +386,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Amount of Runs"
@@ -391,7 +412,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Checkbox
-						disabled={setupObj.amountOfRuns > 1}
+						disabled={preComputed || setupObj.amountOfRuns > 1}
 						label="Use local computation"
 						checked={localComputation}
 						onChange={(event) => {

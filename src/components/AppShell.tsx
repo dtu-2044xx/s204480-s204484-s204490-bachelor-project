@@ -240,8 +240,11 @@ export default function AppShellMain(): JSX.Element {
 							}}
 							component={Link}
 							to={appShellProps.computation?.link ?? "/"}
+							state={appShellProps.computation?.state}
 						>
-							Start Computation
+							{appShellProps.computation?.problem === "json"
+								? "View Computed Data"
+								: "Start Computation"}
 						</Button>
 						<Group
 							display={

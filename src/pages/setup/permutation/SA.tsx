@@ -5,7 +5,7 @@ import type {SAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import { premadeFiles } from "../../../functions";
+import {premadeFiles} from "../../../functions";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -28,6 +28,8 @@ export default function SetupPermutationSA(): JSX.Element {
 	});
 
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	const [JSON, setJSON] = useState<JSON>();
+	const preComputed = setupObj.problemType === "json";
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
@@ -45,8 +47,13 @@ export default function SetupPermutationSA(): JSX.Element {
 		},
 		computation: {
 			validInput: true,
-			start: startSA,
-			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+			start: preComputed ? () => {} : startSA,
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationTSPMultiple"
+					: "/ComputationTSP",
+			state: {fileDataIn: JSON},
+			problem: setupObj.problemType
 		}
 	});
 
@@ -76,6 +83,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setJSON}
 			/>
 			<Select
 				value={premadeFile}
@@ -107,6 +115,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="StartTemperature"
+						disabled={preComputed}
 						className="test"
 						label={
 							<TextWithTooltip
@@ -127,6 +136,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="CoolingSchedule"
+						disabled={preComputed}
 						label={<TextWithTooltip text="Cooling Schedule" info="Write info here" />}
 						placeholder={defaultCoolingSchedule}
 						data={[
@@ -146,6 +156,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="MutationMethod"
+						disabled={preComputed}
 						label={<TextWithTooltip text="Mutation method" info="Write info here" />}
 						placeholder={defaultMutationMethod}
 						data={[
@@ -167,6 +178,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Amount of Runs"
