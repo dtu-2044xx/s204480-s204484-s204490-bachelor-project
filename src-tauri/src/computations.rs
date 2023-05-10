@@ -4,7 +4,7 @@ use crate::{
         ea::{computation_ea_bits::EABitsSetup, computation_ea_perm::EAPermSetup},
         sa::{computation_sa_bits::SABitsSetup, computation_sa_perm::SAPermSetup},
     },
-    frontend_data::{PermState, BitState},
+    frontend_data::{BitState, PermState},
 };
 
 pub trait PermComputation {
@@ -12,10 +12,7 @@ pub trait PermComputation {
 }
 
 pub trait BitComputation {
-    fn run(
-        &mut self,
-        state: &BitState
-    );
+    fn run(&mut self, state: &BitState);
 }
 
 pub enum BitsSetupEnum {

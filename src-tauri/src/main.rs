@@ -28,9 +28,7 @@ use venom_toolkit::{
     computations::{
         BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
     },
-    frontend_data::{
-        BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState,
-    },
+    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     problems::tsp_instance::Node,
     AlgoStates, MessageState,
 };
@@ -76,7 +74,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
             multi: arc.multi.clone(),
         };
         let setup_clone = setup.clone();
-        
+
         array_of_runs.push(spawn(move || loop {
             let mut found_unstarted_run: bool = false;
             let mut index: usize;
@@ -365,20 +363,20 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(PermState{
+        .manage(PermState {
             gen_data: Arc::new(Mutex::new(VecDeque::new())),
             tsp_instance: Arc::new(Mutex::new(vec![])),
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_perm_multi_data)),
-})
+        })
         .manage(BitState {
             gen_data: Arc::new(Mutex::new(vec![])),
             bitstr_size: Arc::new(Mutex::new(0)),
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_bit_multi_data)),
-})
+        })
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
             setup_perm_ea,

@@ -109,10 +109,7 @@ impl ComputationMMASBits {
 }
 
 impl BitComputation for ComputationMMASBits {
-    fn run(
-        &mut self,
-        state: &BitState,
-    ) {
+    fn run(&mut self, state: &BitState) {
         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         let mut best_fitness: usize = self.solution.get_fitness();

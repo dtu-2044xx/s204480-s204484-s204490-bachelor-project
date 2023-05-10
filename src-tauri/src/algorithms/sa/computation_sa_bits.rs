@@ -66,12 +66,9 @@ pub struct ComputationSABits {
 }
 
 impl BitComputation for ComputationSABits {
-    fn run(
-        &mut self,
-        state: &BitState,
-    ) {
+    fn run(&mut self, state: &BitState) {
         let start_time = std::time::Instant::now();
-        let mut sent_bitstr_size = false;
+        let mut sent_immutable_data = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
         let mut solution: BitsSolution;
@@ -179,11 +176,19 @@ impl BitComputation for ComputationSABits {
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_bitstr_size {
-                let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
-                *bitstr_size_front_lock = solution.get_solution().len();
-                drop(bitstr_size_front_lock);
-                sent_bitstr_size = true;
+            if !sent_immutable_data {
+                match self.problem_instance {
+                    ProblemInstances::Benchmark => {
+                        let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
+                        *bitstr_size_front_lock = solution.get_solution().len();
+                        drop(bitstr_size_front_lock);
+                    }
+                    ProblemInstances::KS(_) => {}
+                    ProblemInstances::TSP(_) => {
+                        panic!("TSP is not supported in the bitstring searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);

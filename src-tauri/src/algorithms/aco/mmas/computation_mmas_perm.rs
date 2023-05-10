@@ -187,7 +187,7 @@ impl ComputationMMASPerm {
 impl PermComputation for ComputationMMASPerm {
     fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
-        let mut sent_genes = false;
+        let mut sent_immutable_data = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
 
@@ -447,11 +447,21 @@ impl PermComputation for ComputationMMASPerm {
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_genes {
-                let mut genes_data_lock = state.tsp_instance.lock().unwrap();
-                *genes_data_lock = sol_lock.get_tsp_instance_nodes().clone();
-                drop(genes_data_lock);
-                sent_genes = true;
+            if !sent_immutable_data {
+                match *self.problem_instance {
+                    ProblemInstances::TSP(_) => {
+                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        *tsp_instance_lock = sol_lock.get_tsp_instance_nodes().clone();
+                        drop(tsp_instance_lock);
+                    }
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                    ProblemInstances::KS(_) => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);

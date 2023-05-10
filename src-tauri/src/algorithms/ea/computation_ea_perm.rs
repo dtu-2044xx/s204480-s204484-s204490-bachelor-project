@@ -69,10 +69,9 @@ pub struct ComputationEAPerm {
     is_plus_ea: bool,
     minimize: bool,
     end_conditions: EndConditions,
-    path: String,
-    pub cluster_computation: bool,
+    cluster_computation: bool,
     index: usize,
-    problem_type: String,
+    problem_instance: ProblemInstances,
 }
 
 impl PermComputation for ComputationEAPerm {
@@ -81,18 +80,23 @@ impl PermComputation for ComputationEAPerm {
     /// Finishes when an end condition is reached.
     fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
-        let mut sent_genes = false;
+        let mut sent_immutable_data = false;
         let mut population: PermPopulation;
-        match self.problem_type.clone().as_str() {
-            "tsp" => {
+        match self.problem_instance.clone() {
+            ProblemInstances::TSP(tsp_instance) => {
                 population = PermPopulation::new(
                     self.mu,
                     self.minimize,
-                    ProblemInstances::TSP(tsp_parser(&self.path)),
+                    ProblemInstances::TSP(tsp_instance),
                     self.mutate_method.clone(),
                 );
             }
-            _ => panic!("Unkown problem type"),
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problems are not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Knapsack problem is not supported in the permutation searchspace")
+            }
         }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
@@ -288,11 +292,21 @@ impl PermComputation for ComputationEAPerm {
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_genes {
-                let mut genes_data_lock = state.tsp_instance.lock().unwrap();
-                *genes_data_lock = population.get_fittest().get_tsp_instance_nodes();
-                drop(genes_data_lock);
-                sent_genes = true;
+            if !sent_immutable_data {
+                match self.problem_instance {
+                    ProblemInstances::TSP(_) => {
+                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        *tsp_instance_lock = population.get_fittest().get_tsp_instance_nodes();
+                        drop(tsp_instance_lock);
+                    }
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                    ProblemInstances::KS(_) => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);
@@ -327,6 +341,13 @@ impl ComputationEAPerm {
             setup.change_limit,
             true,
         );
+        let problem_instance: ProblemInstances;
+        match setup.problem_type.as_str() {
+            "tsp" => {
+                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
+            }
+            _ => panic!("Unknown problem type"),
+        }
         Self {
             generation_count: 0,
             mu: setup.mu,
@@ -336,10 +357,9 @@ impl ComputationEAPerm {
             is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
-            path: setup.file_path,
             cluster_computation: setup.cluster_computation,
             index: 0,
-            problem_type: setup.problem_type,
+            problem_instance,
         }
     }
 
