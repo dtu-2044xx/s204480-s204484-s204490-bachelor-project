@@ -153,15 +153,11 @@ impl BitComputation for ComputationSABits {
                 done = false
             } else {
                 multi_lock.finished_runs[self.index] = true;
-                let mut everyone_done = true;
                 for i in 0..multi_lock.finished_runs.len() {
-                    if multi_lock.finished_runs[i] == false {
-                        everyone_done = false;
+                    if !multi_lock.finished_runs[i] {
+                        done = false;
                         break;
                     }
-                }
-                if everyone_done {
-                    done = true;
                 }
             }
 
