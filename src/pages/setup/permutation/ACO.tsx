@@ -5,6 +5,7 @@ import type {MMASPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {premadeFiles} from "../../../functions";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -33,6 +34,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	const [JSON, setJSON] = useState<JSON>();
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
@@ -54,6 +56,8 @@ export default function SetupPermutationACO(): JSX.Element {
 		problemType: defaultProblem
 	});
 
+	const preComputed = setupObj.problemType === "json";
+
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
 		backTo: "/SetupPermutationACO",
@@ -70,8 +74,13 @@ export default function SetupPermutationACO(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: startPermACO,
-			link: setupObj.amountOfRuns > 1 ? "/ComputationTSPMultiple" : "/ComputationTSP"
+			start: preComputed ? () => {} : startPermACO,
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationTSPMultiple"
+					: "/ComputationTSP",
+			state: {fileDataIn: JSON},
+			problem: setupObj.problemType
 		},
 		footer: {message: [{text: validityLabel}]}
 	});
@@ -151,6 +160,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setJSON}
 			/>
 			<Select
 				value={premadeFile}
@@ -162,86 +172,7 @@ export default function SetupPermutationACO(): JSX.Element {
 					setupObj.filePath.lastIndexOf("/") + 1,
 					setupObj.filePath.lastIndexOf(".")
 				)}
-				data={[
-					{value: "a280.tsp", label: "a280"},
-					{value: "berlin52.tsp", label: "berlin52"},
-					{value: "bier127.tsp", label: "bier127"},
-					{value: "brd14051.tsp", label: "brd14051"},
-					{value: "ch130.tsp", label: "ch130"},
-					{value: "ch150.tsp", label: "ch150"},
-					{value: "d1291.tsp", label: "d1291"},
-					{value: "d15112.tsp", label: "d15112"},
-					{value: "d1655.tsp", label: "d1655"},
-					{value: "d18512.tsp", label: "d18512"},
-					{value: "d198.tsp", label: "d198"},
-					{value: "d2103.tsp", label: "d2103"},
-					{value: "d493.tsp", label: "d493"},
-					{value: "d657.tsp", label: "d657"},
-					{value: "eil101.tsp", label: "eil101"},
-					{value: "eil51.tsp", label: "eil51"},
-					{value: "eil76.tsp", label: "eil76"},
-					{value: "fl1400.tsp", label: "fl1400"},
-					{value: "fl1577.tsp", label: "fl1577"},
-					{value: "fl3795.tsp", label: "fl3795"},
-					{value: "fl417.tsp", label: "fl417"},
-					{value: "fnl4461.tsp", label: "fnl4461"},
-					{value: "gil262.tsp", label: "gil262"},
-					{value: "kroA100.tsp", label: "kroA100"},
-					{value: "kroA150.tsp", label: "kroA150"},
-					{value: "kroA200.tsp", label: "kroA200"},
-					{value: "kroB100.tsp", label: "kroB100"},
-					{value: "kroB150.tsp", label: "kroB150"},
-					{value: "kroB200.tsp", label: "kroB200"},
-					{value: "kroC100.tsp", label: "kroC100"},
-					{value: "kroD100.tsp", label: "kroD100"},
-					{value: "kroE100.tsp", label: "kroE100"},
-					{value: "lin105.tsp", label: "lin105"},
-					{value: "lin318.tsp", label: "lin318"},
-					{value: "linhp318.tsp", label: "linhp318"},
-					{value: "nrw1379.tsp", label: "nrw1379"},
-					{value: "p654.tsp", label: "p654"},
-					{value: "pcb1173.tsp", label: "pcb1173"},
-					{value: "pcb3038.tsp", label: "pcb3038"},
-					{value: "pcb442.tsp", label: "pcb442"},
-					{value: "pr1002.tsp", label: "pr1002"},
-					{value: "pr107.tsp", label: "pr107"},
-					{value: "pr124.tsp", label: "pr124"},
-					{value: "pr136.tsp", label: "pr136"},
-					{value: "pr144.tsp", label: "pr144"},
-					{value: "pr152.tsp", label: "pr152"},
-					{value: "pr226.tsp", label: "pr226"},
-					{value: "pr2392.tsp", label: "pr2392"},
-					{value: "pr264.tsp", label: "pr264"},
-					{value: "pr299.tsp", label: "pr299"},
-					{value: "pr439.tsp", label: "pr439"},
-					{value: "pr76.tsp", label: "pr76"},
-					{value: "rat195.tsp", label: "rat195"},
-					{value: "rat575.tsp", label: "rat575"},
-					{value: "rat783.tsp", label: "rat783"},
-					{value: "rat99.tsp", label: "rat99"},
-					{value: "rd100.tsp", label: "rd100"},
-					{value: "rd400.tsp", label: "rd400"},
-					{value: "rl11849.tsp", label: "rl11849"},
-					{value: "rl1304.tsp", label: "rl1304"},
-					{value: "rl1323.tsp", label: "rl1323"},
-					{value: "rl1889.tsp", label: "rl1889"},
-					{value: "rl5915.tsp", label: "rl5915"},
-					{value: "rl5934.tsp", label: "rl5934"},
-					{value: "st70.tsp", label: "st70"},
-					{value: "ts225.tsp", label: "ts225"},
-					{value: "tsp225.tsp", label: "tsp225"},
-					{value: "u1060.tsp", label: "u1060"},
-					{value: "u1432.tsp", label: "u1432"},
-					{value: "u159.tsp", label: "u159"},
-					{value: "u1817.tsp", label: "u1817"},
-					{value: "u2152.tsp", label: "u2152"},
-					{value: "u2319.tsp", label: "u2319"},
-					{value: "u574.tsp", label: "u574"},
-					{value: "u724.tsp", label: "u724"},
-					{value: "usa13509.tsp", label: "usa13509"},
-					{value: "vm1084.tsp", label: "vm1084"},
-					{value: "vm1748.tsp", label: "vm1748"}
-				]}
+				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
 
@@ -261,6 +192,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Generation count"
@@ -278,6 +210,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Time limit"
@@ -300,6 +233,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Desired fitness value"
@@ -317,6 +251,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Limit without change"
@@ -334,6 +269,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="ants"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Number of ants"
@@ -352,6 +288,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="alpha"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Alpha parameter"
@@ -370,6 +307,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="beta"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Beta parameter"
@@ -388,6 +326,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="evaporation"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Evaporation parameter"
@@ -406,6 +345,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
+						disabled={preComputed}
 						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
 						placeholder={defaultMMASTypeStr}
 						data={[
@@ -420,6 +360,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="maxPhero"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Maximum pheromone value"
@@ -440,6 +381,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="minPhero"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Minimum pheromone value"
@@ -484,6 +426,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Amount of Runs"
@@ -509,8 +452,8 @@ export default function SetupPermutationACO(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Checkbox
+						disabled={preComputed || setupObj.amountOfRuns > 1}
 						id="clusterComputation"
-						disabled={setupObj.amountOfRuns > 1}
 						label="Use cluster computation"
 						checked={clusterComputation}
 						onChange={(event) => {

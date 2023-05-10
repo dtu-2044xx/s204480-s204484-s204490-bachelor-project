@@ -6,6 +6,7 @@ import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopPerm} from "../../services";
+import {useLocation} from "react-router-dom";
 
 export interface StateData {
 	done: boolean;
@@ -14,7 +15,22 @@ export interface StateData {
 	solution: number[];
 }
 
+export interface FileData {
+	bestFitness: number;
+	generation: number;
+	optimalFitness: number;
+	absoluteDifference: number;
+	percentageDifference: number;
+	fitnessData: data_point[];
+	genes: Node[];
+	timeSpent: number;
+	stateData: StateData;
+	startDrawing: boolean;
+	solutionHistory: number[][];
+}
+
 export default function ComputationTSP(): JSX.Element {
+	const location = useLocation();
 	/* Fitness of the current solution */
 	const [bestFitness, setBestFitness] = useState<number>(0);
 	/* The current generation number */
@@ -35,7 +51,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Amount of CPU time spent in milliseconds */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Data received from backend */
-	const [Statedata, setStateData] = useState<StateData>({
+	const [stateData, setStateData] = useState<StateData>({
 		done: false,
 		fitnesses: [],
 		generations: [],
@@ -44,9 +60,32 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
+	const fileDataOut: FileData = {
+		absoluteDifference,
+		bestFitness,
+		fitnessData,
+		generation,
+		genes,
+		optimalFitness,
+		percentageDifference,
+		solutionHistory,
+		startDrawing,
+		stateData,
+		timeSpent
+	};
 
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
+
+	const exportData = (): void => {
+		const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+			JSON.stringify(fileDataOut)
+		)}`;
+		const link = document.createElement("a");
+		link.href = jsonString;
+		link.download = "data.venom.json";
+		link.click();
+	};
 
 	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
@@ -56,8 +95,10 @@ export default function ComputationTSP(): JSX.Element {
 			aside: false,
 			startComputation: true,
 			navBar: true,
-			BackToSetup: false
+			BackToSetup: false,
+			download: false
 		},
+		asideExstra: {download: exportData},
 		footer: {
 			data: [
 				{description: "Curr. fitness", value: bestFitness},
@@ -67,7 +108,7 @@ export default function ComputationTSP(): JSX.Element {
 				{description: "Diff. [%]", value: percentageDifference},
 				{description: "Diff.", value: absoluteDifference}
 			],
-			loading: !Statedata.done
+			loading: !stateData.done
 		},
 		stopBackendFunc: stopPerm
 	});
@@ -88,13 +129,13 @@ export default function ComputationTSP(): JSX.Element {
 			}
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
-					// console.log(data);
+					console.log(data);
 					data.forEach((state) => {
 						setStateData({
-							...Statedata,
+							...stateData,
 							done: state.done,
-							fitnesses: [...Statedata.fitnesses, state.fitness],
-							generations: [...Statedata.generations, state.generation],
+							fitnesses: [...stateData.fitnesses, state.fitness],
+							generations: [...stateData.generations, state.generation],
 							solution: state.solution
 						});
 						setSolutionHistory((previousSolutions) => [
@@ -132,12 +173,27 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		intervalId = setInterval(() => {
-			fetchFromBackend();
-		}, 30);
-		return () => {
-			clearInterval(intervalId);
-		};
+		const fileDataIn = location.state?.fileDataIn;
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
+		} else {
+			setAbsoluteDifference(fileDataIn.absoluteDifference);
+			setBestFitness(fileDataIn.bestFitness);
+			setFitnessData(fileDataIn.fitnessData);
+			setGeneration(fileDataIn.generation);
+			setGenes(fileDataIn.genes);
+			setOptimalFitness(fileDataIn.optimalFitness);
+			setPercentageDifference(fileDataIn.percentageDifference);
+			setSolutionHistory(fileDataIn.solutionHistory);
+			setStateData(fileDataIn.stateData);
+			setTimeSpent(fileDataIn.timeSpent);
+			setStartDrawing(fileDataIn.startDrawing);
+		}
 	}, []);
 
 	const solution =

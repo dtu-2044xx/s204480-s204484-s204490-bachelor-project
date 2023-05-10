@@ -9,7 +9,8 @@ import {
 	Burger,
 	Loader,
 	Aside,
-	Group
+	Group,
+	ScrollArea
 } from "@mantine/core";
 import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
@@ -141,10 +142,12 @@ export default function AppShellMain(): JSX.Element {
 					hiddenBreakpoint={width + 1}
 					width={{base: (appShellProps.hide?.navBar ?? false) || !navOpened ? 0 : 190}}
 				>
-					<NavLinkBuilder
-						navSections={navbarData.navSections}
-						hideActiveNav={appShellProps.hide?.activeNav}
-					/>
+					<Navbar.Section grow component={ScrollArea} type="never">
+						<NavLinkBuilder
+							navSections={navbarData.navSections}
+							hideActiveNav={appShellProps.hide?.activeNav}
+						/>
+					</Navbar.Section>
 				</Navbar>
 			}
 			aside={
@@ -154,16 +157,28 @@ export default function AppShellMain(): JSX.Element {
 					hiddenBreakpoint={width + 1}
 					width={{base: (appShellProps.hide?.aside ?? true) || !asideOpened ? 0 : 280}}
 				>
-					<div className="Aside-container">
-						{appShellProps.aside?.data?.map((item, index) => {
-							return (
-								<div key={index} className="Aside-item">
-									<div className="Aside-left">{item.description}: </div>
-									<div className="Aside-right">{item.value}</div>
-								</div>
-							);
-						})}
-					</div>
+					<Button
+						mb="lg"
+						hidden={appShellProps.hide?.download ?? true}
+						onClick={appShellProps?.asideExstra?.download}
+					>
+						Download
+					</Button>
+					<Aside.Section grow component={ScrollArea} type="never">
+						<div
+							className="Aside-container"
+							style={{maxWidth: "100%", overflowX: "hidden"}}
+						>
+							{appShellProps.aside?.data?.map((item, index) => {
+								return (
+									<div key={index} className="Aside-item">
+										<div className="Aside-left">{item.description}: </div>
+										<div className="Aside-right">{item.value}</div>
+									</div>
+								);
+							})}
+						</div>
+					</Aside.Section>
 				</Aside>
 			}
 			header={
@@ -240,8 +255,11 @@ export default function AppShellMain(): JSX.Element {
 							}}
 							component={Link}
 							to={appShellProps.computation?.link ?? "/"}
+							state={appShellProps.computation?.state}
 						>
-							Start Computation
+							{appShellProps.computation?.problem === "json"
+								? "View Computed Data"
+								: "Start Computation"}
 						</Button>
 						<Group
 							display={

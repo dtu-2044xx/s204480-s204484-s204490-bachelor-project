@@ -5,18 +5,11 @@ import {useEffect} from "react";
 let maxRepPos: number = 0;
 let maxNewPos: number = 0;
 
-/**
- * The props for the BenchmarkGraph component
- * @field bitstrSize The size of the bitstring being used for the run
- * @field done Indicates if the run is done and that no more data will be received
- * @field optimalSol The run's optimal solution
- * @field solutions Contains all the solutions that should be drawn in the hypercube
- */
 interface drawingData {
 	bitstrSize: number;
-	done: boolean;
-	optimalSol: number[];
 	solutions: number[][];
+	optimalSol: number[];
+	done: boolean;
 }
 
 /**
