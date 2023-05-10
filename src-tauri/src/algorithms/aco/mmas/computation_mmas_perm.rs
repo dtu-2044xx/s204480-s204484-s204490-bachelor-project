@@ -430,7 +430,12 @@ impl PermComputation for ComputationMMASPerm {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness();
                 }
-                _ => todo!(),
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmarking is not supported in the permutation searchspace")
+                }
+                ProblemInstances::KS(_) => {
+                    panic!("Knapsack is not supported in the permutation searchspace")
+                }
             }
 
             let (absolute_difference, percentage_difference): (usize, f64) =

@@ -276,7 +276,12 @@ impl PermComputation for ComputationEAPerm {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness();
                 }
-                _ => todo!(),
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmarking is not supported in the permutation searchspace")
+                }
+                ProblemInstances::KS(_) => {
+                    panic!("Knapsack is not supported in the permutation searchspace")
+                }
             }
 
             let (absolute_difference, percentage_difference): (usize, f64) =
@@ -398,7 +403,9 @@ impl ComputationEAPerm {
                 let index: Vec<usize> = HelperFunctions::generate_numbers(1, parents.len());
                 parents[index[0]].clone()
             }
-            _ => todo!(),
+            CrossOverFunction::OnePoint => {
+                panic!("One-point crossover is not supported in the permutation searchspace")
+            }
         }
     }
 

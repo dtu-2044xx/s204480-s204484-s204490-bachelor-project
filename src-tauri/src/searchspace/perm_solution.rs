@@ -294,8 +294,8 @@ impl PermSolution {
     pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => tsp_instance.nodes.clone(),
-            ProblemInstances::Benchmark => todo!(),
-            ProblemInstances::KS(_) => todo!(),
+            ProblemInstances::Benchmark => panic!("Benchmarking does not support graph nodes"),
+            ProblemInstances::KS(_) => panic!("Knapsack does not support graph nodes"),
         }
     }
 }
