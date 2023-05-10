@@ -155,6 +155,10 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							{
 								value: "EqualDistFlipImproved",
 								label: "Equal Distribution Flip (improved)"
+							},
+							{
+								value: "RLS",
+								label: "RLS, every generation one bit is flipped"
 							}
 						]}
 						onChange={(val: string) => {

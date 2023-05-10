@@ -19,6 +19,7 @@ pub enum MutateFunction {
     TwoOptNormal,
     TwoOptCheats,
     None,
+    RLS,
 }
 
 /// Represents the different cross-over functions.

@@ -56,6 +56,7 @@ impl HelperFunctions {
             "jump" => return MutateFunction::Jump,
             "2-opt-normal" => return MutateFunction::TwoOptNormal,
             "2-opt-cheats" => return MutateFunction::TwoOptCheats,
+            "RLS" => return MutateFunction::RLS,
             "none" => return MutateFunction::None,
             _ => return MutateFunction::None,
         }
