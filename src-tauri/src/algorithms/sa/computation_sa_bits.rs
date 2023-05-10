@@ -94,8 +94,7 @@ impl BitComputation for ComputationSABits {
                     self.mutate_function.clone(),
                     self.problem_instance.clone(),
                 );
-                end =
-                    solution.get_fitness() < self.optimal_fitness && temperature > end_temperature;
+                end = solution.get_fitness() < self.optimal_fitness;
             }
             ProblemInstances::KS(ks_instance) => {
                 solution = BitsSolution::new(
@@ -173,10 +172,12 @@ impl BitComputation for ComputationSABits {
 
             let fitness = solution.get_fitness();
             let solution_front = solution.get_solution().to_bytes();
+            let generation = current_generation;
 
             let data: BitGenData = BitGenData {
                 solution: solution_front,
                 fitness,
+                generation,
                 done,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };

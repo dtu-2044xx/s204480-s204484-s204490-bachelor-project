@@ -137,7 +137,12 @@ export default function SetupPermutationSA(): JSX.Element {
 					<Select
 						id="CoolingSchedule"
 						disabled={preComputed}
-						label={<TextWithTooltip text="Cooling Schedule" info="Write info here" />}
+						label={
+							<TextWithTooltip
+								text="Cooling Schedule"
+								info="Method used for decreasing the temperature"
+							/>
+						}
 						placeholder={defaultCoolingSchedule}
 						data={[
 							{value: "linear", label: "linear"},
@@ -157,7 +162,12 @@ export default function SetupPermutationSA(): JSX.Element {
 					<Select
 						id="MutationMethod"
 						disabled={preComputed}
-						label={<TextWithTooltip text="Mutation method" info="Write info here" />}
+						label={
+							<TextWithTooltip
+								text="Mutation method"
+								info="Method used for mutating offspring"
+							/>
+						}
 						placeholder={defaultMutationMethod}
 						data={[
 							{value: "2-opt-normal", label: "2-opt-normal"},

@@ -5,6 +5,7 @@ import type {data_point} from "../../interfaces";
 import {strToBits} from "../../functions";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
+import {stopBit} from "../../services";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
 
 export default function ComputationBenchmark(): JSX.Element {
@@ -41,12 +42,6 @@ export default function ComputationBenchmark(): JSX.Element {
 		stopBackendFunc: stopBit
 	});
 
-	function stopBit(): void {
-		invoke("stop_bit")
-			.then(() => {})
-			.catch(() => {});
-	}
-
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
@@ -65,7 +60,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
 					console.log(data);
-					data.forEach((gen, index) => {
+					data.forEach((gen) => {
 						setDone(gen.done);
 						doneRequesting = gen.done;
 
@@ -79,7 +74,7 @@ export default function ComputationBenchmark(): JSX.Element {
 						setTimeSpent(gen.timeSpent);
 						setFitnesses((previousFitnesses) => [
 							...previousFitnesses,
-							{genS: String(index), fitness: gen.fitness}
+							{genS: String(gen.generation), fitness: gen.fitness}
 						]);
 					});
 					setSolutions(solutionHistory);

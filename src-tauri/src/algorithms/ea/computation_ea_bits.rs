@@ -1,12 +1,13 @@
 use std::sync::{Arc, Mutex};
 
 use bit_vec::BitVec;
+use rand::{thread_rng, Rng};
 use ts_rs::TS;
 
 use crate::{
     algorithms::end_conditions::EndConditions,
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
-    enumerators::{FitnessFunction, MutateFunction},
+    enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
     frontend_data::{BitGenData, BitMultiData},
     helper_functions::HelperFunctions,
     problems::{ks_instance::KSInstance, ProblemInstances},
@@ -30,6 +31,8 @@ pub struct EABitsSetup {
     pub fitness_func: String,
     /// Which mutation method to use
     pub mutation_func: String,
+    /// Which crossover method to use
+    pub crossover_func: String,
     /// If plus EA should be used. Alternative is comma EA
     pub is_plus_ea: bool,
     /// How many runs should be started in parallel
@@ -68,6 +71,7 @@ pub struct ComputationEABits {
     mut_prob: f64,
     population: BitsPopulation,
     fitness_func: FitnessFunction,
+    crossover_func: CrossOverFunction,
     is_plus_ea: bool,
     optimal_fitness: usize,
     optimal_solution: BitVec,
@@ -113,6 +117,8 @@ impl BitComputation for ComputationEABits {
             let mut offsprings: Vec<BitsSolution> = vec![];
             for _ in 0..self.lambda {
                 let mut offspring: BitsSolution = self.population.select(1)[0].clone();
+                let parents = self.population.select(2);
+                ComputationEABits::crossover(&self.crossover_func, &mut offspring, parents);
                 offspring.mutate();
                 offspring.calculate_fitness();
                 offsprings.push(offspring);
@@ -180,10 +186,12 @@ impl BitComputation for ComputationEABits {
 
             let solution = self.population.get_fittest().get_solution().to_bytes();
             let fitness = self.population.get_fittest().get_fitness();
+            let generation = self.current_generation;
 
             let data: BitGenData = BitGenData {
                 solution,
                 fitness,
+                generation,
                 done,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
@@ -220,7 +228,6 @@ impl ComputationEABits {
 
         match setup.problem_type.as_str() {
             "benchmark" => {
-                println!("hello");
                 problem_instance = ProblemInstances::Benchmark;
                 fitness_func = HelperFunctions::string_to_fitness_enum(setup.fitness_func);
                 population = BitsPopulation::new(
@@ -283,10 +290,41 @@ impl ComputationEABits {
             index: 0,
             problem_instance,
             end_conditions,
+            crossover_func: HelperFunctions::string_to_crossover_enum(setup.crossover_func),
         }
     }
     pub fn set_index(&mut self, index: usize) {
         self.index = index;
+    }
+
+    /// Performs the crossover operation on the given solution
+    pub fn crossover(
+        crossover_func: &CrossOverFunction,
+        offspring: &mut BitsSolution,
+        parents: Vec<BitsSolution>,
+    ) {
+        match crossover_func {
+            CrossOverFunction::OnePoint => {
+                let point = thread_rng().gen_range(0..offspring.get_solution().len());
+
+                // Copy from parent 1 up and including the point index
+                for i in 0..=point {
+                    offspring
+                        .get_mut_solution()
+                        .set(i, parents[0].get_solution()[i]);
+                }
+                // Copy from parent 2 from the point and until no more bits are available
+                for i in point + 1..offspring.get_solution().len() {
+                    offspring
+                        .get_mut_solution()
+                        .set(i, parents[1].get_solution()[i]);
+                }
+            }
+            CrossOverFunction::Order => {
+                panic!("The ordered crossover method is not supported in the bitstring searchspace")
+            }
+            CrossOverFunction::None => (),
+        }
     }
 }
 
@@ -310,6 +348,7 @@ mod test {
             time_limit: 0,
             is_plus_ea: true,
             amount_of_runs: 1,
+            crossover_func: "none".to_string(),
         };
 
         let ea = ComputationEABits::new(setup);

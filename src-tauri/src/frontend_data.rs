@@ -73,6 +73,8 @@ pub struct BitGenData {
     pub solution: Vec<u8>,
     /// The current generation's best fitness value
     pub fitness: usize,
+    /// The current generation's number
+    pub generation: usize,
     /// Indicates if the associated run is complete
     pub done: bool,
     /// How much CPU time the run has used

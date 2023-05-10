@@ -10,7 +10,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultCoolingSchedule = "exponential";
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunction = "OneMax";
-	const defaultMutationFunction = "EqualDistFlip";
+	const defaultMutationFunction = "RLS";
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
@@ -162,6 +162,10 @@ export default function SetupBenchmarkSA(): JSX.Element {
 							{
 								value: "EqualDistFlipImproved",
 								label: "Equal Distribution Flip (improved)"
+							},
+							{
+								value: "RLS",
+								label: "RLS, every generation one bit is flipped"
 							}
 						]}
 						onChange={(val: string) => {

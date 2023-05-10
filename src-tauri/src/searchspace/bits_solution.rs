@@ -1,5 +1,5 @@
 use bit_vec::BitVec;
-use rand::Rng;
+use rand::{thread_rng, Rng};
 
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
@@ -80,7 +80,7 @@ impl Solution<BitVec> for BitsSolution {
         match self.mutate_func {
             MutateFunction::EqualDistFlip => {
                 for i in 0..self.solution.len() {
-                    let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+                    let r: f64 = thread_rng().gen_range(0.0..1.0);
                     if r <= (1.0 / self.solution.len() as f64) {
                         let val = !self.solution[i].clone();
                         self.solution.set(i, val);
@@ -100,7 +100,11 @@ impl Solution<BitVec> for BitsSolution {
                     next = self.get_calc_next_pos(n - start - 1);
                 }
             }
-            _ => {}
+            MutateFunction::RLS => {
+                let index = thread_rng().gen_range(0..self.solution.len());
+                self.solution.set(index, !self.solution[index]);
+            }
+            _ => panic!("This mutation function is not supported in the bitstring searchspace"),
         }
     }
 }
@@ -118,7 +122,7 @@ impl BitsSolution {
     pub fn get_calc_next_pos(&mut self, length: isize) -> isize {
         // If no position is available, create one
         if self.next_pos < 0 {
-            let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+            let r: f64 = thread_rng().gen_range(0.0..1.0);
             let num: f64 = (r.log10() / self.l).floor();
             self.next_pos = num as isize;
         }
@@ -143,7 +147,7 @@ impl BitsSolution {
     ) -> Self {
         let mut solution = BitVec::from_elem(size, false);
         for i in 0..solution.len() {
-            let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+            let r: f64 = thread_rng().gen_range(0.0..1.0);
             if r <= 0.5 && !solution.get(i).unwrap() {
                 solution.set(i, !solution[i]);
             }
@@ -187,7 +191,7 @@ impl BitsSolution {
     ) -> Self {
         let mut solution = BitVec::from_elem(probs.len(), false);
         for i in 0..solution.len() {
-            let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
+            let r: f64 = thread_rng().gen_range(0.0..1.0);
             if r <= probs.get(i).unwrap().clone() {
                 solution.set(i, true);
             }

@@ -50,7 +50,7 @@ pub struct MMASPermSetup {
     /// How much the edge length weight statistically
     pub beta: f64,
     /// Indicates if the algorithm should run locally or on a cluster
-    pub local_computation: bool,
+    pub cluster_computation: bool,
     /// Highest possible pheromone value
     pub max_phero: f64,
     /// Lowest possible pheromone value
@@ -82,7 +82,7 @@ pub struct ComputationMMASPerm {
     beta: Arc<f64>,
     end_conditions: EndConditions,
     minimize: Arc<bool>,
-    local_computation: bool,
+    cluster_computation: bool,
     index: usize,
 }
 
@@ -118,9 +118,7 @@ impl ComputationMMASPerm {
             "Star" => {
                 mmas_type = MMASTypes::Star;
             }
-            _ => {
-                mmas_type = MMASTypes::Star;
-            }
+            _ => panic!("Unknown MMAS type"),
         };
 
         let problem_instance: ProblemInstances;
@@ -163,7 +161,7 @@ impl ComputationMMASPerm {
             beta: Arc::new(setup.beta),
             end_conditions,
             minimize: Arc::new(true),
-            local_computation: setup.local_computation,
+            cluster_computation: setup.cluster_computation,
             problem_instance: Arc::new(problem_instance),
             index: 0,
         }
@@ -220,7 +218,7 @@ impl PermComputation for ComputationMMASPerm {
         let mut receivers = vec![];
         let mut amount_of_threads: usize = available_parallelism().unwrap().into();
 
-        if self.local_computation {
+        if !self.cluster_computation {
             amount_of_threads *= 3;
             if amount_of_threads > self.ants {
                 amount_of_threads = self.ants;
@@ -280,7 +278,7 @@ impl PermComputation for ComputationMMASPerm {
             let solutions_made = Arc::new(Mutex::<Vec<PermSolution>>::new(vec![]));
 
             // Determine how to compute solutions
-            if self.local_computation {
+            if !self.cluster_computation {
                 // Using local multithreading:
                 // Send request for a solution per ant
                 for i in 0..self.ants {
@@ -432,7 +430,12 @@ impl PermComputation for ComputationMMASPerm {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness();
                 }
-                _ => todo!(),
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmarking is not supported in the permutation searchspace")
+                }
+                ProblemInstances::KS(_) => {
+                    panic!("Knapsack is not supported in the permutation searchspace")
+                }
             }
 
             let (absolute_difference, percentage_difference): (usize, f64) =

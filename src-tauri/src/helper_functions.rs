@@ -2,7 +2,7 @@ use rand::Rng;
 
 use crate::{
     algorithms::sa::computation_sa_bits::CoolingSchedule,
-    enumerators::{FitnessFunction, MutateFunction},
+    enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
 };
 
 pub struct HelperFunctions {}
@@ -43,9 +43,7 @@ impl HelperFunctions {
             "LeadingOnes" => {
                 return FitnessFunction::LeadingOnes;
             }
-            _ => {
-                return FitnessFunction::OneMax;
-            }
+            _ => panic!("Unknoen fitness function"),
         }
     }
     pub fn string_to_mutate_enum(string: String) -> MutateFunction {
@@ -56,15 +54,24 @@ impl HelperFunctions {
             "jump" => return MutateFunction::Jump,
             "2-opt-normal" => return MutateFunction::TwoOptNormal,
             "2-opt-cheats" => return MutateFunction::TwoOptCheats,
+            "RLS" => return MutateFunction::RLS,
             "none" => return MutateFunction::None,
-            _ => return MutateFunction::None,
+            _ => panic!("Unknown mutation method"),
         }
     }
     pub fn string_to_cooling_enum(string: String) -> CoolingSchedule {
         match string.as_str() {
             "linear" => return CoolingSchedule::Linear,
             "exponential" => return CoolingSchedule::Exponential,
-            _ => return CoolingSchedule::Linear,
+            _ => panic!("Unknown cooling schedule"),
+        }
+    }
+    pub fn string_to_crossover_enum(string: String) -> CrossOverFunction {
+        match string.as_str() {
+            "order" => return CrossOverFunction::Order,
+            "onepoint" => return CrossOverFunction::OnePoint,
+            "none" => return CrossOverFunction::None,
+            _ => panic!("Unknown crossover method"),
         }
     }
     /// Calculates the absolute and percentage difference
