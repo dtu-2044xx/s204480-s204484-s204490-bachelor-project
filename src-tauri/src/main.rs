@@ -137,12 +137,12 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
 }
 
 /// Start a bitstring run
-fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup: T) {
+fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup: Setup) {
     // Reset the BitState variable, i.e. clear the previous run's data
-    let mut gen_data_lock = arc.0.lock().unwrap();
-    let mut bitstr_size_front_lock = arc.1.lock().unwrap();
-    let mut stop_lock = arc.3.lock().unwrap();
-    let mut multi_lock = arc.4.lock().unwrap();
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+    let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
+    let mut stop_lock = arc.stop.lock().unwrap();
+    let mut multi_lock = arc.multi.lock().unwrap();
     *gen_data_lock = vec![];
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
@@ -168,18 +168,20 @@ fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup:
     }
     let mut array_of_runs = vec![];
     for _ in 0..amount_of_threads {
-        let gen_data = arc.0.clone();
-        let bitstr_size_front = arc.1.clone();
-        let next = arc.2.clone();
-        let stop = arc.3.clone();
-        let multi = arc.4.clone();
+        let state = BitState {
+            gen_data: arc.gen_data.clone(),
+            bitstr_size: arc.bitstr_size.clone(),
+            next: arc.next.clone(),
+            stop: arc.stop.clone(),
+            multi: arc.multi.clone(),
+        };
         let setup_clone = setup.clone();
         array_of_runs.push(std::thread::spawn(move || loop {
             let mut found_unstarted_run: bool = false;
             let mut index: usize;
 
-            let next_lock = next.lock().unwrap();
-            let mut multi_lock = multi.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
             index = multi_lock.begun_runs.len();
             for i in 0..multi_lock.begun_runs.len() {
@@ -201,17 +203,17 @@ fn setup_bit<T: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup:
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                    ea.run(&state);
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                    mmas.run(&state);
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&gen_data, &bitstr_size_front, &next, &stop, &multi);
+                    sa.run(&state);
                 }
             }
         }));
@@ -235,8 +237,8 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup) {
 
 #[tauri::command]
 fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
-    let next_lock = arc.2.lock().unwrap();
-    let mut gen_data_lock = arc.0.lock().unwrap();
+    let next_lock = arc.next.lock().unwrap();
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
     drop(next_lock);
     let mut res: Vec<BitGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
@@ -247,8 +249,8 @@ fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
 
 #[tauri::command]
 fn get_bitstr_size(arc: State<BitState>) -> usize {
-    let next_lock = arc.2.lock().unwrap();
-    let bitstr_size_front_lock = arc.1.lock().unwrap();
+    let next_lock = arc.next.lock().unwrap();
+    let bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
     drop(next_lock);
     let res = bitstr_size_front_lock.clone();
     drop(bitstr_size_front_lock);
@@ -257,8 +259,8 @@ fn get_bitstr_size(arc: State<BitState>) -> usize {
 
 #[tauri::command]
 fn get_bit_multi(arc: State<BitState>) -> BitMultiData {
-    let next_lock = arc.2.lock().unwrap();
-    let multi_lock = arc.4.lock().unwrap();
+    let next_lock = arc.next.lock().unwrap();
+    let multi_lock = arc.multi.lock().unwrap();
     drop(next_lock);
     let res = multi_lock.clone();
     drop(multi_lock);
@@ -307,7 +309,7 @@ fn stop_perm(arc: State<PermState>) {
 
 #[tauri::command]
 fn stop_bit(arc: State<BitState>) {
-    let mut stop_lock = arc.3.lock().unwrap();
+    let mut stop_lock = arc.stop.lock().unwrap();
     *stop_lock = true;
     drop(stop_lock);
 }
@@ -370,13 +372,13 @@ fn main() {
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_perm_multi_data)),
 })
-        .manage(BitState(
-            Arc::new(Mutex::new(vec![])),
-            Arc::new(Mutex::new(0)),
-            Arc::new(Mutex::new(0)),
-            Arc::new(Mutex::new(false)),
-            Arc::new(Mutex::new(init_bit_multi_data)),
-        ))
+        .manage(BitState {
+            gen_data: Arc::new(Mutex::new(vec![])),
+            bitstr_size: Arc::new(Mutex::new(0)),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(init_bit_multi_data)),
+})
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
             setup_perm_ea,

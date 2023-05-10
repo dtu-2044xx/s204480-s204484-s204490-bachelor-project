@@ -99,15 +99,15 @@ pub struct BitMultiData {
 }
 
 /// A state struct for sharing data about a benchmark run
-/// 0. A vector containing `BitGenData` objects. It is used like a FIFO queue.
-/// 1. The size of the bitstring
-/// 2. A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
-/// 3. A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
-/// 4. An object with data about the current batch, if multiple runs are desired
-pub struct BitState(
-    pub Arc<Mutex<Vec<BitGenData>>>,
-    pub Arc<Mutex<usize>>,
-    pub Arc<Mutex<u8>>,
-    pub Arc<Mutex<bool>>,
-    pub Arc<Mutex<BitMultiData>>,
-);
+pub struct BitState {
+    /// A vector containing `BitGenData` objects. It is used like a FIFO queue.
+    pub gen_data: Arc<Mutex<Vec<BitGenData>>>,
+    /// A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
+    pub next: Arc<Mutex<u8>>,
+    /// A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
+    pub stop: Arc<Mutex<bool>>,
+    /// An object with data about the current batch, if multiple runs are desired
+    pub multi: Arc<Mutex<BitMultiData>>,
+    /// The size of the bitstring used in a benchmark run
+    pub bitstr_size: Arc<Mutex<usize>>,
+}

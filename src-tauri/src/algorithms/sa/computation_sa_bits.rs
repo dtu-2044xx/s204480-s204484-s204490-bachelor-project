@@ -1,5 +1,3 @@
-use std::sync::{Arc, Mutex};
-
 use bit_vec::BitVec;
 use rand::Rng;
 use ts_rs::TS;
@@ -7,7 +5,7 @@ use ts_rs::TS;
 use crate::{
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MutateFunction},
-    frontend_data::{BitGenData, BitMultiData},
+    frontend_data::{BitGenData, BitState},
     helper_functions::HelperFunctions,
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
@@ -70,11 +68,7 @@ pub struct ComputationSABits {
 impl BitComputation for ComputationSABits {
     fn run(
         &mut self,
-        gen_data: &Arc<Mutex<Vec<BitGenData>>>,
-        bitstr_size_front: &Arc<Mutex<usize>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<BitMultiData>>,
+        state: &BitState,
     ) {
         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
@@ -110,7 +104,7 @@ impl BitComputation for ComputationSABits {
 
         while end {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -135,7 +129,7 @@ impl BitComputation for ComputationSABits {
             current_generation += 1;
             temperature = self.cool(temperature);
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
 
             match self.problem_instance.clone() {
@@ -182,11 +176,11 @@ impl BitComputation for ComputationSABits {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
             if !sent_bitstr_size {
-                let mut bitstr_size_front_lock = bitstr_size_front.lock().unwrap();
+                let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
                 *bitstr_size_front_lock = solution.get_solution().len();
                 drop(bitstr_size_front_lock);
                 sent_bitstr_size = true;
