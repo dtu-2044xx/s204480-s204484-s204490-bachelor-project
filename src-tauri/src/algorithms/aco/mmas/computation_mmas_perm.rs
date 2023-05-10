@@ -118,9 +118,7 @@ impl ComputationMMASPerm {
             "Star" => {
                 mmas_type = MMASTypes::Star;
             }
-            _ => {
-                mmas_type = MMASTypes::Star;
-            }
+            _ => panic!("Unknown MMAS type"),
         };
 
         let problem_instance: ProblemInstances;

@@ -65,9 +65,7 @@ impl ComputationMMASBits {
             "Star" => {
                 mmas_type = MMASTypes::Star;
             }
-            _ => {
-                mmas_type = MMASTypes::Star;
-            }
+            _ => panic!("Unkown MMAS type"),
         }
 
         let fitness_func: FitnessFunction =
