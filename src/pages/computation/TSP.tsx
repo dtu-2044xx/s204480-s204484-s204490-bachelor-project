@@ -5,7 +5,6 @@ import type {data_point} from "../../interfaces";
 import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
-import {Button} from "@mantine/core";
 import {stopPerm} from "../../services";
 import {useLocation} from "react-router-dom";
 
@@ -78,6 +77,16 @@ export default function ComputationTSP(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
+	const exportData = (): void => {
+		const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+			JSON.stringify(fileDataOut)
+		)}`;
+		const link = document.createElement("a");
+		link.href = jsonString;
+		link.download = "data.venom.json";
+		link.click();
+	};
+
 	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
@@ -86,8 +95,10 @@ export default function ComputationTSP(): JSX.Element {
 			aside: false,
 			startComputation: true,
 			navBar: true,
-			BackToSetup: false
+			BackToSetup: false,
+			download: false
 		},
+		asideExstra: {download: exportData},
 		footer: {
 			data: [
 				{description: "Curr. fitness", value: bestFitness},
@@ -118,7 +129,7 @@ export default function ComputationTSP(): JSX.Element {
 			}
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
-					// console.log(data);
+					console.log(data);
 					data.forEach((state) => {
 						setStateData({
 							...stateData,
@@ -160,16 +171,6 @@ export default function ComputationTSP(): JSX.Element {
 		}
 	}
 
-	const exportData = (): void => {
-		const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
-			JSON.stringify(fileDataOut)
-		)}`;
-		const link = document.createElement("a");
-		link.href = jsonString;
-		link.download = "data.venom.json";
-		link.click();
-	};
-
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
 		const fileDataIn = location.state?.fileDataIn;
@@ -207,7 +208,6 @@ export default function ComputationTSP(): JSX.Element {
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
-			<Button onClick={exportData}>Download</Button>
 		</div>
 	);
 }
