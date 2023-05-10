@@ -1,7 +1,4 @@
-use std::{
-    collections::VecDeque,
-    sync::{mpsc, Arc, Mutex},
-};
+use std::sync::{mpsc, Arc, Mutex};
 
 use bit_vec::BitVec;
 use ts_rs::TS;
@@ -11,12 +8,9 @@ use crate::{
     algorithms::end_conditions::EndConditions,
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    frontend_data::{PermGenData, PermMultiData},
+    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp_instance::{tsp_parser, Node},
-        ProblemInstances,
-    },
+    problems::{tsp_instance::tsp_parser, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
     MessageState,
 };
@@ -85,14 +79,7 @@ impl PermComputation for ComputationEAPerm {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
-        genes_data: &Arc<Mutex<Vec<Node>>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<PermMultiData>>,
-    ) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
         let mut population: PermPopulation;
@@ -146,7 +133,7 @@ impl PermComputation for ComputationEAPerm {
             generations[generations.len() - 1],
         ) {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -236,7 +223,7 @@ impl PermComputation for ComputationEAPerm {
             }
 
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
             if !self.end_conditions.end_condition_reached(
                 self.generation_count,
@@ -298,11 +285,11 @@ impl PermComputation for ComputationEAPerm {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
             if !sent_genes {
-                let mut genes_data_lock = genes_data.lock().unwrap();
+                let mut genes_data_lock = state.tsp_instance.lock().unwrap();
                 *genes_data_lock = population.get_fittest().get_tsp_instance_nodes();
                 drop(genes_data_lock);
                 sent_genes = true;

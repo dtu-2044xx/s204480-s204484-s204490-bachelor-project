@@ -28,7 +28,9 @@ use venom_toolkit::{
     computations::{
         BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
     },
-    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
+    frontend_data::{
+        BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState,
+    },
     problems::tsp_instance::Node,
     AlgoStates, MessageState,
 };
@@ -37,10 +39,10 @@ use ws::{connect, CloseCode, Message};
 /// Starts a permutation run
 fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {
     // Reset the BitState variable, i.e. clear the previous run's data
-    let mut gen_data_lock = arc.0.lock().unwrap();
-    let mut genes_data_lock = arc.1.lock().unwrap();
-    let mut stop_lock = arc.3.lock().unwrap();
-    let mut multi_lock = arc.4.lock().unwrap();
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+    let mut genes_data_lock = arc.tsp_instance.lock().unwrap();
+    let mut stop_lock = arc.stop.lock().unwrap();
+    let mut multi_lock = arc.multi.lock().unwrap();
     *gen_data_lock = VecDeque::new();
     *genes_data_lock = vec![];
     *stop_lock = false;
@@ -66,18 +68,21 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
     }
     let mut array_of_runs = vec![];
     for _ in 0..amount_of_threads {
-        let gen_data = arc.0.clone();
-        let genes_data = arc.1.clone();
-        let next: Arc<Mutex<u8>> = arc.2.clone();
-        let stop = arc.3.clone();
-        let multi = arc.4.clone();
+        let state = PermState {
+            gen_data: arc.gen_data.clone(),
+            tsp_instance: arc.tsp_instance.clone(),
+            next: arc.next.clone(),
+            stop: arc.stop.clone(),
+            multi: arc.multi.clone(),
+        };
         let setup_clone = setup.clone();
+        
         array_of_runs.push(spawn(move || loop {
             let mut found_unstarted_run: bool = false;
             let mut index: usize;
 
-            let next_lock = next.lock().unwrap();
-            let mut multi_lock = multi.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
             index = multi_lock.begun_runs.len();
             for i in 0..multi_lock.begun_runs.len() {
@@ -99,17 +104,17 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&gen_data, &genes_data, &next, &stop, &multi);
+                    ea.run(&state);
                 }
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&gen_data, &genes_data, &next, &stop, &multi);
+                    mmas.run(&state);
                 }
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&gen_data, &genes_data, &next, &stop, &multi);
+                    sa.run(&state);
                 }
             }
         }))
@@ -262,8 +267,8 @@ fn get_bit_multi(arc: State<BitState>) -> BitMultiData {
 
 #[tauri::command]
 fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
-    let next_lock = arc.2.lock().unwrap();
-    let mut gen_data_lock = arc.0.lock().unwrap();
+    let next_lock = arc.next.lock().unwrap();
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
     drop(next_lock);
     let mut res: Vec<PermGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
@@ -275,8 +280,8 @@ fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
 
 #[tauri::command]
 fn get_perm_genes(arc: State<PermState>) -> Vec<Node> {
-    let next_lock = arc.2.lock().unwrap();
-    let genes_data_lock = arc.1.lock().unwrap();
+    let next_lock = arc.next.lock().unwrap();
+    let genes_data_lock = arc.tsp_instance.lock().unwrap();
     drop(next_lock);
     let res: Vec<Node> = genes_data_lock.clone();
     drop(genes_data_lock);
@@ -285,8 +290,8 @@ fn get_perm_genes(arc: State<PermState>) -> Vec<Node> {
 
 #[tauri::command]
 fn get_perm_multi(arc: State<PermState>) -> PermMultiData {
-    let next_lock = arc.2.lock().unwrap();
-    let multi_lock = arc.4.lock().unwrap();
+    let next_lock = arc.next.lock().unwrap();
+    let multi_lock = arc.multi.lock().unwrap();
     drop(next_lock);
     let res = multi_lock.clone();
     drop(multi_lock);
@@ -295,7 +300,7 @@ fn get_perm_multi(arc: State<PermState>) -> PermMultiData {
 
 #[tauri::command]
 fn stop_perm(arc: State<PermState>) {
-    let mut stop_lock = arc.3.lock().unwrap();
+    let mut stop_lock = arc.stop.lock().unwrap();
     *stop_lock = true;
     drop(stop_lock);
 }
@@ -358,13 +363,13 @@ fn main() {
     };
 
     tauri::Builder::default()
-        .manage(PermState(
-            Arc::new(Mutex::new(VecDeque::new())),
-            Arc::new(Mutex::new(vec![])),
-            Arc::new(Mutex::new(0)),
-            Arc::new(Mutex::new(false)),
-            Arc::new(Mutex::new(init_perm_multi_data)),
-        ))
+        .manage(PermState{
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            tsp_instance: Arc::new(Mutex::new(vec![])),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(init_perm_multi_data)),
+})
         .manage(BitState(
             Arc::new(Mutex::new(vec![])),
             Arc::new(Mutex::new(0)),

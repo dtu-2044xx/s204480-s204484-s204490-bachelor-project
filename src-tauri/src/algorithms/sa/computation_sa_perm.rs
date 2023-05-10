@@ -1,20 +1,12 @@
-use std::{
-    collections::VecDeque,
-    sync::{Arc, Mutex},
-};
-
 use rand::Rng;
 use ts_rs::TS;
 
 use crate::{
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
-    frontend_data::{PermGenData, PermMultiData},
+    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp_instance::{tsp_parser, Node},
-        ProblemInstances,
-    },
+    problems::{tsp_instance::tsp_parser, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
 
@@ -64,14 +56,7 @@ impl PermComputation for ComputationSAPerm {
     /// Takes two Arcs as arguments.
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
-        genes_data: &Arc<Mutex<Vec<Node>>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<PermMultiData>>,
-    ) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
         let mut sent_genes = false;
         let mut solution: PermSolution;
@@ -99,7 +84,7 @@ impl PermComputation for ComputationSAPerm {
         let end_temperature: f64 = 10_f64.powi(-20);
         while temperature > end_temperature {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -133,7 +118,7 @@ impl PermComputation for ComputationSAPerm {
             temperature = self.cool(temperature);
 
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
             if !(temperature <= end_temperature) {
                 done = false;
@@ -190,11 +175,11 @@ impl PermComputation for ComputationSAPerm {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
             if !sent_genes {
-                let mut genes_data_lock = genes_data.lock().unwrap();
+                let mut genes_data_lock = state.tsp_instance.lock().unwrap();
                 *genes_data_lock = solution.get_tsp_instance_nodes();
                 drop(genes_data_lock);
                 sent_genes = true;
