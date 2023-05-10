@@ -193,10 +193,12 @@ impl BitComputation for ComputationMMASBits {
 
             let fitness = self.solution.get_fitness();
             let solution = self.solution.get_solution().to_bytes();
+            let generation = self.current_generation;
 
             let data: BitGenData = BitGenData {
                 solution,
                 fitness,
+                generation,
                 done,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };

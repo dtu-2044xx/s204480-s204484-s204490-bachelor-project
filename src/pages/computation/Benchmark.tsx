@@ -90,7 +90,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
 					console.log(data);
-					data.forEach((gen, index) => {
+					data.forEach((gen) => {
 						setDone(gen.done);
 						doneRequesting = gen.done;
 
@@ -104,7 +104,7 @@ export default function ComputationBenchmark(): JSX.Element {
 						setTimeSpent(gen.timeSpent);
 						setFitnesses((previousFitnesses) => [
 							...previousFitnesses,
-							{genS: String(index), fitness: gen.fitness}
+							{genS: String(gen.generation), fitness: gen.fitness}
 						]);
 					});
 					setSolutions(solutionHistory);

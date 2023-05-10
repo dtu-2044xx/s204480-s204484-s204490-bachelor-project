@@ -186,10 +186,12 @@ impl BitComputation for ComputationEABits {
 
             let solution = self.population.get_fittest().get_solution().to_bytes();
             let fitness = self.population.get_fittest().get_fitness();
+            let generation = self.current_generation;
 
             let data: BitGenData = BitGenData {
                 solution,
                 fitness,
+                generation,
                 done,
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
