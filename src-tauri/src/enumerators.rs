@@ -26,6 +26,7 @@ pub enum MutateFunction {
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum CrossOverFunction {
     Order,
+    OnePoint,
     None,
 }
 

@@ -11,6 +11,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = "OneMax";
 	const defaultMutationFunc = "EqualDistFlip";
+	const defaultCrossoverMethod = "none";
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
@@ -26,7 +27,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		fitnessLimit: 0,
 		genCount: 0,
 		timeLimit: 0,
-		isPlusEa: defaultIsPlusEA
+		isPlusEa: defaultIsPlusEA,
+		crossoverFunc: defaultCrossoverMethod
 	});
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -83,6 +85,13 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
+		} else if (
+			setupObj.crossoverFunc !== "none" &&
+			setupObj.mu !== undefined &&
+			setupObj.mu < 2
+		) {
+			setValidInput(false);
+			setValidityLabel("To use crossover, a population size of at least 2 is required.");
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -163,6 +172,30 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
+						}}
+						searchable
+						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="crossoverMethod"
+						label={
+							<TextWithTooltip
+								text="Crossover method"
+								info="Method used for mixing parents to create offspring"
+							/>
+						}
+						placeholder={defaultCrossoverMethod}
+						data={[
+							{value: "none", label: "None (clone an individual)"},
+							{value: "onepoint", label: "One-point crossover"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								crossoverFunc: val ?? defaultCrossoverMethod
+							});
 						}}
 						searchable
 						nothingFound="That method was not found"

@@ -2,7 +2,7 @@ use rand::Rng;
 
 use crate::{
     algorithms::sa::computation_sa_bits::CoolingSchedule,
-    enumerators::{FitnessFunction, MutateFunction},
+    enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
 };
 
 pub struct HelperFunctions {}
@@ -66,6 +66,14 @@ impl HelperFunctions {
             "linear" => return CoolingSchedule::Linear,
             "exponential" => return CoolingSchedule::Exponential,
             _ => return CoolingSchedule::Linear,
+        }
+    }
+    pub fn string_to_crossover_enum(string: String) -> CrossOverFunction {
+        match string.as_str() {
+            "order" => return CrossOverFunction::Order,
+            "onepoint" => return CrossOverFunction::OnePoint,
+            "none" => return CrossOverFunction::None,
+            _ => return CrossOverFunction::None,
         }
     }
     /// Calculates the absolute and percentage difference

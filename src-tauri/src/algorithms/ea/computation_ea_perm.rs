@@ -335,18 +335,12 @@ impl ComputationEAPerm {
             setup.change_limit,
             true,
         );
-        let crossover_method: CrossOverFunction;
-        match setup.cross_method.as_str() {
-            "order" => crossover_method = CrossOverFunction::Order,
-            "none" => crossover_method = CrossOverFunction::None,
-            _ => crossover_method = CrossOverFunction::None,
-        }
         Self {
             generation_count: 0,
             mu: setup.mu,
             lambda: setup.mu,
             mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutate_method),
-            crossover_method,
+            crossover_method: HelperFunctions::string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
@@ -404,6 +398,7 @@ impl ComputationEAPerm {
                 let index: Vec<usize> = HelperFunctions::generate_numbers(1, parents.len());
                 parents[index[0]].clone()
             }
+            _ => todo!(),
         }
     }
 

@@ -10,6 +10,7 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultMutationFunc = "EqualDistFlip";
+	const defaultCrossoverMethod = "none";
 	const defaultAmountOfRuns = 1;
 	const defaultPath = "KSLib/test.ks";
 	const defaultProblem = "ks";
@@ -31,7 +32,8 @@ export default function SetupBitstringEA(): JSX.Element {
 		fitnessLimit: defaultFitnessLimit,
 		genCount: defaultGenCount,
 		timeLimit: defaultTimeLimit,
-		isPlusEa: defaultIsPlusEA
+		isPlusEa: defaultIsPlusEA,
+		crossoverFunc: defaultCrossoverMethod
 	});
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -94,6 +96,13 @@ export default function SetupBitstringEA(): JSX.Element {
 				setValidityLabel(
 					"Desired fitness cannot be the only end condition as it might not be possible to reach."
 				);
+		} else if (
+			setupObj.crossoverFunc !== "none" &&
+			setupObj.mu !== undefined &&
+			setupObj.mu < 2
+		) {
+			setValidInput(false);
+			setValidityLabel("To use crossover, a population size of at least 2 is required.");
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -233,6 +242,30 @@ export default function SetupBitstringEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
+						}}
+						searchable
+						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="crossoverMethod"
+						label={
+							<TextWithTooltip
+								text="Crossover method"
+								info="Method used for mixing parents to create offspring"
+							/>
+						}
+						placeholder={defaultCrossoverMethod}
+						data={[
+							{value: "none", label: "None (clone an individual)"},
+							{value: "onepoint", label: "One-point crossover"}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({
+								...setupObj,
+								crossoverFunc: val ?? defaultCrossoverMethod
+							});
 						}}
 						searchable
 						nothingFound="That method was not found"
