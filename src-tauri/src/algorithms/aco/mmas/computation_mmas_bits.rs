@@ -1,5 +1,3 @@
-use std::sync::{Arc, Mutex};
-
 use bit_vec::BitVec;
 use ts_rs::TS;
 
@@ -7,7 +5,7 @@ use crate::{
     algorithms::aco::Pheromones,
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MMASTypes},
-    frontend_data::{BitGenData, BitMultiData},
+    frontend_data::{BitGenData, BitState},
     helper_functions::HelperFunctions,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
@@ -111,20 +109,13 @@ impl ComputationMMASBits {
 }
 
 impl BitComputation for ComputationMMASBits {
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<Vec<BitGenData>>>,
-        bitstr_size_front: &Arc<Mutex<usize>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<BitMultiData>>,
-    ) {
+    fn run(&mut self, state: &BitState) {
         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         let mut best_fitness: usize = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -166,7 +157,7 @@ impl BitComputation for ComputationMMASBits {
             self.pheromones.update(self.solution.get_solution().clone());
 
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
             if best_fitness != self.optimal_fitness {
                 done = false
@@ -197,11 +188,11 @@ impl BitComputation for ComputationMMASBits {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
             if !sent_bitstr_size {
-                let mut bitstr_size_front_lock = bitstr_size_front.lock().unwrap();
+                let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
                 *bitstr_size_front_lock = self.solution.get_solution().len();
                 drop(bitstr_size_front_lock);
                 sent_bitstr_size = true;

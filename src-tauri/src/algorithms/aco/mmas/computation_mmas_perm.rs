@@ -1,5 +1,4 @@
 use std::{
-    collections::VecDeque,
     sync::{mpsc::channel, Arc, Mutex},
     thread::{available_parallelism, spawn},
 };
@@ -12,10 +11,10 @@ use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{MMASTypes, MutateFunction},
-    frontend_data::{PermGenData, PermMultiData},
+    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
     problems::{
-        tsp_instance::{tsp_parser, Node, TSPInstance},
+        tsp_instance::{tsp_parser, TSPInstance},
         ProblemInstances,
     },
     searchspace::{perm_solution::PermSolution, Solution},
@@ -190,16 +189,9 @@ impl ComputationMMASPerm {
 }
 
 impl PermComputation for ComputationMMASPerm {
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
-        genes_data: &Arc<Mutex<Vec<Node>>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<PermMultiData>>,
-    ) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
-        let mut sent_genes = false;
+        let mut sent_immutable_data = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
 
@@ -266,7 +258,7 @@ impl PermComputation for ComputationMMASPerm {
             last_generation_change,
         ) {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -388,7 +380,7 @@ impl PermComputation for ComputationMMASPerm {
             drop(solution_lock);
 
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             let cur_gen_lock = self.current_generation.lock().unwrap();
             let fit_lock = fitnesses.lock().unwrap();
             let gen_lock = generations.lock().unwrap();
@@ -467,14 +459,24 @@ impl PermComputation for ComputationMMASPerm {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_genes {
-                let mut genes_data_lock = genes_data.lock().unwrap();
-                *genes_data_lock = sol_lock.get_tsp_instance_nodes().clone();
-                drop(genes_data_lock);
-                sent_genes = true;
+            if !sent_immutable_data {
+                match *self.problem_instance {
+                    ProblemInstances::TSP(_) => {
+                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        *tsp_instance_lock = sol_lock.get_tsp_instance_nodes().clone();
+                        drop(tsp_instance_lock);
+                    }
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                    ProblemInstances::KS(_) => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);

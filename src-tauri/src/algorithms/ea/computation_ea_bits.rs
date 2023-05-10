@@ -1,5 +1,3 @@
-use std::sync::{Arc, Mutex};
-
 use bit_vec::BitVec;
 use rand::{thread_rng, Rng};
 use ts_rs::TS;
@@ -8,7 +6,7 @@ use crate::{
     algorithms::end_conditions::EndConditions,
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
-    frontend_data::{BitGenData, BitMultiData},
+    frontend_data::{BitGenData, BitState},
     helper_functions::HelperFunctions,
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
@@ -82,16 +80,9 @@ pub struct ComputationEABits {
 
 /// ComputationEABits derives from the Computation interface
 impl BitComputation for ComputationEABits {
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<Vec<BitGenData>>>,
-        bitstr_size_front: &Arc<Mutex<usize>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<BitMultiData>>,
-    ) {
+    fn run(&mut self, state: &BitState) {
         let start_time = std::time::Instant::now();
-        let mut sent_bitstr_size = false;
+        let mut sent_immutable_data = false;
         self.population.calculate_fitness();
         let mut best_fitness = self.population.get_fittest().get_fitness();
         let mut last_generation_change = self.current_generation;
@@ -108,7 +99,7 @@ impl BitComputation for ComputationEABits {
 
         while end {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -150,7 +141,7 @@ impl BitComputation for ComputationEABits {
             best_fitness = self.population.get_fittest().get_fitness();
 
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
 
             end = if self.end_conditions.is_some() {
@@ -192,14 +183,23 @@ impl BitComputation for ComputationEABits {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_bitstr_size {
-                let mut bitstr_size_front_lock = bitstr_size_front.lock().unwrap();
-                *bitstr_size_front_lock = self.population.get_fittest().get_solution().len();
-                drop(bitstr_size_front_lock);
-                sent_bitstr_size = true;
+            if !sent_immutable_data {
+                match self.problem_instance {
+                    ProblemInstances::Benchmark => {
+                        let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
+                        *bitstr_size_front_lock =
+                            self.population.get_fittest().get_solution().len();
+                        drop(bitstr_size_front_lock);
+                    }
+                    ProblemInstances::KS(_) => {}
+                    ProblemInstances::TSP(_) => {
+                        panic!("TSP is not supported in the bitstring searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);

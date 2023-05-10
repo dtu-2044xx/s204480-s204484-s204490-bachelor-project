@@ -1,6 +1,6 @@
 import {expect, describe, test} from "vitest";
-import {strToBits} from "../../src/pages/computation/Benchmark";
 import {verticalPos, horizontalPos} from "../../src/components/BenchmarkGraph";
+import {strToBits} from "../../src/functions";
 
 describe("strToBits function", () => {
 	test("Should convert a binary number, in a string type, into an array of numbers", () => {

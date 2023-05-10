@@ -1,20 +1,12 @@
-use std::{
-    collections::VecDeque,
-    sync::{Arc, Mutex},
-};
-
 use rand::Rng;
 use ts_rs::TS;
 
 use crate::{
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
-    frontend_data::{PermGenData, PermMultiData},
+    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp_instance::{tsp_parser, Node},
-        ProblemInstances,
-    },
+    problems::{tsp_instance::tsp_parser, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
 
@@ -56,36 +48,33 @@ pub struct ComputationSAPerm {
     cooling_schedule: CoolingSchedule,
     mutate_method: MutateFunction,
     minimize: bool,
-    path: String,
     deterministic_search: bool,
     alpha: f64,
     index: usize,
-    pub problem_type: String,
+    problem_instance: ProblemInstances,
 }
 
 impl PermComputation for ComputationSAPerm {
     /// Takes two Arcs as arguments.
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
-        genes_data: &Arc<Mutex<Vec<Node>>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<PermMultiData>>,
-    ) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
-        let mut sent_genes = false;
+        let mut sent_immutable_data = false;
         let mut solution: PermSolution;
-        match self.problem_type.clone().as_str() {
-            "tsp" => {
+        match self.problem_instance.clone() {
+            ProblemInstances::TSP(tsp_instance) => {
                 solution = PermSolution::new(
-                    crate::problems::ProblemInstances::TSP(tsp_parser(&self.path)),
+                    ProblemInstances::TSP(tsp_instance),
                     self.mutate_method.clone(),
                 );
             }
-            _ => panic!("Unknown problem type"),
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problems are not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Knapsack problem is not supported in the permutation searchspace")
+            }
         }
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
@@ -101,7 +90,7 @@ impl PermComputation for ComputationSAPerm {
         let mut generation: usize = 1;
         while temperature > end_temperature {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -149,7 +138,7 @@ impl PermComputation for ComputationSAPerm {
                 done = false;
             }
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
             // if done with this permutation run, check if it's the only remaining one
             if done {
                 multi_lock.finished_runs[self.index] = true;
@@ -200,14 +189,24 @@ impl PermComputation for ComputationSAPerm {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_genes {
-                let mut genes_data_lock = genes_data.lock().unwrap();
-                *genes_data_lock = solution.get_tsp_instance_nodes();
-                drop(genes_data_lock);
-                sent_genes = true;
+            if !sent_immutable_data {
+                match self.problem_instance {
+                    ProblemInstances::TSP(_) => {
+                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        *tsp_instance_lock = solution.get_tsp_instance_nodes();
+                        drop(tsp_instance_lock);
+                    }
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                    ProblemInstances::KS(_) => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
             drop(next_lock);
             gen_data_lock.push_back(data);
@@ -221,16 +220,22 @@ impl PermComputation for ComputationSAPerm {
 
 impl ComputationSAPerm {
     pub fn new(setup: SAPermSetup) -> Self {
+        let problem_instance: ProblemInstances;
+        match setup.problem_type.as_str() {
+            "tsp" => {
+                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
+            }
+            _ => panic!("Unknown problem type"),
+        }
         Self {
             start_temperature: setup.start_temperature,
             cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
             mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutation_method),
             minimize: true,
-            path: setup.file_path,
             deterministic_search: setup.deterministic_search,
             alpha: 0.,
             index: 0,
-            problem_type: setup.problem_type,
+            problem_instance,
         }
     }
     pub fn cool(&self, temperature: f64) -> f64 {
