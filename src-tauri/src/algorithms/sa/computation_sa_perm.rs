@@ -94,9 +94,8 @@ impl PermComputation for ComputationSAPerm {
         }
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature as f64;
-        let mut temperatures: Vec<usize> = vec![temperature as usize];
-        let mut fitnesses: Vec<usize> = vec![solution.get_fitness()];
         let end_temperature: f64 = 10_f64.powi(-20);
+        let mut generation: usize = 1;
         while temperature > end_temperature {
             // Check if the current run needs to be terminated now
             let stop_lock = stop.lock().unwrap();
@@ -111,11 +110,9 @@ impl PermComputation for ComputationSAPerm {
             new_solution.calculate_fitness();
 
             if (self.minimize ^ (new_solution.get_fitness() > solution.get_fitness()))
-                && new_solution.get_fitness() != fitnesses[fitnesses.len() - 1]
+                || new_solution.get_fitness() == solution.get_fitness()
             {
                 solution = new_solution;
-                temperatures.push(temperature as usize);
-                fitnesses.push(solution.get_fitness());
             } else {
                 // Put fitnesses of the solutions into a vector and sort it to always get a positive difference
                 let mut vec: Vec<usize> = vec![new_solution.get_fitness(), solution.get_fitness()];
@@ -126,16 +123,13 @@ impl PermComputation for ComputationSAPerm {
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 if r <= p {
                     solution = new_solution;
-                    temperatures.push(temperature as usize);
-                    fitnesses.push(solution.get_fitness());
                 }
             }
-            temperature = self.cool(temperature);
 
             // Write data
             let mut multi_lock = multi.lock().unwrap();
             let mut done = true;
-            if !(temperature <= end_temperature) {
+            if self.cool(temperature) > end_temperature {
                 done = false;
             } else {
                 multi_lock.finished_runs[self.index] = true;
@@ -150,8 +144,8 @@ impl PermComputation for ComputationSAPerm {
                     done = true;
                 }
             }
-            let generation = temperatures.last().unwrap().clone();
-            let fitness = fitnesses.last().unwrap().clone();
+            // let generation: usize = temperature as usize;
+            let fitness = solution.get_fitness();
             let mut solution_u8 = solution.get_solution().clone();
             for gene in solution_u8.iter_mut() {
                 *gene += 1
@@ -199,12 +193,12 @@ impl PermComputation for ComputationSAPerm {
                 drop(genes_data_lock);
                 sent_genes = true;
             }
-
             drop(next_lock);
-
             gen_data_lock.push_back(data);
-
             drop(gen_data_lock);
+
+            temperature = self.cool(temperature);
+            generation += 1;
         }
     }
 }
