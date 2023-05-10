@@ -6,8 +6,8 @@ import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {Button} from "@mantine/core";
-import fileDataIn from "./data.venom.json";
 import {stopPerm} from "../../services";
+import {useLocation} from "react-router-dom";
 
 export interface StateData {
 	done: boolean;
@@ -31,6 +31,7 @@ export interface FileData {
 }
 
 export default function ComputationTSP(): JSX.Element {
+	const location = useLocation();
 	/* Fitness of the current solution */
 	const [bestFitness, setBestFitness] = useState<number>(0);
 	/* The current generation number */
@@ -60,7 +61,6 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
-
 	const fileDataOut: FileData = {
 		absoluteDifference,
 		bestFitness,
@@ -172,6 +172,7 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
+		const fileDataIn = location.state?.fileDataIn;
 		if (fileDataIn === undefined) {
 			intervalId = setInterval(() => {
 				fetchFromBackend();

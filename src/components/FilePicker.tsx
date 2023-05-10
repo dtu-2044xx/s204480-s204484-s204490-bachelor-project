@@ -2,24 +2,26 @@ import {Button, Alert} from "@mantine/core";
 import {useState} from "react";
 import {open} from "@tauri-apps/api/dialog";
 import {IconAlertCircle} from "@tabler/icons-react";
+import {BaseDirectory, exists, readTextFile} from "@tauri-apps/api/fs";
 
 interface FilePickerProps {
-	buttonText: string;
-	setFilePath: (val: string) => void;
-	setProblem: (val: string) => void;
-	defaultFilePath: string;
-	SetRessourceFileSelect: (val: null) => void;
+	buttonText?: string;
+	setFilePath?: (val: string) => void;
+	setProblem?: (val: string) => void;
+	defaultFilePath?: string;
+	SetRessourceFileSelect?: (val: null) => void;
+	setJSON?: (val: JSON | undefined) => void;
 }
 
 export default function FilePicker({
-	buttonText,
-	setFilePath,
-	setProblem,
-	defaultFilePath,
-	SetRessourceFileSelect
+	buttonText = "Choose File",
+	setFilePath = () => {},
+	setProblem = () => {},
+	defaultFilePath = "",
+	SetRessourceFileSelect = () => {},
+	setJSON = () => {}
 }: FilePickerProps): JSX.Element {
-	const // Set values
-		[text, setText] = useState<string>(buttonText);
+	const [text, setText] = useState<string>(buttonText);
 	const [AlertObj, setAlertObj] = useState<JSX.Element>(<></>);
 	// File picker
 	const getFilePath = async (): Promise<void> => {
@@ -38,13 +40,23 @@ export default function FilePicker({
 			const path = selectedPath as string;
 			const fileName = path.replace(/^.*[\\/]/, "");
 			setFilePath(path);
-			setText(determineProblem(fileName, false));
+			setText(determineProblem(fileName, path, false));
 		} catch (err) {
 			console.log(err);
 		}
 	};
 
-	function determineProblem(fileName: string, defaultFile: boolean): string {
+	function parseJSON(path: string): void {
+		(async () => {
+			const fileExists = await exists(path, {dir: BaseDirectory.LocalData});
+			if (!fileExists) return;
+			setJSON(JSON.parse(await readTextFile(path, {dir: BaseDirectory.LocalData})));
+		})().catch((error) => {
+			console.log(error);
+		});
+	}
+
+	function determineProblem(fileName: string, path: string, defaultFile: boolean): string {
 		const extension = fileName.replace(/^.*\./, "");
 		console.log(extension);
 		setAlertObj(<></>);
@@ -55,12 +67,16 @@ export default function FilePicker({
 			case "nk":
 				setProblem("nk");
 				return fileName + " (Napsack Problem)";
+			case "json":
+				setProblem("json");
+				parseJSON(path);
+				return fileName + " (Pre-computed problem)";
 			default:
 				if (defaultFile) {
 					return "ERROR";
 				}
 
-				if (determineProblem(defaultFilePath, true) === "ERROR") {
+				if (determineProblem(defaultFilePath, path, true) === "ERROR") {
 					setAlertObj(
 						ErrorMessage({
 							title: "ERROR",
@@ -77,7 +93,7 @@ export default function FilePicker({
 							title: "Selected File NOT regonized as a problem type",
 							message:
 								"The default file: " +
-								determineProblem(defaultFilePath, true) +
+								determineProblem(defaultFilePath, path, true) +
 								" was choosen"
 						})
 					);
