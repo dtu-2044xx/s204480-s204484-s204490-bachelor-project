@@ -16,15 +16,17 @@ pub enum MutateFunction {
     EqualDistFlipImproved,
     Exchange,
     Jump,
-    TwoOptNormal,
-    TwoOptCheats,
+    TwoOpt,
+    DeterministicLocalSearch,
     None,
+    RLS,
 }
 
 /// Represents the different cross-over functions.
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub enum CrossOverFunction {
     Order,
+    OnePoint,
     None,
 }
 

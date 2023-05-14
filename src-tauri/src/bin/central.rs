@@ -1,6 +1,6 @@
 use std::sync::{Arc, Mutex};
 
-use venom::{searchspace::perm_solution::PermSolution, MessageState};
+use venom_toolkit::{searchspace::perm_solution::PermSolution, AlgoStates, MessageState};
 use ws::{listen, Handler, Message, Sender};
 
 #[derive(Debug)]
@@ -29,7 +29,7 @@ impl Handler for Central {
             match serde_json::from_str::<MessageState>(&text) {
                 Ok(status) => match status.state {
                     // Receiving solutions from worker
-                    venom::AlgoStates::TSPPermSols { sols } => {
+                    AlgoStates::TSPPermSols { sols } => {
                         let mut sols_lock = self.sols.lock().unwrap();
                         for sol in sols {
                             sols_lock.push(sol);
@@ -37,7 +37,7 @@ impl Handler for Central {
                         drop(sols_lock);
                     }
                     // Receiving request from user
-                    venom::AlgoStates::MMASPermReq {
+                    AlgoStates::MMASPermReq {
                         amount,
                         problem_instance: tsp_instance,
                         alpha,
@@ -47,7 +47,7 @@ impl Handler for Central {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
                         let state = MessageState {
-                            state: venom::AlgoStates::MMASPermReq {
+                            state: AlgoStates::MMASPermReq {
                                 amount: amount / w,
                                 problem_instance: tsp_instance,
                                 alpha,
@@ -58,7 +58,7 @@ impl Handler for Central {
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.broadcast(json);
                     }
-                    venom::AlgoStates::EAPermReq {
+                    AlgoStates::EAPermReq {
                         amount,
                         parents,
                         crossover_method,
@@ -66,7 +66,7 @@ impl Handler for Central {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
                         let state = MessageState {
-                            state: venom::AlgoStates::EAPermReq {
+                            state: AlgoStates::EAPermReq {
                                 amount: amount / w,
                                 parents,
                                 crossover_method,
@@ -75,10 +75,19 @@ impl Handler for Central {
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.broadcast(json);
                     }
-                    venom::AlgoStates::WorkerConnected => {
+                    AlgoStates::WorkerConnected => {
                         let mut workers_lock = self.workers.lock().unwrap();
                         *workers_lock += 1;
                         println!("Workers connected: {}", *workers_lock);
+                        drop(workers_lock);
+                    }
+                    AlgoStates::CheckStatus => {
+                        let workers_lock = self.workers.lock().unwrap();
+                        if *workers_lock > 0 {
+                            let _ = self.out.send(serde_json::to_string(&true).unwrap());
+                        } else {
+                            let _ = self.out.send(serde_json::to_string(&false).unwrap());
+                        }
                         drop(workers_lock);
                     }
                 },
@@ -91,7 +100,7 @@ impl Handler for Central {
             let sol_len = self.sols.lock().unwrap().len();
             if d != 0 && d == sol_len {
                 let state = MessageState {
-                    state: venom::AlgoStates::TSPPermSols {
+                    state: AlgoStates::TSPPermSols {
                         sols: self.sols.lock().unwrap().clone(),
                     },
                 };

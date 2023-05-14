@@ -13,9 +13,12 @@ import {
 	type TooltipProps
 } from "recharts";
 import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
+import {stopBit} from "../../services";
 
+/** Contains the average of all the run's generation count */
 let average: number;
 
+/** The component that gets rendered */
 export default function ComputationBenchmarkMultiple(): JSX.Element {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [done, setDone] = useState<boolean>(false);
@@ -32,6 +35,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	average = getAverage(data.generations);
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "Multiple Benchmark",
 		hide: {
@@ -46,12 +50,6 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 			data: [{description: "CPU time [ms]", value: timeSpent}]
 		}
 	});
-
-	function stopBit(): void {
-		invoke("stop_bit")
-			.then(() => {})
-			.catch(() => {});
-	}
 
 	function fetchFromBackend(): void {
 		if (doneRequesting) {

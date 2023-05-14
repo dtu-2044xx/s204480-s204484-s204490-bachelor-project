@@ -1,7 +1,4 @@
-use std::{
-    collections::VecDeque,
-    sync::{mpsc, Arc, Mutex},
-};
+use std::sync::{mpsc, Arc, Mutex};
 
 use bit_vec::BitVec;
 use ts_rs::TS;
@@ -11,12 +8,9 @@ use crate::{
     algorithms::end_conditions::EndConditions,
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    frontend_data::{PermGenData, PermMultiData},
+    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp_instance::{tsp_parser, Node},
-        ProblemInstances,
-    },
+    problems::{tsp_instance::tsp_parser, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
     MessageState,
 };
@@ -49,7 +43,9 @@ pub struct EAPermSetup {
     /// Path to the problem's file
     pub file_path: String,
     /// Indicates if the algorithm should run locally or on a cluster
-    pub local_computation: bool,
+    pub cluster_computation: bool,
+    // Indicates if deterministic search should be performed when reaching an end condition
+    pub deterministic_search: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
     /// The type of problem to be solved
@@ -75,37 +71,35 @@ pub struct ComputationEAPerm {
     is_plus_ea: bool,
     minimize: bool,
     end_conditions: EndConditions,
-    path: String,
-    pub local_computation: bool,
+    deterministic_search: bool,
+    cluster_computation: bool,
     index: usize,
-    problem_type: String,
+    problem_instance: ProblemInstances,
 }
 
 impl PermComputation for ComputationEAPerm {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
-        genes_data: &Arc<Mutex<Vec<Node>>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<PermMultiData>>,
-    ) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
-        let mut sent_genes = false;
+        let mut sent_immutable_data = false;
         let mut population: PermPopulation;
-        match self.problem_type.clone().as_str() {
-            "tsp" => {
+        match self.problem_instance.clone() {
+            ProblemInstances::TSP(tsp_instance) => {
                 population = PermPopulation::new(
                     self.mu,
                     self.minimize,
-                    ProblemInstances::TSP(tsp_parser(&self.path)),
+                    ProblemInstances::TSP(tsp_instance),
                     self.mutate_method.clone(),
                 );
             }
-            _ => panic!("Unkown problem type"),
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problems are not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Knapsack problem is not supported in the permutation searchspace")
+            }
         }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
@@ -115,7 +109,7 @@ impl PermComputation for ComputationEAPerm {
         let mut receivers = vec![];
         let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
 
-        if self.local_computation {
+        if !self.cluster_computation {
             amount_of_threads *= 3;
             if amount_of_threads > self.lambda {
                 amount_of_threads = self.lambda;
@@ -146,7 +140,7 @@ impl PermComputation for ComputationEAPerm {
             generations[generations.len() - 1],
         ) {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -157,7 +151,7 @@ impl PermComputation for ComputationEAPerm {
             let offspring = Arc::new(Mutex::new(vec![]));
 
             // Determine how to compute solutions
-            if self.local_computation {
+            if !self.cluster_computation {
                 // Using local multithreading
                 // Send set(s) of parents to each thread
                 for i in 0..self.lambda {
@@ -234,27 +228,39 @@ impl PermComputation for ComputationEAPerm {
                 generations.push(self.generation_count);
                 fitnesses.push(population.get_fittest().get_fitness());
             }
-
-            // Write data
-            let mut multi_lock = multi.lock().unwrap();
-            let mut done = true;
-            if !self.end_conditions.end_condition_reached(
+            let mut done: bool;
+            if self.end_conditions.end_condition_reached(
                 self.generation_count,
                 fitnesses[fitnesses.len() - 1],
                 generations[generations.len() - 1],
             ) {
-                done = false;
+                done = true;
+                if self.deterministic_search {
+                    let mut clone: PermSolution = population.get_fittest();
+                    clone.set_mutation_function(MutateFunction::DeterministicLocalSearch);
+                    loop {
+                        let fitness: usize = clone.get_fitness();
+                        clone.mutate();
+                        if clone.get_fitness() == fitness {
+                            break;
+                        }
+                    }
+                    clone.set_mutation_function(population.get_fittest().get_mutation_function());
+                    population.set_fittest(clone);
+                }
             } else {
+                done = false;
+            }
+            // Write data
+            let mut multi_lock = state.multi.lock().unwrap();
+            // if done with this permutation run, check if it's the only remaining one
+            if done {
                 multi_lock.finished_runs[self.index] = true;
-                let mut everyone_done = true;
                 for i in 0..multi_lock.finished_runs.len() {
-                    if multi_lock.finished_runs[i] == false {
-                        everyone_done = false;
+                    if !multi_lock.finished_runs[i] {
+                        done = false;
                         break;
                     }
-                }
-                if everyone_done {
-                    done = true;
                 }
             }
 
@@ -276,7 +282,12 @@ impl PermComputation for ComputationEAPerm {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness();
                 }
-                _ => todo!(),
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmarking is not supported in the permutation searchspace")
+                }
+                ProblemInstances::KS(_) => {
+                    panic!("Knapsack is not supported in the permutation searchspace")
+                }
             }
 
             let (absolute_difference, percentage_difference): (usize, f64) =
@@ -293,14 +304,24 @@ impl PermComputation for ComputationEAPerm {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_genes {
-                let mut genes_data_lock = genes_data.lock().unwrap();
-                *genes_data_lock = population.get_fittest().get_tsp_instance_nodes();
-                drop(genes_data_lock);
-                sent_genes = true;
+            if !sent_immutable_data {
+                match self.problem_instance {
+                    ProblemInstances::TSP(_) => {
+                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        *tsp_instance_lock = population.get_fittest().get_tsp_instance_nodes();
+                        drop(tsp_instance_lock);
+                    }
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                    ProblemInstances::KS(_) => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);
@@ -335,25 +356,26 @@ impl ComputationEAPerm {
             setup.change_limit,
             true,
         );
-        let crossover_method: CrossOverFunction;
-        match setup.cross_method.as_str() {
-            "order" => crossover_method = CrossOverFunction::Order,
-            "none" => crossover_method = CrossOverFunction::None,
-            _ => crossover_method = CrossOverFunction::None,
+        let problem_instance: ProblemInstances;
+        match setup.problem_type.as_str() {
+            "tsp" => {
+                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
+            }
+            _ => panic!("Unknown problem type"),
         }
         Self {
             generation_count: 0,
             mu: setup.mu,
             lambda: setup.mu,
             mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutate_method),
-            crossover_method,
+            crossover_method: HelperFunctions::string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
-            path: setup.file_path,
-            local_computation: setup.local_computation,
+            cluster_computation: setup.cluster_computation,
+            deterministic_search: setup.deterministic_search,
             index: 0,
-            problem_type: setup.problem_type,
+            problem_instance,
         }
     }
 
@@ -404,6 +426,9 @@ impl ComputationEAPerm {
                 let index: Vec<usize> = HelperFunctions::generate_numbers(1, parents.len());
                 parents[index[0]].clone()
             }
+            CrossOverFunction::OnePoint => {
+                panic!("One-point crossover is not supported in the permutation searchspace")
+            }
         }
     }
 
@@ -433,10 +458,11 @@ mod tests {
             fitness_limit: 0,
             gen_count: 2000,
             lambda: 1,
-            local_computation: true,
+            cluster_computation: true,
             mu: 1,
             mutate_method: "exchange".to_string(),
             time_limit: 0,
+            deterministic_search: false,
             amount_of_runs: 1,
             problem_type: "TSP".to_string(),
         };

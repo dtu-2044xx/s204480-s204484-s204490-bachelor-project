@@ -101,6 +101,9 @@ impl PermPopulation {
             minimize,
         }
     }
+    pub fn set_fittest(&mut self, solution: PermSolution) {
+        self.fittest = solution;
+    }
 }
 
 #[cfg(test)]
@@ -116,7 +119,7 @@ mod tests {
             5,
             true,
             ProblemInstances::TSP(tsp_parser("tsp_test.txt")),
-            MutateFunction::TwoOptCheats,
+            MutateFunction::DeterministicLocalSearch,
         );
         assert_eq!(population.get_population().len(), 5);
         assert_eq!(population.minimize, true);
@@ -128,7 +131,7 @@ mod tests {
             10,
             true,
             ProblemInstances::TSP(tsp_instance.clone()),
-            MutateFunction::TwoOptCheats,
+            MutateFunction::DeterministicLocalSearch,
         );
         assert_eq!(population.select(3).len(), 3);
         assert_eq!(population.select(10).len(), 10);
@@ -138,7 +141,7 @@ mod tests {
             vec![0, 1, 2, 3],
             42,
             ProblemInstances::TSP(tsp_instance),
-            MutateFunction::TwoOptCheats,
+            MutateFunction::DeterministicLocalSearch,
         );
         population.population = vec![solution.clone()];
         assert_eq!(population.select(1)[0].get_fitness(), 42);
@@ -158,13 +161,13 @@ mod tests {
             vec![0, 1, 2, 3],
             0,
             ProblemInstances::TSP(tsp_instance_1.clone()),
-            MutateFunction::TwoOptCheats,
+            MutateFunction::DeterministicLocalSearch,
         );
         let solution_2: PermSolution = PermSolution::new_raw(
             vec![0, 2, 1, 3],
             0,
             ProblemInstances::TSP(tsp_instance_2),
-            MutateFunction::TwoOptCheats,
+            MutateFunction::DeterministicLocalSearch,
         );
         let mut population: PermPopulation = PermPopulation {
             population: vec![solution_1, solution_2.clone()],

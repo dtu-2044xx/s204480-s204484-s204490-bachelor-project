@@ -11,6 +11,7 @@ export interface AppShellProps {
 	aside?: {
 		data?: Array<{description: string; value: string | number}>;
 	};
+	asideExstra?: {download: any};
 	hide?: {
 		navBar?: boolean;
 		aside?: boolean;
@@ -18,9 +19,10 @@ export interface AppShellProps {
 		startComputation?: boolean;
 		burger?: boolean;
 		BackToSetup?: boolean;
+		download?: boolean;
 	};
 	backTo?: string;
-	computation?: {validInput: boolean; start: any; link: string};
+	computation?: {validInput: boolean; start: any; link: string; state?: any; problem?: string};
 	stopBackendFunc?: () => void;
 }
 
@@ -31,7 +33,6 @@ export let currentAppShellProps: AppShellProps;
 export function appShellPropsSetter(appShellProps: AppShellProps): void {
 	const setAppShellProps = useOutletContext<AppShellPropsUseState>();
 
-	// currentAppShellProps = {...currentAppShellProps, ...appShellProps};
 	currentAppShellProps = {
 		backTo: currentAppShellProps.backTo,
 		aside: currentAppShellProps.aside,

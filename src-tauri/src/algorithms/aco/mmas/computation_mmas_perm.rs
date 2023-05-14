@@ -1,5 +1,4 @@
 use std::{
-    collections::VecDeque,
     sync::{mpsc::channel, Arc, Mutex},
     thread::{available_parallelism, spawn},
 };
@@ -11,11 +10,11 @@ use ws::{connect, CloseCode, Message};
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
     computations::{PermComputation, PermSetup, PermSetupEnum},
-    enumerators::MMASTypes,
-    frontend_data::{PermGenData, PermMultiData},
+    enumerators::{MMASTypes, MutateFunction},
+    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
     problems::{
-        tsp_instance::{tsp_parser, Node, TSPInstance},
+        tsp_instance::{tsp_parser, TSPInstance},
         ProblemInstances,
     },
     searchspace::{perm_solution::PermSolution, Solution},
@@ -50,11 +49,13 @@ pub struct MMASPermSetup {
     /// How much the edge length weight statistically
     pub beta: f64,
     /// Indicates if the algorithm should run locally or on a cluster
-    pub local_computation: bool,
+    pub cluster_computation: bool,
     /// Highest possible pheromone value
     pub max_phero: f64,
     /// Lowest possible pheromone value
     pub min_phero: f64,
+    // Indicates if deterministic search should be performed when reaching an end condition
+    pub deterministic_search: bool,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
     /// The type of problem to be solved
@@ -82,7 +83,8 @@ pub struct ComputationMMASPerm {
     beta: Arc<f64>,
     end_conditions: EndConditions,
     minimize: Arc<bool>,
-    local_computation: bool,
+    cluster_computation: bool,
+    deterministic_search: bool,
     index: usize,
 }
 
@@ -118,9 +120,7 @@ impl ComputationMMASPerm {
             "Star" => {
                 mmas_type = MMASTypes::Star;
             }
-            _ => {
-                mmas_type = MMASTypes::Star;
-            }
+            _ => panic!("Unknown MMAS type"),
         };
 
         let problem_instance: ProblemInstances;
@@ -163,7 +163,8 @@ impl ComputationMMASPerm {
             beta: Arc::new(setup.beta),
             end_conditions,
             minimize: Arc::new(true),
-            local_computation: setup.local_computation,
+            cluster_computation: setup.cluster_computation,
+            deterministic_search: setup.deterministic_search,
             problem_instance: Arc::new(problem_instance),
             index: 0,
         }
@@ -188,16 +189,9 @@ impl ComputationMMASPerm {
 }
 
 impl PermComputation for ComputationMMASPerm {
-    fn run(
-        &mut self,
-        gen_data: &Arc<Mutex<VecDeque<PermGenData>>>,
-        genes_data: &Arc<Mutex<Vec<Node>>>,
-        next: &Arc<Mutex<u8>>,
-        stop: &Arc<Mutex<bool>>,
-        multi: &Arc<Mutex<PermMultiData>>,
-    ) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
-        let mut sent_genes = false;
+        let mut sent_immutable_data = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
 
@@ -220,7 +214,7 @@ impl PermComputation for ComputationMMASPerm {
         let mut receivers = vec![];
         let mut amount_of_threads: usize = available_parallelism().unwrap().into();
 
-        if self.local_computation {
+        if !self.cluster_computation {
             amount_of_threads *= 3;
             if amount_of_threads > self.ants {
                 amount_of_threads = self.ants;
@@ -264,7 +258,7 @@ impl PermComputation for ComputationMMASPerm {
             last_generation_change,
         ) {
             // Check if the current run needs to be terminated now
-            let stop_lock = stop.lock().unwrap();
+            let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
             drop(stop_lock);
             if stop_value {
@@ -280,7 +274,7 @@ impl PermComputation for ComputationMMASPerm {
             let solutions_made = Arc::new(Mutex::<Vec<PermSolution>>::new(vec![]));
 
             // Determine how to compute solutions
-            if self.local_computation {
+            if !self.cluster_computation {
                 // Using local multithreading:
                 // Send request for a solution per ant
                 for i in 0..self.ants {
@@ -386,36 +380,47 @@ impl PermComputation for ComputationMMASPerm {
             drop(solution_lock);
 
             // Write data
-            let mut multi_lock = multi.lock().unwrap();
-            let mut done = true;
+            let mut multi_lock = state.multi.lock().unwrap();
             let cur_gen_lock = self.current_generation.lock().unwrap();
             let fit_lock = fitnesses.lock().unwrap();
             let gen_lock = generations.lock().unwrap();
-            let sol_lock = self.solution.lock().unwrap();
+            let mut sol_lock = self.solution.lock().unwrap();
 
             generation = *cur_gen_lock;
             fitness = fit_lock[fit_lock.len() - 1];
             last_generation_change = gen_lock[gen_lock.len() - 1];
-
-            if !self.end_conditions.end_condition_reached(
+            let mut done: bool;
+            if self.end_conditions.end_condition_reached(
                 generation,
                 fitness,
                 last_generation_change,
             ) {
-                done = false;
-            } else {
+                done = true;
+                if self.deterministic_search {
+                    let original_fitness_function: MutateFunction =
+                        sol_lock.get_mutation_function();
+                    sol_lock.set_mutation_function(MutateFunction::DeterministicLocalSearch);
+                    loop {
+                        fitness = sol_lock.get_fitness();
+                        sol_lock.mutate();
+                        if sol_lock.get_fitness() == fitness {
+                            break;
+                        }
+                    }
+                    sol_lock.set_mutation_function(original_fitness_function);
+                }
+                // Check if other potential runs are done
                 multi_lock.finished_runs[self.index] = true;
-                let mut everyone_done = true;
                 for i in 0..multi_lock.finished_runs.len() {
-                    if multi_lock.finished_runs[i] == false {
-                        everyone_done = false;
+                    if !multi_lock.finished_runs[i] {
+                        done = false;
                         break;
                     }
                 }
-                if everyone_done {
-                    done = true;
-                }
+            } else {
+                done = false;
             }
+
             let mut solution = sol_lock.get_solution().clone();
             for gene in solution.iter_mut() {
                 *gene += 1
@@ -432,7 +437,12 @@ impl PermComputation for ComputationMMASPerm {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness();
                 }
-                _ => todo!(),
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmarking is not supported in the permutation searchspace")
+                }
+                ProblemInstances::KS(_) => {
+                    panic!("Knapsack is not supported in the permutation searchspace")
+                }
             }
 
             let (absolute_difference, percentage_difference): (usize, f64) =
@@ -449,14 +459,24 @@ impl PermComputation for ComputationMMASPerm {
                 time_spent: start_time.elapsed().as_millis() as usize,
             };
 
-            let next_lock = next.lock().unwrap();
-            let mut gen_data_lock = gen_data.lock().unwrap();
+            let next_lock = state.next.lock().unwrap();
+            let mut gen_data_lock = state.gen_data.lock().unwrap();
 
-            if !sent_genes {
-                let mut genes_data_lock = genes_data.lock().unwrap();
-                *genes_data_lock = sol_lock.get_tsp_instance_nodes().clone();
-                drop(genes_data_lock);
-                sent_genes = true;
+            if !sent_immutable_data {
+                match *self.problem_instance {
+                    ProblemInstances::TSP(_) => {
+                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        *tsp_instance_lock = sol_lock.get_tsp_instance_nodes().clone();
+                        drop(tsp_instance_lock);
+                    }
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                    ProblemInstances::KS(_) => {
+                        panic!("Benchmark problem is not supported in the permutation searchspace")
+                    }
+                }
+                sent_immutable_data = true;
             }
 
             drop(next_lock);

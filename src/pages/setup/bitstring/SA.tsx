@@ -8,7 +8,7 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = "exponential";
-	const defaultMutationFunction = "EqualDistFlip";
+	const defaultMutationFunction = "RLS";
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
 	const defaultPath = "KSLib/test.ks";
@@ -125,6 +125,10 @@ export default function SetupBitstringSA(): JSX.Element {
 							{
 								value: "EqualDistFlipImproved",
 								label: "Equal Distribution Flip (improved)"
+							},
+							{
+								value: "RLS",
+								label: "RLS, every generation one bit is flipped"
 							}
 						]}
 						onChange={(val: string) => {

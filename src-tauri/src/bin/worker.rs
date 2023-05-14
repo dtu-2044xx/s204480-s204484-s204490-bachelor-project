@@ -1,10 +1,10 @@
-use venom::{
+use venom_toolkit::{
     algorithms::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
     searchspace::perm_solution::PermSolution,
-    MessageState,
+    AlgoStates, MessageState,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 
@@ -16,7 +16,7 @@ impl Handler for Worker {
         println!("Connected to central");
 
         let state = MessageState {
-            state: venom::AlgoStates::WorkerConnected,
+            state: AlgoStates::WorkerConnected,
         };
         let json = serde_json::to_string(&state).unwrap();
         let _ = self.out.send(json);
@@ -28,7 +28,7 @@ impl Handler for Worker {
         if let Ok(text) = msg.into_text() {
             match serde_json::from_str::<MessageState>(&text) {
                 Ok(status) => match status.state {
-                    venom::AlgoStates::MMASPermReq {
+                    AlgoStates::MMASPermReq {
                         amount,
                         problem_instance,
                         alpha,
@@ -46,12 +46,12 @@ impl Handler for Worker {
                             );
                         }
                         let state = MessageState {
-                            state: venom::AlgoStates::TSPPermSols { sols },
+                            state: AlgoStates::TSPPermSols { sols },
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
                     }
-                    venom::AlgoStates::EAPermReq {
+                    AlgoStates::EAPermReq {
                         amount,
                         parents,
                         crossover_method,
@@ -64,7 +64,7 @@ impl Handler for Worker {
                             ));
                         }
                         let state = MessageState {
-                            state: venom::AlgoStates::TSPPermSols { sols },
+                            state: AlgoStates::TSPPermSols { sols },
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);

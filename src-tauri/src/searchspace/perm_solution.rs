@@ -28,6 +28,7 @@ impl Solution<Vec<usize>> for PermSolution {
     fn get_fitness(&self) -> usize {
         self.fitness
     }
+
     /// Calculates the fitness value of the caller based on its solution value.
     /// Takes no arguments.
     fn calculate_fitness(&mut self) {
@@ -71,7 +72,7 @@ impl Solution<Vec<usize>> for PermSolution {
                 let city: usize = self.solution.remove(index_1);
                 self.solution.insert(index_2, city);
             }
-            MutateFunction::TwoOptCheats => match self.problem_instance.clone() {
+            MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
                 ProblemInstances::TSP(tsp_instance) => {
                     for index_1 in 0..self.solution.len() {
                         for index_2 in (index_1 + 1)..self.solution.len() {
@@ -102,7 +103,7 @@ impl Solution<Vec<usize>> for PermSolution {
                 }
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
-            MutateFunction::TwoOptNormal => match self.problem_instance.clone() {
+            MutateFunction::TwoOpt => match self.problem_instance.clone() {
                 ProblemInstances::TSP(tsp_instance) => {
                     let numbers: Vec<usize> =
                         HelperFunctions::generate_numbers(2, self.solution.len());
@@ -132,7 +133,10 @@ impl Solution<Vec<usize>> for PermSolution {
                 }
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
-            _ => panic!("This mutation function is not supported in the permutation searchspace"),
+            _ => panic!(
+                "This mutation function ({:#?}) is not supported in the permutation searchspace",
+                self.mutate_func
+            ),
         }
     }
 }
@@ -269,7 +273,12 @@ impl PermSolution {
             _ => panic!("Other problems do not support this contructor"),
         }
     }
-
+    pub fn set_mutation_function(&mut self, mutate_function: MutateFunction) {
+        self.mutate_func = mutate_function;
+    }
+    pub fn get_mutation_function(&self) -> MutateFunction {
+        self.mutate_func.clone()
+    }
     /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
     /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
     /// index_1 has to be smaller than index_2
@@ -294,8 +303,8 @@ impl PermSolution {
     pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => tsp_instance.nodes.clone(),
-            ProblemInstances::Benchmark => todo!(),
-            ProblemInstances::KS(_) => todo!(),
+            ProblemInstances::Benchmark => panic!("Benchmarking does not support graph nodes"),
+            ProblemInstances::KS(_) => panic!("Knapsack does not support graph nodes"),
         }
     }
 }
@@ -312,7 +321,7 @@ mod tests {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
         let sol: PermSolution = PermSolution::new(
             ProblemInstances::TSP(tsp_instance),
-            MutateFunction::TwoOptCheats,
+            MutateFunction::DeterministicLocalSearch,
         );
         assert_eq!(sol.solution.len(), 4);
     }
@@ -336,7 +345,7 @@ mod tests {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             problem_instance: ProblemInstances::TSP(tsp_instance),
-            mutate_func: MutateFunction::TwoOptCheats,
+            mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution.calculate_fitness();
         assert_eq!(solution.fitness, 14);
@@ -346,7 +355,7 @@ mod tests {
             solution: vec![0, 2, 1, 3],
             fitness: 0,
             problem_instance: ProblemInstances::TSP(tsp_instance_2),
-            mutate_func: MutateFunction::TwoOptCheats,
+            mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution_2.calculate_fitness();
         assert_eq!(solution_2.fitness, 14);
@@ -387,7 +396,7 @@ mod tests {
             solution: vec![0, 1, 2, 3],
             fitness: 0,
             problem_instance: ProblemInstances::TSP(tsp_instance),
-            mutate_func: MutateFunction::TwoOptCheats,
+            mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution.two_opt_swap(1, 3);
         let expected_solution: Vec<usize> = vec![0, 1, 3, 2];
@@ -401,7 +410,7 @@ mod tests {
             solution: vec![0, 1, 2, 4, 3],
             fitness: 0,
             problem_instance: ProblemInstances::TSP(tsp_instance),
-            mutate_func: MutateFunction::TwoOptCheats,
+            mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution.calculate_fitness();
         let original_fitness: usize = solution.fitness;

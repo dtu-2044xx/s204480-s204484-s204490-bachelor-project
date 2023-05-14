@@ -1,29 +1,38 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
 import {type Node} from "../rustTypes";
-import type {t} from "../pages/computation/TSP";
 
-interface props {
-	start: boolean;
-	StateData: t;
+interface drawingData {
 	genes: Node[];
 	solutionHis: number[];
+	start: boolean;
 }
 
-interface statType {
-	setupDone: boolean;
+interface StaticData {
+	diameter: number;
 	drawGenes: Node[];
-	scaleFactor: number;
 	offsetX: number;
 	offsetY: number;
-	diameter: number;
+	scaleFactor: number;
+	setupDone: boolean;
 }
 
+/**
+ * ?
+ * @returns ?
+ */
 function dim(): {width: number; height: number} {
 	const container = document.getElementById("TSP-Solution-Container");
 	return {width: container?.clientWidth ?? 500, height: container?.clientHeight ?? 300};
 }
 
+/**
+ * Scales the genes coordinate to fit within the p5 canvas' coordinate system
+ * @param p5 The p5Types
+ * @param genes The genes that needs to be drawn
+ * @param diameter The diameter of circle each gene is graphically represented as
+ * @returns The list of genes with scaled coordinates
+ */
 function scaleGenes(p5: p5Types, genes: Node[], diameter: number): Node[] {
 	const genesX = genes.map((gene) => gene.x);
 	const genesY = genes.map((gene) => gene.y);
@@ -42,6 +51,13 @@ function scaleGenes(p5: p5Types, genes: Node[], diameter: number): Node[] {
 	);
 }
 
+/**
+ * Draws the genes on the canvas
+ * @param p5 The p5 types
+ * @param genes The genes that needs to be drawn
+ * @param diameter The diameter of circle each gene is graphically represented as
+ * @param scale ?
+ */
 function drawCities(p5: p5Types, genes: Node[], diameter: number, scale: number): void {
 	genes.forEach((gene) => {
 		p5.strokeWeight(1 / scale);
@@ -56,6 +72,13 @@ function drawCities(p5: p5Types, genes: Node[], diameter: number, scale: number)
 	});
 }
 
+/**
+ * Drawns the edges between the genes, i.e. the solution
+ * @param p5 The p5 types
+ * @param drawGenes The genes that is used
+ * @param solution The solution that needs to be drawn
+ * @param scale ?
+ */
 function drawSolution(p5: p5Types, drawGenes: Node[], solution: number[], scale: number): void {
 	p5.stroke(150);
 	p5.strokeWeight(2 / scale);
@@ -68,7 +91,10 @@ function drawSolution(p5: p5Types, drawGenes: Node[], solution: number[], scale:
 	p5.endShape(p5.CLOSE);
 }
 
-const stat: statType = {
+/**
+ * Static data for local state management
+ */
+const staticData: StaticData = {
 	setupDone: false,
 	drawGenes: [],
 	scaleFactor: 1,
@@ -77,43 +103,58 @@ const stat: statType = {
 	diameter: 14
 };
 
-export default function SolutionGraph({start, StateData, genes, solutionHis}: props): JSX.Element {
+/**
+ * The component that gets rendered
+ */
+export default function SolutionGraph({genes, solutionHis, start}: drawingData): JSX.Element {
+	/**
+	 * A p5 function that is called once when this component is rendered
+	 */
 	function setup(p5: p5Types, canvasParentRef: Element): void {
 		if (!start) return;
 		const canvas = p5.createCanvas(dim().width, dim().height).parent(canvasParentRef);
 
 		canvas.doubleClicked(() => {
-			stat.offsetX = 0;
-			stat.offsetY = 0;
-			stat.scaleFactor = 1;
+			staticData.offsetX = 0;
+			staticData.offsetY = 0;
+			staticData.scaleFactor = 1;
 		});
 
 		canvas.mouseWheel((event: WheelEvent) => {
 			event.preventDefault();
 			const s = 1 - event.deltaY / 1000;
 			const mouse = p5.createVector(p5.mouseX, p5.mouseY);
-			const offset = p5.createVector(stat.offsetX, stat.offsetY);
-			stat.scaleFactor *= s;
+			const offset = p5.createVector(staticData.offsetX, staticData.offsetY);
+			staticData.scaleFactor *= s;
 			offset.sub(mouse).mult(s).add(mouse);
-			stat.offsetX = offset.x;
-			stat.offsetY = offset.y;
+			staticData.offsetX = offset.x;
+			staticData.offsetY = offset.y;
 		});
-		stat.drawGenes = scaleGenes(p5, genes, stat.diameter);
-		stat.setupDone = true;
+		staticData.drawGenes = scaleGenes(p5, genes, staticData.diameter);
+		staticData.setupDone = true;
 	}
 
+	/**
+	 * Called when the GUI window gets resized
+	 */
 	function windowResized(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		stat.drawGenes = scaleGenes(p5, genes, stat.diameter);
+		staticData.drawGenes = scaleGenes(p5, genes, staticData.diameter);
 	}
 
+	/**
+	 * Called when mouse is clicked on p5 canvas
+	 */
 	function mouseClicked(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		stat.drawGenes = scaleGenes(p5, genes, stat.diameter);
+		staticData.drawGenes = scaleGenes(p5, genes, staticData.diameter);
 	}
 
+	/**
+	 * Used to move the drawing if the mouse pans arond inside the canvas
+	 */
 	function pan(p5: p5Types): void {
-		const offset = p5.createVector(stat.offsetX, stat.offsetY);
+		const offset = p5.createVector(staticData.offsetX, staticData.offsetY);
 
 		p5.translate(offset.x, offset.y);
 		if (p5.mouseX < 0 || p5.mouseX > dim().width || p5.mouseY < 0 || p5.mouseY > dim().height) {
@@ -125,17 +166,20 @@ export default function SolutionGraph({start, StateData, genes, solutionHis}: pr
 			offset.y -= p5.pmouseY - p5.mouseY;
 		}
 
-		stat.offsetX = offset.x;
-		stat.offsetY = offset.y;
+		staticData.offsetX = offset.x;
+		staticData.offsetY = offset.y;
 	}
 
+	/**
+	 * A p5 function that is called every frame after `setup()` is done
+	 */
 	function draw(p5: p5Types): void {
 		if (start) {
-			if (!stat.setupDone) {
+			if (!staticData.setupDone) {
 				p5.setup();
 			}
 			pan(p5);
-			p5.scale(stat.scaleFactor);
+			p5.scale(staticData.scaleFactor);
 			p5.frameRate(15);
 			/* Clear the drawing such that a new solution is not drawn on top of an old one */
 			p5.clear();
@@ -143,14 +187,14 @@ export default function SolutionGraph({start, StateData, genes, solutionHis}: pr
 			/* Draw the solution */
 			// drawSolution(p5, stat.drawGenes, StateData.solution, stat.scaleFactor);
 
-			drawSolution(p5, stat.drawGenes, solutionHis, stat.scaleFactor);
+			drawSolution(p5, staticData.drawGenes, solutionHis, staticData.scaleFactor);
 
 			/* Draw all the cities */
-			drawCities(p5, stat.drawGenes, stat.diameter, stat.scaleFactor);
+			drawCities(p5, staticData.drawGenes, staticData.diameter, staticData.scaleFactor);
 
 			// if (data.done) p5.noLoop();
 		} else {
-			stat.setupDone = false;
+			staticData.setupDone = false;
 		}
 	}
 	return (
