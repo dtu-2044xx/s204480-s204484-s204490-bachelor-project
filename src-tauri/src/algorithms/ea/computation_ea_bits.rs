@@ -114,11 +114,6 @@ impl BitComputation for ComputationEABits {
                 offspring.calculate_fitness();
                 offsprings.push(offspring);
             }
-            // If not keeping the child, give the parent the next_pos of the child
-            // Optimize to not check mutate function every time and to work with other than (1 + 1) EA?
-            if self.mutate_func == MutateFunction::EqualDistFlipImproved {
-                self.population.get_mut_population()[0].set_next_pos(offsprings[0].get_next_pos());
-            }
             // is mu + lambda EA
             if self.is_plus_ea {
                 self.population.get_mut_population().append(&mut offsprings);

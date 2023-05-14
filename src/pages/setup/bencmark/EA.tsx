@@ -74,13 +74,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (
-			setupObj.mutationFunc === "EqualDistFlipImproved" &&
-			(setupObj.mu !== 1 || setupObj.lambda !== 1)
-		) {
-			setValidInput(false);
-			setValidityLabel("Improved Equal Distribution Flipping only works for (1 + 1) EA");
-		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
+		if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
