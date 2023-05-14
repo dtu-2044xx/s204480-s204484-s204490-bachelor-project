@@ -121,6 +121,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
+						searchable
 						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
 						placeholder={defaultMMASTypeStr}
 						data={[

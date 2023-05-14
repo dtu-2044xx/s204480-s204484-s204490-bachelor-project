@@ -1,3 +1,4 @@
+import {writeFile} from "fs";
 import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
@@ -20,6 +21,10 @@ class SetupBenchmarkEA {
 
 	get mutateMethod(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mutateMethod");
+	}
+
+	get crossoverMethod(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#crossoverMethod");
 	}
 
 	get fitnessFunc(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -53,6 +58,7 @@ describe("EA benchmark experiment", () => {
 	const page = new SetupBenchmarkEA();
 	const onemax: number[] = [];
 	const leadingones: number[] = [];
+	const rls: number[] = [];
 
 	beforeEach(async () => {
 		await page.open();
@@ -60,8 +66,13 @@ describe("EA benchmark experiment", () => {
 
 	it("OneMax", async () => {
 		for (let index = 100; index <= 3000; index += 100) {
-			await page.numberOfRuns.setValue(100);
+			await page.mu.setValue(1);
+			await page.lambda.setValue(1);
 			await page.bitStrSize.setValue(index);
+			await changeSelect(page.mutateMethod, "All");
+			await changeSelect(page.crossoverMethod, "None");
+			await changeSelect(page.fitnessFunc, "OneMax");
+			await page.numberOfRuns.setValue(100);
 			await page.startBtn.click();
 			const t = await $("#doneIndicator");
 			await t.waitUntil(
@@ -77,14 +88,39 @@ describe("EA benchmark experiment", () => {
 		}
 	});
 
+	it("OneMax RLS", async () => {
+		for (let index = 100; index <= 3000; index += 100) {
+			await page.mu.setValue(1);
+			await page.lambda.setValue(1);
+			await page.bitStrSize.setValue(index);
+			await changeSelect(page.mutateMethod, "RLS");
+			await changeSelect(page.crossoverMethod, "None");
+			await changeSelect(page.fitnessFunc, "OneMax");
+			await page.numberOfRuns.setValue(100);
+			await page.startBtn.click();
+			const t = await $("#doneIndicator");
+			await t.waitUntil(
+				async function () {
+					return (await t.getText()) === "true";
+				},
+				{
+					timeout: 10000000
+				}
+			);
+			rls.push(parseInt(await $("#averageNum").getText()));
+			await $("#backBtn").click();
+		}
+	});
+
 	it("LeadingOnes", async () => {
 		for (let index = 100; index <= 1000; index += 100) {
-			await page.numberOfRuns.setValue(100);
+			await page.mu.setValue(1);
+			await page.lambda.setValue(1);
 			await page.bitStrSize.setValue(index);
-			await changeSelect(
-				page.fitnessFunc,
-				"Fitness is measured by amount of 1-bits before t"
-			);
+			await changeSelect(page.mutateMethod, "All");
+			await changeSelect(page.crossoverMethod, "None");
+			await changeSelect(page.fitnessFunc, "LeadingOnes");
+			await page.numberOfRuns.setValue(100);
 			await page.startBtn.click();
 			const t = await $("#doneIndicator");
 			await t.waitUntil(
@@ -97,8 +133,21 @@ describe("EA benchmark experiment", () => {
 			);
 			leadingones.push(parseInt(await $("#averageNum").getText()));
 			await $("#backBtn").click();
-			console.log("onemax result", onemax);
-			console.log("leadingones", leadingones);
+			writeFile("./ea-onemax.txt", JSON.stringify(onemax), function (err) {
+				if (err) {
+					console.error("Crap happens");
+				}
+			});
+			writeFile("./ea-leadingones.txt", JSON.stringify(leadingones), function (err) {
+				if (err) {
+					console.error("Crap happens");
+				}
+			});
+			writeFile("./ea-rls.txt", JSON.stringify(rls), function (err) {
+				if (err) {
+					console.error("Crap happens");
+				}
+			});
 		}
 	});
 });
