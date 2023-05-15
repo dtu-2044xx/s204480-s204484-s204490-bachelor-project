@@ -72,6 +72,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
             next: arc.next.clone(),
             stop: arc.stop.clone(),
             multi: arc.multi.clone(),
+            ip: arc.ip.clone(),
         };
         let setup_clone = setup.clone();
 
@@ -313,9 +314,10 @@ fn stop_bit(arc: State<BitState>) {
 }
 
 #[tauri::command]
-fn check_cluster_status() -> bool {
+fn check_cluster_status(arc: State<PermState>) -> bool {
     let rtn = Arc::new(Mutex::new(false));
-    connect("ws://127.0.0.1:5556", |out| {
+    let ip = format!("ws://{}", arc.ip.lock().unwrap());
+    connect(ip, |out| {
         let state = MessageState {
             state: AlgoStates::CheckStatus,
         };
@@ -344,6 +346,12 @@ fn check_cluster_status() -> bool {
     *rtn_lock
 }
 
+#[tauri::command]
+fn set_central_ip(arc: State<PermState>, ip: String) {
+    let mut ip_lock = arc.ip.lock().unwrap();
+    *ip_lock = ip;
+}
+
 fn main() {
     let init_bit_multi_data = BitMultiData {
         generations: vec![],
@@ -369,6 +377,7 @@ fn main() {
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_perm_multi_data)),
+            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         })
         .manage(BitState {
             gen_data: Arc::new(Mutex::new(vec![])),
@@ -392,7 +401,8 @@ fn main() {
             get_bit_multi,
             get_bitstr_size,
             get_perm_multi,
-            check_cluster_status
+            check_cluster_status,
+            set_central_ip,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

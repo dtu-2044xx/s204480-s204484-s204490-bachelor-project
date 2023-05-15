@@ -1,3 +1,5 @@
+use clap::Parser;
+use std::net::IpAddr;
 use venom_toolkit::{
     algorithms::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
@@ -7,6 +9,16 @@ use venom_toolkit::{
     AlgoStates, MessageState,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
+
+#[derive(Debug, Parser)]
+struct Cli {
+    /// Optional IP override. Default is 127.0.0.1
+    #[arg(long)]
+    ip: Option<IpAddr>,
+    /// Optional port override. Default is 5556
+    #[arg(short, long, value_parser = clap::value_parser!(u16).range(1..))]
+    port: Option<u16>,
+}
 
 struct Worker {
     out: Sender,
@@ -81,5 +93,17 @@ impl Handler for Worker {
 }
 
 fn main() {
-    connect("ws://127.0.0.1:5556", |out| Worker { out }).unwrap();
+    let mut ip = "127.0.0.1".to_string();
+    let mut port = 5556;
+
+    let cli = Cli::parse();
+    if cli.ip.is_some() {
+        ip = cli.ip.unwrap().to_string();
+    }
+    if cli.port.is_some() {
+        port = cli.port.unwrap();
+    }
+    let url = format!("ws://{ip}:{port}");
+
+    connect(url, |out| Worker { out }).unwrap();
 }

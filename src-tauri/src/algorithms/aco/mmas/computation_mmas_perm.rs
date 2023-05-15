@@ -289,7 +289,8 @@ impl PermComputation for ComputationMMASPerm {
                 }
             } else {
                 // Using cluster
-                connect("ws://127.0.0.1:5556", |out| {
+                let ip = format!("ws://{}", state.ip.lock().unwrap());
+                connect(ip, |out| {
                     let phero_lock = self.pheromones.lock().unwrap();
                     let tsp_instance = &*self.problem_instance;
                     let state = MessageState {

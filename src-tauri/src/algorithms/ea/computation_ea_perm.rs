@@ -166,7 +166,8 @@ impl PermComputation for ComputationEAPerm {
                 }
             } else {
                 // Using cluster
-                connect("ws://127.0.0.1:5556", |out| {
+                let ip = format!("ws://{}", state.ip.lock().unwrap());
+                connect(ip, |out| {
                     let state = MessageState {
                         state: crate::AlgoStates::EAPermReq {
                             amount: self.lambda,

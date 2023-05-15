@@ -21,7 +21,7 @@ import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
 
 export default function App(): JSX.Element {
-	const defaultSettings: SettingsParam = {color: "blue"};
+	const defaultSettings: SettingsParam = {color: "blue", centralIp: "127.0.0.1:5556"};
 	const [colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
 		key: "mantine-color-scheme",
 		defaultValue: "light"

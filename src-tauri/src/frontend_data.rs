@@ -62,6 +62,8 @@ pub struct PermState {
     pub multi: Arc<Mutex<PermMultiData>>,
     /// A vector containing the chosen TSP problem's node/genes/cities. This never changes during a run.
     pub tsp_instance: Arc<Mutex<Vec<Node>>>,
+    /// Central cluster IP address
+    pub ip: Arc<Mutex<String>>,
 }
 
 /// Object that contains information about a single generation from a bitstring/benchmark algorithm

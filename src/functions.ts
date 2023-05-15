@@ -113,3 +113,21 @@ export const premadeFiles = [
 	{value: "vm1084.tsp", label: "vm1084"},
 	{value: "vm1748.tsp", label: "vm1748"}
 ];
+
+/**
+ * IP address regex from https://stackoverflow.com/a/27434991
+ * Port regex was created by https://3widgets.com/
+ * @param ipaddress The IP address to validate
+ * @returns An empty string if valid, otherwise a string saying it is invalid
+ */
+export function ValidateIPaddress(ipaddress: string): string {
+	if (
+		/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?):([1-9]|[1-9]\d{1,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/.test(
+			ipaddress
+		)
+	) {
+		return "";
+	} else {
+		return "The IP address is invalid";
+	}
+}

@@ -1,7 +1,20 @@
-use std::sync::{Arc, Mutex};
-
+use clap::Parser;
+use std::{
+    net::IpAddr,
+    sync::{Arc, Mutex},
+};
 use venom_toolkit::{searchspace::perm_solution::PermSolution, AlgoStates, MessageState};
 use ws::{listen, Handler, Message, Sender};
+
+#[derive(Debug, Parser)]
+struct Cli {
+    /// Optional IP override. Default is 127.0.0.1
+    #[arg(long)]
+    ip: Option<IpAddr>,
+    /// Optional port override. Default is 5556
+    #[arg(short, long, value_parser = clap::value_parser!(u16).range(1..))]
+    port: Option<u16>,
+}
 
 #[derive(Debug)]
 struct Central {
@@ -115,10 +128,22 @@ impl Handler for Central {
 }
 
 fn main() {
+    let mut ip = "127.0.0.1".to_string();
+    let mut port = 5556;
+
+    let cli = Cli::parse();
+    if cli.ip.is_some() {
+        ip = cli.ip.unwrap().to_string();
+    }
+    if cli.port.is_some() {
+        port = cli.port.unwrap();
+    }
+    let addr = format!("{ip}:{port}");
+
     let request_amount = Arc::new(Mutex::new(0));
     let sols = Arc::new(Mutex::new(vec![]));
     let workers = Arc::new(Mutex::new(0));
-    listen("127.0.0.1:5556", |out| Central {
+    listen(addr, |out| Central {
         out,
         sols: Arc::clone(&sols),
         request_amount: Arc::clone(&request_amount),
