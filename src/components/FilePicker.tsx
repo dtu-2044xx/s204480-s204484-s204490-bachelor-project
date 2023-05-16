@@ -64,9 +64,9 @@ export default function FilePicker({
 			case "tsp":
 				setProblem("tsp");
 				return fileName + " (Traveling Salesman Problem)";
-			case "nk":
-				setProblem("nk");
-				return fileName + " (Napsack Problem)";
+			case "ks":
+				setProblem("ks");
+				return fileName + " (Knapsack Problem)";
 			case "json":
 				setProblem("json");
 				parseJSON(path);

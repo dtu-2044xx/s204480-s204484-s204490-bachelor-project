@@ -4,7 +4,8 @@ import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {convertTimeLimit} from "../../../functions";
+import {convertTimeLimit, premadeBitstringFiles} from "../../../functions";
+import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
@@ -12,7 +13,7 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultMutationFunc = "EqualDistFlip";
 	const defaultCrossoverMethod = "none";
 	const defaultAmountOfRuns = 1;
-	const defaultPath = "KSLib/test.ks";
+	const defaultFilePath = "KSLib/test.ks";
 	const defaultProblem = "ks";
 	const defaultGenCount = 2_000;
 	const defaultTimeLimit = 0;
@@ -26,7 +27,7 @@ export default function SetupBitstringEA(): JSX.Element {
 		fitnessFunc: "",
 		mutationFunc: defaultMutationFunc,
 		amountOfRuns: defaultAmountOfRuns,
-		path: defaultPath,
+		path: defaultFilePath,
 		problemType: defaultProblem,
 		changeLimit: defaultChangeLimit,
 		fitnessLimit: defaultFitnessLimit,
@@ -39,6 +40,11 @@ export default function SetupBitstringEA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	const [JSON, setJSON] = useState<JSON>();
+	const preComputed = setupObj.problemType === "json";
+	const dirKSLib = "KSLib/";
+
 	appShellPropsSetter({
 		headerText: "EA Bitstring Setup",
 		footer: {
@@ -58,11 +64,13 @@ export default function SetupBitstringEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: startEA,
+			start: preComputed ? () => {} : startEA,
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark"
+					: "/ComputationBenchmark",
+			state: {fileDataIn: JSON},
+			problem: setupObj.problemType
 		}
 	});
 
@@ -103,6 +111,9 @@ export default function SetupBitstringEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
+		} else if (setupObj.problemType !== "ks") {
+			setValidInput(false);
+			setValidityLabel("Only knapsack problems are supported for EA bitstring");
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -117,10 +128,52 @@ export default function SetupBitstringEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<FilePicker
+				buttonText="Choose Problem"
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
+				defaultFilePath={defaultFilePath}
+				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setJSON}
+			/>
+			<Select
+				value={premadeFile}
+				id="ressourceFileSelect"
+				label={
+					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+				}
+				placeholder={setupObj.path.slice(
+					setupObj.path.lastIndexOf("/") + 1,
+					setupObj.path.lastIndexOf(".")
+				)}
+				data={premadeBitstringFiles}
+				onChange={(val: string) => {
+					setPremadeFile(val);
+					setSetupObj({
+						...setupObj,
+						path: dirKSLib + val ?? defaultFilePath,
+						problemType: defaultProblem
+					});
+					const filePickerText: HTMLElement | null =
+						document.querySelector("#filePickerText");
+					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+
+					const filePickerAlert: HTMLElement | null =
+						document.querySelector("#filePickerAlert");
+					filePickerAlert?.setAttribute("hidden", "true");
+				}}
+				searchable
+				nothingFound="That method was not found"
+			/>
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
+						disabled={preComputed}
 						// label="Generation count"
 						label={
 							<TextWithTooltip
@@ -140,6 +193,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Time limit"
@@ -162,6 +216,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Desired fitness value."
@@ -179,6 +234,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Limit without change."
@@ -196,6 +252,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
+						disabled={preComputed}
 						label={<TextWithTooltip text="µ (mu)" info="Population size." />}
 						placeholder={String(defaultMu)}
 						min={1}
@@ -208,6 +265,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
+						disabled={preComputed}
 						label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
 						placeholder={String(defaultLambda)}
 						min={1}
@@ -219,6 +277,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation method"
@@ -250,6 +309,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Crossover method"
@@ -274,6 +334,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip

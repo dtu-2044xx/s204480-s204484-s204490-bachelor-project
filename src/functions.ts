@@ -114,6 +114,8 @@ export const premadeFiles = [
 	{value: "vm1748.tsp", label: "vm1748"}
 ];
 
+export const premadeBitstringFiles = [{value: "test.ks", label: "test"}];
+
 /**
  * IP address regex from https://stackoverflow.com/a/27434991
  * Port regex was created by https://3widgets.com/

@@ -1,9 +1,11 @@
 import {Stack, NumberInput, Select, Grid} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {premadeBitstringFiles} from "../../../functions";
+import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -11,7 +13,7 @@ export default function SetupBitstringSA(): JSX.Element {
 	const defaultMutationFunction = "RLS";
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
-	const defaultPath = "KSLib/test.ks";
+	const defaultFilePath = "KSLib/test.ks";
 	const defaultProblem = "ks";
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,
@@ -21,12 +23,23 @@ export default function SetupBitstringSA(): JSX.Element {
 		mutationFunc: defaultMutationFunction,
 		mutationProbability: defaultMutationProbability,
 		amountOfRuns: 1,
-		path: defaultPath,
+		path: defaultFilePath,
 		problemType: defaultProblem
 	});
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	const [JSON, setJSON] = useState<JSON>();
+	const preComputed = setupObj.problemType === "json";
+	const dirKSLib = "KSLib/";
 
 	appShellPropsSetter({
 		headerText: "SA Bitstring Setup",
+		footer: {
+			message: [{text: validityLabel}]
+		},
 		backTo: "/SetupBitstringSA",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
@@ -40,12 +53,14 @@ export default function SetupBitstringSA(): JSX.Element {
 			BackToSetup: true
 		},
 		computation: {
-			validInput: true,
-			start: startSA,
+			validInput,
+			start: preComputed ? () => {} : startSA,
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark"
+					: "/ComputationBenchmark",
+			state: {fileDataIn: JSON},
+			problem: setupObj.problemType
 		}
 	});
 
@@ -60,13 +75,71 @@ export default function SetupBitstringSA(): JSX.Element {
 			});
 	}
 
+	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
+	function checkInput(): void {
+		if (setupObj.problemType !== "ks") {
+			setValidInput(false);
+			setValidityLabel("Only knapsack problems are supported for SA bitstring");
+		} else {
+			setValidInput(true);
+			setValidityLabel("");
+		}
+	}
+
+	/* Checks the input everytime the user changes it */
+	useEffect(() => {
+		checkInput();
+	}, [setupObj]);
+
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<FilePicker
+				buttonText="Choose Problem"
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
+				defaultFilePath={defaultFilePath}
+				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setJSON}
+			/>
+			<Select
+				value={premadeFile}
+				id="ressourceFileSelect"
+				label={
+					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+				}
+				placeholder={setupObj.path.slice(
+					setupObj.path.lastIndexOf("/") + 1,
+					setupObj.path.lastIndexOf(".")
+				)}
+				data={premadeBitstringFiles}
+				onChange={(val: string) => {
+					setPremadeFile(val);
+					setSetupObj({
+						...setupObj,
+						path: dirKSLib + val ?? defaultFilePath,
+						problemType: defaultProblem
+					});
+					const filePickerText: HTMLElement | null =
+						document.querySelector("#filePickerText");
+					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+
+					const filePickerAlert: HTMLElement | null =
+						document.querySelector("#filePickerAlert");
+					filePickerAlert?.setAttribute("hidden", "true");
+				}}
+				searchable
+				nothingFound="That method was not found"
+			/>
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="temp"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Start Temperature"
@@ -86,6 +159,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="cooling"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Cooling Schedule"
@@ -110,6 +184,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation method"
@@ -144,6 +219,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mutateProb"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation Probability"
@@ -164,6 +240,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
