@@ -69,7 +69,7 @@ impl Pheromones<Vec<usize>> for PheromonesPerm {
     }
 
     fn lookup(&self, src: usize, dest: usize) -> f64 {
-        self.values[src][dest].clone()
+        self.values[src][dest]
     }
 }
 

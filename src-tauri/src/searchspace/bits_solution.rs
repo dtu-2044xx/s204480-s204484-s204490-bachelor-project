@@ -81,7 +81,7 @@ impl Solution<BitVec> for BitsSolution {
                 for i in 0..self.solution.len() {
                     let r: f64 = thread_rng().gen_range(0.0..1.0);
                     if r <= (1.0 / self.solution.len() as f64) {
-                        let val = !self.solution[i].clone();
+                        let val = !self.solution[i];
                         self.solution.set(i, val);
                     }
                 }
@@ -119,7 +119,7 @@ impl BitsSolution {
         if pos > length {
             pos = -1;
         }
-        return pos;
+        pos
     }
 
     /// Creates a new TSPSolution object with a bitstring of given size. The fitness value will default to 0.
@@ -174,7 +174,7 @@ impl BitsSolution {
         let mut solution = BitVec::from_elem(probs.len(), false);
         for i in 0..solution.len() {
             let r: f64 = thread_rng().gen_range(0.0..1.0);
-            if r <= probs.get(i).unwrap().clone() {
+            if r <= *probs.get(i).unwrap() {
                 solution.set(i, true);
             }
         }

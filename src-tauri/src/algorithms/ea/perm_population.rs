@@ -54,8 +54,8 @@ impl Population<PermSolution> for PermPopulation {
         let mut individuals_to_return: Vec<PermSolution> = vec![];
         let numbers: Vec<usize> =
             HelperFunctions::generate_numbers(amount, self.get_population().len());
-        for i in 0..numbers.len() {
-            individuals_to_return.insert(i, self.get_population()[numbers[i]].clone());
+        for (i, number) in numbers.iter().enumerate() {
+            individuals_to_return.insert(i, self.get_population()[*number].clone());
         }
         individuals_to_return
     }
@@ -122,7 +122,7 @@ mod tests {
             MutateFunction::DeterministicLocalSearch,
         );
         assert_eq!(population.get_population().len(), 5);
-        assert_eq!(population.minimize, true);
+        assert!(population.minimize);
     }
     #[test]
     fn test_select() {
@@ -160,7 +160,7 @@ mod tests {
         let solution_1: PermSolution = PermSolution::new_raw(
             vec![0, 1, 2, 3],
             0,
-            ProblemInstances::TSP(tsp_instance_1.clone()),
+            ProblemInstances::TSP(tsp_instance_1),
             MutateFunction::DeterministicLocalSearch,
         );
         let solution_2: PermSolution = PermSolution::new_raw(

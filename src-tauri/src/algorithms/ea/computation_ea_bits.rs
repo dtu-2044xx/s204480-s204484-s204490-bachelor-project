@@ -271,7 +271,7 @@ impl ComputationEABits {
             current_generation: 0,
             mu: setup.mu,
             lambda: setup.lambda,
-            mutate_func: mutate_func.clone(),
+            mutate_func,
             fitness_func,
             mut_prob,
             population,
@@ -348,7 +348,7 @@ mod test {
         assert_eq!(ea.lambda, 1);
         assert_eq!(ea.mutate_func, MutateFunction::EqualDistFlip);
         assert_eq!(ea.mut_prob, 0.125);
-        assert_eq!(ea.is_plus_ea, true);
+        assert!(ea.is_plus_ea);
         assert_eq!(ea.population.get_population().len(), 1);
         assert_eq!(ea.fitness_func, FitnessFunction::OneMax);
         assert_eq!(ea.optimal_fitness, 8);

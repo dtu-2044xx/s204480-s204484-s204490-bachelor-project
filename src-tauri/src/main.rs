@@ -251,7 +251,7 @@ fn get_bitstr_size(arc: State<BitState>) -> usize {
     let next_lock = arc.next.lock().unwrap();
     let bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
     drop(next_lock);
-    let res = bitstr_size_front_lock.clone();
+    let res = *bitstr_size_front_lock;
     drop(bitstr_size_front_lock);
     res
 }

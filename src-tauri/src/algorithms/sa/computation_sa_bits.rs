@@ -244,8 +244,8 @@ impl ComputationSABits {
 
     pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => return temperature - 1.,
-            CoolingSchedule::Exponential => return temperature * self.alpha,
+            CoolingSchedule::Linear => temperature - 1.,
+            CoolingSchedule::Exponential => temperature * self.alpha,
         }
     }
 

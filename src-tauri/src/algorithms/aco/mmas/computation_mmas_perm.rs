@@ -112,14 +112,9 @@ impl ComputationMMASPerm {
             true,
         );
 
-        let mmas_type: MMASTypes;
-        match setup.mmas_type_str.as_str() {
-            "NonStar" => {
-                mmas_type = MMASTypes::NonStar;
-            }
-            "Star" => {
-                mmas_type = MMASTypes::Star;
-            }
+        let mmas_type: MMASTypes = match setup.mmas_type_str.as_str() {
+            "NonStar" => MMASTypes::NonStar,
+            "Star" => MMASTypes::Star,
             _ => panic!("Unknown MMAS type"),
         };
 
@@ -232,11 +227,10 @@ impl PermComputation for ComputationMMASPerm {
 
                 spawn(move || loop {
                     let make_one = rx_thread.recv();
-                    let _ok_l: bool;
-                    match make_one {
-                        Ok(ok) => _ok_l = ok,
+                    let _ok_l: bool = match make_one {
+                        Ok(ok) => ok,
                         Err(_) => break,
-                    }
+                    };
                     let mut sols: Vec<PermSolution> = vec![];
                     let phero_lock = pheromones.lock().unwrap();
                     let sol = ComputationMMASPerm::create_new_solution(
@@ -339,21 +333,17 @@ impl PermComputation for ComputationMMASPerm {
             let solutions_made_lock = solutions_made.lock().unwrap();
             let mut solution_lock = self.solution.lock().unwrap();
             for sol in &*solutions_made_lock {
+                if sol.get_fitness() <= solution_lock.get_fitness() && *self.minimize {
+                    *solution_lock = sol.clone();
+                }
                 match *self.mmas_type {
                     MMASTypes::NonStar => {
-                        if sol.get_fitness() <= solution_lock.get_fitness() && *self.minimize {
-                            *solution_lock = sol.clone();
-                        } else if sol.get_fitness() >= solution_lock.get_fitness()
-                            && !*self.minimize
-                        {
+                        if sol.get_fitness() >= solution_lock.get_fitness() && !*self.minimize {
                             *solution_lock = sol.clone();
                         }
                     }
                     MMASTypes::Star => {
-                        if sol.get_fitness() < solution_lock.get_fitness() && *self.minimize {
-                            *solution_lock = sol.clone();
-                        } else if sol.get_fitness() > solution_lock.get_fitness() && !*self.minimize
-                        {
+                        if sol.get_fitness() > solution_lock.get_fitness() && !*self.minimize {
                             *solution_lock = sol.clone();
                         }
                     }

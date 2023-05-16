@@ -26,14 +26,11 @@ struct Central {
 
 impl Handler for Central {
     fn on_close(&mut self, code: ws::CloseCode, _: &str) {
-        match code {
-            ws::CloseCode::Abnormal => {
-                let mut workers_lock = self.workers.lock().unwrap();
-                *workers_lock -= 1;
-                println!("Workers connected: {}", *workers_lock);
-                drop(workers_lock);
-            }
-            _ => {}
+        if code == ws::CloseCode::Abnormal {
+            let mut workers_lock = self.workers.lock().unwrap();
+            *workers_lock -= 1;
+            println!("Workers connected: {}", *workers_lock);
+            drop(workers_lock);
         }
     }
 

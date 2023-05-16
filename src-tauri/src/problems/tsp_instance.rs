@@ -98,18 +98,13 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
         .unwrap();
 
         // Consumes the iterator, returns an (Optional) String
-        for line in lines {
-            if let Ok(ip) = line {
-                match re.captures(&ip) {
-                    Some(caps) => {
-                        tsp.nodes.push(Node {
-                            index: caps[1].parse::<usize>().unwrap(),
-                            x: caps[2].parse::<f32>().unwrap(),
-                            y: caps[3].parse::<f32>().unwrap(),
-                        });
-                    }
-                    None => (),
-                }
+        for line in lines.flatten() {
+            if let Some(caps) = re.captures(&line) {
+                tsp.nodes.push(Node {
+                    index: caps[1].parse::<usize>().unwrap(),
+                    x: caps[2].parse::<f32>().unwrap(),
+                    y: caps[3].parse::<f32>().unwrap(),
+                });
             }
         }
     }
@@ -122,22 +117,19 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
     if let Ok(lines) = read_lines(path_to_optimal) {
         let mut solution: Vec<usize> = vec![];
         let mut do_stuff: bool = false;
-        for line in lines {
-            if let Ok(ip) = line {
-                if ip.contains("TOUR_SECTION") {
-                    do_stuff = true;
-                    continue;
-                } else if ip.contains("-1") {
-                    break;
-                }
-                if do_stuff {
-                    let collection = ip.split(" ");
-                    for item in collection {
-                        let number_result = item.parse::<usize>();
-                        match number_result {
-                            Ok(num) => solution.push(num - 1), // changing to 0-index
-                            Err(_) => {}
-                        }
+        for line in lines.flatten() {
+            if line.contains("TOUR_SECTION") {
+                do_stuff = true;
+                continue;
+            } else if line.contains("-1") {
+                break;
+            }
+            if do_stuff {
+                let collection = line.split(' ');
+                for item in collection {
+                    let number_result = item.parse::<usize>();
+                    if let Ok(num) = number_result {
+                        solution.push(num - 1)
                     }
                 }
             }
@@ -152,7 +144,7 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
         tsp.optimal_fitness = tsp_solution.get_fitness();
         tsp.optimal_solution = solution;
     }
-    return tsp;
+    tsp
 }
 
 // The output is wrapped in a Result to allow matching on errors

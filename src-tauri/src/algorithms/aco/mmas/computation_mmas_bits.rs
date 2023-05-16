@@ -55,16 +55,11 @@ pub struct ComputationMMASBits {
 
 impl ComputationMMASBits {
     pub fn new(setup: MMASBitsSetup) -> Self {
-        let mmas_type: MMASTypes;
-        match setup.mmas_type_str.as_str() {
-            "NonStar" => {
-                mmas_type = MMASTypes::NonStar;
-            }
-            "Star" => {
-                mmas_type = MMASTypes::Star;
-            }
+        let mmas_type: MMASTypes = match setup.mmas_type_str.as_str() {
+            "NonStar" => MMASTypes::NonStar,
+            "Star" => MMASTypes::Star,
             _ => panic!("Unkown MMAS type"),
-        }
+        };
 
         let fitness_func: FitnessFunction =
             HelperFunctions::string_to_fitness_enum(setup.fitness_func_str);

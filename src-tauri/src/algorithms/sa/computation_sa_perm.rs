@@ -220,13 +220,10 @@ impl PermComputation for ComputationSAPerm {
 
 impl ComputationSAPerm {
     pub fn new(setup: SAPermSetup) -> Self {
-        let problem_instance: ProblemInstances;
-        match setup.problem_type.as_str() {
-            "tsp" => {
-                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
-            }
+        let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
+            "tsp" => ProblemInstances::TSP(tsp_parser(&setup.file_path)),
             _ => panic!("Unknown problem type"),
-        }
+        };
         Self {
             start_temperature: setup.start_temperature,
             cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
@@ -240,8 +237,8 @@ impl ComputationSAPerm {
     }
     pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => return temperature - 1.,
-            CoolingSchedule::Exponential => return temperature * self.alpha,
+            CoolingSchedule::Linear => temperature - 1.,
+            CoolingSchedule::Exponential => temperature * self.alpha,
         }
     }
 

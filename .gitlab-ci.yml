@@ -16,7 +16,7 @@ Job:
     - npm run test:specs
     - cd ./src-tauri/
     - cargo fmt --check
-    - cargo check
+    - cargo clippy
     - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
     - cd ..
     - xvfb-run npm run test:e2e

@@ -261,7 +261,7 @@ mod test {
             MutateFunction::EqualDistFlip,
         );
         let population: BitsPopulation = BitsPopulation {
-            population: vec![tsp_sol_1.clone(), tsp_sol_2.clone(), tsp_sol_3.clone()],
+            population: vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
             fittest: tsp_sol_1,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
@@ -298,7 +298,7 @@ mod test {
         );
         let mut population_1: BitsPopulation = BitsPopulation::new_raw(
             vec![solution_1.clone(), solution_2, solution_3, solution_4],
-            solution_1.clone(),
+            solution_1,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );

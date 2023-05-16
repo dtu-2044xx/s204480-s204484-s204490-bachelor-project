@@ -125,8 +125,7 @@ impl Solution<Vec<usize>> for PermSolution {
                     self.two_opt_swap(index_1, index_2);
                     let difference: isize = old_distance as isize - new_distance as isize;
                     let new_fitness: isize = self.fitness as isize - difference;
-                    self.fitness = new_fitness as usize;
-                    return;
+                    self.fitness = new_fitness as usize
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmark problems has no support for two-opt")
@@ -151,7 +150,7 @@ impl PermSolution {
                 let mut solution: Vec<usize> = vec![];
                 let mut missing_numbers_in_solution: Vec<usize> =
                     (0..tsp_instance.matrix_dim).collect();
-                while missing_numbers_in_solution.len() != 0 {
+                while !missing_numbers_in_solution.is_empty() {
                     let index: usize =
                         rand::thread_rng().gen_range(0..missing_numbers_in_solution.len());
                     solution.append(&mut vec![missing_numbers_in_solution.remove(index)]);
@@ -200,7 +199,7 @@ impl PermSolution {
 
                 while genes_left.len() != 1 {
                     // Calculate R
-                    let src = solution.last().unwrap().clone();
+                    let src = *solution.last().unwrap();
                     let mut r = 0.;
                     let mut edge_probs: Vec<(usize, f64)> = vec![];
                     for dest in 0..size {
@@ -222,7 +221,7 @@ impl PermSolution {
 
                     // Calculate probability for each edge and sort in ascending order
                     for prob in &mut edge_probs {
-                        prob.1 = prob.1 / r;
+                        prob.1 /= r;
                     }
                     edge_probs.sort_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap());
 
@@ -231,8 +230,8 @@ impl PermSolution {
                     for i in (0..edge_probs.len()).rev() {
                         let mut sum = 0.;
                         let mut idx = 0;
-                        for j in 0..i + 1 {
-                            sum += edge_probs[j].1;
+                        for (j, item) in edge_probs.iter().enumerate().take(i + 1) {
+                            sum += item.1;
                             idx = j;
                         }
                         cumul_sum.push((edge_probs[idx].0, sum));
@@ -247,10 +246,9 @@ impl PermSolution {
                             if cumul_sum[i].1 >= r && r >= cumul_sum[(i + 1) % cumul_sum.len()].1 {
                                 chosen_gene = cumul_sum[i].0;
                             }
-                        } else {
-                            if cumul_sum[i].1 >= r && r > cumul_sum[(i + 1) % cumul_sum.len()].1 {
-                                chosen_gene = cumul_sum[i].0;
-                            }
+                        } else if cumul_sum[i].1 >= r && r > cumul_sum[(i + 1) % cumul_sum.len()].1
+                        {
+                            chosen_gene = cumul_sum[i].0;
                         }
                     }
 
@@ -302,7 +300,7 @@ impl PermSolution {
     }
     pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
         match self.problem_instance.clone() {
-            ProblemInstances::TSP(tsp_instance) => tsp_instance.nodes.clone(),
+            ProblemInstances::TSP(tsp_instance) => tsp_instance.nodes,
             ProblemInstances::Benchmark => panic!("Benchmarking does not support graph nodes"),
             ProblemInstances::KS(_) => panic!("Knapsack does not support graph nodes"),
         }

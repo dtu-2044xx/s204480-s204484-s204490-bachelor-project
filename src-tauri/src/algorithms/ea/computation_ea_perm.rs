@@ -123,11 +123,10 @@ impl PermComputation for ComputationEAPerm {
                 // Create threads receiving a vector of parents and then transmitting the offspring back to main
                 std::thread::spawn(move || loop {
                     let received_solution = rx_thread.recv();
-                    let parents: Vec<PermSolution>;
-                    match received_solution {
-                        Ok(vec) => parents = vec,
+                    let parents: Vec<PermSolution> = match received_solution {
+                        Ok(vec) => vec,
                         Err(_) => break,
-                    }
+                    };
                     let clone = ComputationEAPerm::create_new_solution(parents, &crossover_method);
                     tx_thread.send(clone).unwrap();
                 });
@@ -357,13 +356,10 @@ impl ComputationEAPerm {
             setup.change_limit,
             true,
         );
-        let problem_instance: ProblemInstances;
-        match setup.problem_type.as_str() {
-            "tsp" => {
-                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
-            }
+        let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
+            "tsp" => ProblemInstances::TSP(tsp_parser(&setup.file_path)),
             _ => panic!("Unknown problem type"),
-        }
+        };
         Self {
             generation_count: 0,
             mu: setup.mu,
@@ -416,7 +412,7 @@ impl ComputationEAPerm {
                     missing_numbers.remove(index);
                 }
                 let mut index: usize = numbers[1];
-                while missing_numbers.len() > 0 {
+                while !missing_numbers.is_empty() {
                     offspring
                         .set_solution_index(index % amount_of_cities, missing_numbers.remove(0));
                     index += 1;
@@ -437,7 +433,7 @@ impl ComputationEAPerm {
         parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
     ) -> PermSolution {
-        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, &crossover_method);
+        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, crossover_method);
         clone.mutate();
         clone.calculate_fitness();
         clone

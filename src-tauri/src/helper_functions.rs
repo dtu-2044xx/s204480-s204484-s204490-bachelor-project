@@ -12,8 +12,8 @@ impl HelperFunctions {
     /// Takes two arguments: A usize for the integer to search for and a vector with usizes
     /// Delete this and use iter().position instead?
     pub fn index_of(elem: usize, vec: &Vec<usize>) -> usize {
-        for i in 0..vec.len() {
-            if vec[i] == elem {
+        for (i, e) in vec.iter().enumerate() {
+            if *e == elem {
                 return i;
             }
         }
@@ -37,40 +37,36 @@ impl HelperFunctions {
 
     pub fn string_to_fitness_enum(string: String) -> FitnessFunction {
         match string.as_str() {
-            "OneMax" => {
-                return FitnessFunction::OneMax;
-            }
-            "LeadingOnes" => {
-                return FitnessFunction::LeadingOnes;
-            }
+            "OneMax" => FitnessFunction::OneMax,
+            "LeadingOnes" => FitnessFunction::LeadingOnes,
             _ => panic!("Unknoen fitness function"),
         }
     }
     pub fn string_to_mutate_enum(string: String) -> MutateFunction {
         match string.as_str() {
-            "EqualDistFlip" => return MutateFunction::EqualDistFlip,
-            "EqualDistFlipImproved" => return MutateFunction::EqualDistFlipImproved,
-            "exchange" => return MutateFunction::Exchange,
-            "jump" => return MutateFunction::Jump,
-            "2-opt" => return MutateFunction::TwoOpt,
-            "Deterministic Local Search" => return MutateFunction::DeterministicLocalSearch,
-            "RLS" => return MutateFunction::RLS,
-            "none" => return MutateFunction::None,
+            "EqualDistFlip" => MutateFunction::EqualDistFlip,
+            "EqualDistFlipImproved" => MutateFunction::EqualDistFlipImproved,
+            "exchange" => MutateFunction::Exchange,
+            "jump" => MutateFunction::Jump,
+            "2-opt" => MutateFunction::TwoOpt,
+            "Deterministic Local Search" => MutateFunction::DeterministicLocalSearch,
+            "RLS" => MutateFunction::RLS,
+            "none" => MutateFunction::None,
             _ => panic!("Unknown mutation method"),
         }
     }
     pub fn string_to_cooling_enum(string: String) -> CoolingSchedule {
         match string.as_str() {
-            "linear" => return CoolingSchedule::Linear,
-            "exponential" => return CoolingSchedule::Exponential,
+            "linear" => CoolingSchedule::Linear,
+            "exponential" => CoolingSchedule::Exponential,
             _ => panic!("Unknown cooling schedule"),
         }
     }
     pub fn string_to_crossover_enum(string: String) -> CrossOverFunction {
         match string.as_str() {
-            "order" => return CrossOverFunction::Order,
-            "onepoint" => return CrossOverFunction::OnePoint,
-            "none" => return CrossOverFunction::None,
+            "order" => CrossOverFunction::Order,
+            "onepoint" => CrossOverFunction::OnePoint,
+            "none" => CrossOverFunction::None,
             _ => panic!("Unknown crossover method"),
         }
     }

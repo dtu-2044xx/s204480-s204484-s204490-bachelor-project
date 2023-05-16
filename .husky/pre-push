@@ -4,6 +4,6 @@
 npm run lint
 cd src-tauri/
 cargo fmt --check
-cargo check
+cargo clippy
 cargo test
 rm -rf bindings
