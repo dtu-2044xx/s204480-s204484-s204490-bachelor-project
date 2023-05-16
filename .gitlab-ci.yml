@@ -11,6 +11,7 @@ Job:
     - cargo install cargo2junit
     - cargo install tauri-driver
     - rustup component add rustfmt
+    - rustup component add clippy
     - npm install
     - npm run lint
     - npm run test:specs
