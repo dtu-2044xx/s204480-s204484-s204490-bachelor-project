@@ -60,11 +60,11 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 					console.log("multiple benchmark data: ", data);
 					console.log(
 						"data to array of obj: ",
-						data.generations.map((gen) => {
+						data.measurements.map((gen) => {
 							return {generation: gen};
 						})
 					);
-					setData({generations: data.generations, finishedRuns: data.finishedRuns});
+					setData({generations: data.measurements, finishedRuns: data.finishedRuns});
 					setTimeSpent(data.timeSpent);
 					doneRequesting = data.done;
 					setDone(doneRequesting);

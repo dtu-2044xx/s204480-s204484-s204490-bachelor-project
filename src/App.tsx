@@ -16,7 +16,7 @@ import Start from "./pages/Start";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
 import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
-import ComputationTSPMultiple from "./pages/computation/TSPMultiple";
+import ComputationPermMultiple from "./pages/computation/PermMultiple";
 import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
 
@@ -96,7 +96,7 @@ export default function App(): JSX.Element {
 								/>
 								<Route
 									path="/ComputationTSPMultiple"
-									element={<ComputationTSPMultiple />}
+									element={<ComputationPermMultiple />}
 								/>
 							</Route>
 						</Routes>

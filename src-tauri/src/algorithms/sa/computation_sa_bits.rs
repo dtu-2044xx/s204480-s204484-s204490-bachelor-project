@@ -149,7 +149,7 @@ impl BitComputation for ComputationSABits {
                 }
             }
 
-            multi_lock.generations[self.index] = current_generation;
+            multi_lock.measurements[self.index] = current_generation;
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);

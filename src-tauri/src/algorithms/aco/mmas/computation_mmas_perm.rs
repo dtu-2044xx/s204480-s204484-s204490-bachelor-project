@@ -416,7 +416,7 @@ impl PermComputation for ComputationMMASPerm {
             for gene in solution.iter_mut() {
                 *gene += 1
             }
-            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;

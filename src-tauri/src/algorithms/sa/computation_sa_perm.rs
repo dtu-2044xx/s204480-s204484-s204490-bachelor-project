@@ -155,7 +155,7 @@ impl PermComputation for ComputationSAPerm {
             for gene in solution_u8.iter_mut() {
                 *gene += 1
             }
-            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution_u8.clone();
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;

@@ -17,12 +17,12 @@ import {stopPerm} from "../../services";
 
 let average: number;
 
-export default function ComputationTSPMultiple(): JSX.Element {
+export default function ComputationPermMultiple(): JSX.Element {
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [done, setDone] = useState<boolean>(false);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
-	const [data, setData] = useState<{fitnesses: number[]; finishedRuns: boolean[]}>({
-		fitnesses: [0],
+	const [data, setData] = useState<{measurements: number[]; finishedRuns: boolean[]}>({
+		measurements: [0],
 		finishedRuns: []
 	});
 	/* Used to change the page to render */
@@ -31,11 +31,11 @@ export default function ComputationTSPMultiple(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
-	average = getAverage(data.fitnesses);
+	average = getAverage(data.measurements);
 
 	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "Multiple TSP",
+		headerText: "Multiple permutation",
 		hide: {
 			burger: true,
 			aside: false,
@@ -49,21 +49,21 @@ export default function ComputationTSPMultiple(): JSX.Element {
 		}
 	});
 
-	/** Fetches the run's generation data from the backend, until everything has been received */
+	/** Fetches the run's measurement data from the backend, until everything has been received */
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
 			invoke<PermMultiData>("get_perm_multi")
 				.then((data) => {
-					console.log("multiple tsp data: ", data);
+					console.log("multiple perm data: ", data);
 					console.log(
 						"data to array of obj: ",
-						data.fitnesses.map((gen) => {
-							return {generation: gen};
+						data.measurements.map((measurement) => {
+							return {measurement};
 						})
 					);
-					setData({fitnesses: data.fitnesses, finishedRuns: data.finishedRuns});
+					setData({measurements: data.measurements, finishedRuns: data.finishedRuns});
 					setTimeSpent(data.timeSpent);
 					doneRequesting = data.done;
 					setDone(doneRequesting);
@@ -87,16 +87,16 @@ export default function ComputationTSPMultiple(): JSX.Element {
 	return (
 		<div className="benchmark-multiple-container">
 			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
-			<TextAverage generations={data.fitnesses} />
-			<PlotGensPerRun generations={data.fitnesses} />
+			<TextAverage measurements={data.measurements} />
+			<PlotGensPerRun measurements={data.measurements} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
 		</div>
 	);
 }
 
-function getAverage(generations: number[]): number {
-	const sum = generations.reduce((a, b) => a + b) ?? 0;
-	return Math.round(sum / generations.length);
+function getAverage(measurements: number[]): number {
+	const sum = measurements.reduce((a, b) => a + b) ?? 0;
+	return Math.round(sum / measurements.length);
 }
 
 const CustomTooltip = ({
@@ -105,13 +105,13 @@ const CustomTooltip = ({
 	label
 }: TooltipProps<ValueType, NameType>): JSX.Element => {
 	if ((active ?? false) && payload && payload.length) {
-		const gen = payload[0].payload.generation;
+		const gen = payload[0].payload.measurement;
 		const genAvg =
 			gen < average ? `${average - gen} under average` : `${gen - average} over average`;
 		return (
 			<div className="custom-tooltip">
 				<p>Run: {label} </p>
-				<p>Generations: {gen}</p>
+				<p>Measurement: {gen}</p>
 				<p>({genAvg})</p>
 			</div>
 		);
@@ -120,13 +120,13 @@ const CustomTooltip = ({
 	return <></>;
 };
 
-function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
+function PlotGensPerRun(props: {measurements: number[]}): JSX.Element {
 	// const average = getAverage(props.generations);
 
-	const data = props.generations.map((gen, index) => {
-		const ua = gen < average ? gen : average;
-		const oa = gen < average ? 0 : gen - average;
-		return {index: index + 1, ua, oa, generation: gen};
+	const data = props.measurements.map((measurement, index) => {
+		const ua = measurement < average ? measurement : average;
+		const oa = measurement < average ? 0 : measurement - average;
+		return {index: index + 1, ua, oa, measurement};
 	});
 
 	console.log(data);
@@ -147,24 +147,24 @@ function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
 					}}
 				/>
 				<XAxis dataKey="index" />
-				<YAxis dataKey="generation" />
+				<YAxis dataKey="measurement" />
 			</BarChart>
 		</ResponsiveContainer>
 	);
 }
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): JSX.Element {
-	console.log("from TextAllRuns: ", props.generations);
+function TextAllRuns(props: {measurements: number[]; finishedRuns: boolean[]}): JSX.Element {
+	console.log("from TextAllRuns: ", props.measurements);
 	return (
 		<>
 			<Text>Information about the runs:</Text>
 			<Grid columns={28} justify="space-between">
-				{props.generations?.map((gen, index) => {
+				{props.measurements?.map((measurement, index) => {
 					return (
 						<Grid.Col key={index} xl={4} lg={5} md={6} sm={7} xs={8}>
 							<Text>
-								Run {index + 1}: {gen}{" "}
+								Run {index + 1}: {measurement}{" "}
 								{props.finishedRuns[index] ? "Finished" : "Not done"}
 							</Text>
 						</Grid.Col>
@@ -175,7 +175,7 @@ function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): J
 	);
 }
 
-function TextAverage(props: {generations: number[]}): JSX.Element {
+function TextAverage(props: {measurements: number[]}): JSX.Element {
 	return (
 		<>
 			<br></br>

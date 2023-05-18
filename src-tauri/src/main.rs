@@ -45,7 +45,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
     *genes_data_lock = vec![];
     *stop_lock = false;
     let init = PermMultiData {
-        fitnesses: vec![0; setup.clone().get_amount_of_runs()],
+        measurements: vec![0; setup.clone().get_amount_of_runs()],
         solutions: vec![vec![]; setup.clone().get_amount_of_runs()],
         begun_runs: vec![false; setup.clone().get_amount_of_runs()],
         finished_runs: vec![false; setup.clone().get_amount_of_runs()],
@@ -146,7 +146,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, se
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
     let init: BitMultiData = BitMultiData {
-        generations: vec![0; setup.clone().get_amount_of_runs()],
+        measurements: vec![0; setup.clone().get_amount_of_runs()],
         begun_runs: vec![false; setup.clone().get_amount_of_runs()],
         finished_runs: vec![false; setup.clone().get_amount_of_runs()],
         done: false,
@@ -354,7 +354,7 @@ fn set_central_ip(arc: State<PermState>, ip: String) {
 
 fn main() {
     let init_bit_multi_data = BitMultiData {
-        generations: vec![],
+        measurements: vec![],
         begun_runs: vec![],
         finished_runs: vec![],
         done: false,
@@ -366,7 +366,7 @@ fn main() {
         solutions: vec![],
         done: false,
         finished_runs: vec![],
-        fitnesses: vec![],
+        measurements: vec![],
         time_spent: 0,
     };
 

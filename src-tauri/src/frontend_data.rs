@@ -37,7 +37,7 @@ pub struct PermGenData {
 #[ts(export)]
 pub struct PermMultiData {
     /// Contains the best fitness values from a batch
-    pub fitnesses: Vec<usize>,
+    pub measurements: Vec<usize>,
     /// Contains the best solution from a batch
     pub solutions: Vec<Vec<usize>>,
     /// Keeps track of which runs has begun in a batch
@@ -89,7 +89,7 @@ pub struct BitGenData {
 #[ts(export)]
 pub struct BitMultiData {
     /// Contains the different generation numbers from a batch
-    pub generations: Vec<usize>,
+    pub measurements: Vec<usize>,
     /// Keeps track of which runs has begun in a batch
     pub begun_runs: Vec<bool>,
     /// Keeps track of which runs has finished in a batch
