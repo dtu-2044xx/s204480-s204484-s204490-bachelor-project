@@ -7,6 +7,7 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {convertTimeLimit, premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -34,7 +35,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -55,6 +56,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	});
 
 	const preComputed = setupObj.problemType === "json";
+	// let computationPage = "/ComputationTP";
+	const [computationPage, setComputationPage] = useState<string>("/ComputationTSP");
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -75,12 +78,16 @@ export default function SetupPermutationEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startPermEA,
+			start: preComputed
+				? () => {
+						console.log(computationPage); // FileDataIn is still undefined right after uploading, so this variable is not updated either
+				  }
+				: startPermEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+					: computationPage,
+			state: {fileDataIn},
 			problem: setupObj.problemType
 		}
 	});
@@ -156,6 +163,12 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
 		checkInput();
+		if (preComputed) {
+			setFileDataIn(fileDataIn);
+			console.log(fileDataIn?.problemType);
+			setComputationPage("/Computation" + (fileDataIn?.problemType.toUpperCase() ?? "TSP"));
+			console.log(computationPage);
+		}
 	}, [setupObj]);
 
 	/* The HTML for the page */
@@ -171,7 +184,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
 			/>
 			<Select
 				value={premadeFile}

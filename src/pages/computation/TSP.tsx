@@ -15,7 +15,8 @@ export interface StateData {
 	solution: number[];
 }
 
-export interface FileData {
+export interface TSPFileData {
+	problemType: string;
 	bestFitness: number;
 	generation: number;
 	optimalFitness: number;
@@ -60,7 +61,8 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
-	const fileDataOut: FileData = {
+	const fileDataOut: TSPFileData = {
+		problemType: "ks",
 		absoluteDifference,
 		bestFitness,
 		fitnessData,

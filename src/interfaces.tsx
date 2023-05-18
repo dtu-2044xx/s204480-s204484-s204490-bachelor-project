@@ -5,9 +5,11 @@ export interface data_point {
 }
 
 export enum permutationProblems {
-	tsp = "tsp"
+	tsp = "tsp",
+	json = "json"
 }
 
 export enum bitstringProblems {
-	ks = "ks"
+	ks = "ks",
+	json = "json"
 }
