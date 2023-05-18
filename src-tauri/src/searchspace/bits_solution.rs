@@ -12,7 +12,7 @@ use super::Solution;
 #[derive(Debug, PartialEq, Clone)]
 pub struct BitsSolution {
     solution: BitVec,
-    fitness: usize,
+    fitness: f64,
     fitness_func: FitnessFunction,
     mutate_func: MutateFunction,
     l: f64,
@@ -28,24 +28,24 @@ impl Solution<BitVec> for BitsSolution {
         &mut self.solution
     }
 
-    fn get_fitness(&self) -> usize {
+    fn get_fitness(&self) -> f64 {
         self.fitness
     }
 
     fn calculate_fitness(&mut self) {
-        self.fitness = 0;
+        self.fitness = 0.;
         match self.fitness_func {
             FitnessFunction::OneMax => {
                 for i in 0..self.solution.len() {
                     if self.solution.get(i).unwrap() {
-                        self.fitness += 1;
+                        self.fitness += 1.;
                     }
                 }
             }
             FitnessFunction::LeadingOnes => {
                 for i in 0..self.solution.len() {
                     if self.solution.get(i).unwrap() {
-                        self.fitness += 1;
+                        self.fitness += 1.;
                     } else {
                         break;
                     }
@@ -54,7 +54,7 @@ impl Solution<BitVec> for BitsSolution {
             FitnessFunction::KS => {
                 match self.problem_instance.clone() {
                     ProblemInstances::KS(ks_instance) => {
-                        let mut used_capacity = 0;
+                        let mut used_capacity: f64 = 0.;
                         for item in 0..self.solution.len() {
                             if self.solution.get(item).unwrap() {
                                 // If the item is in the solution, then add its value and weight
@@ -64,7 +64,7 @@ impl Solution<BitVec> for BitsSolution {
                         }
                         // If the weight is exceeded then set fitness to 0
                         if used_capacity > ks_instance.get_capacity() {
-                            self.fitness = 0
+                            self.fitness = 0.
                         }
                     }
                     _ => panic!("Only the knapsack problem can use its fitness function"),
@@ -139,7 +139,7 @@ impl BitsSolution {
 
         Self {
             solution,
-            fitness: 0,
+            fitness: 0.,
             fitness_func,
             mutate_func,
             l: (1. - 1. / size as f64).log10(), // which logarithm should be used here or does it not matter?
@@ -150,7 +150,7 @@ impl BitsSolution {
     /// Creates a new TSPSolution object with specific attribute values.
     pub fn new_raw(
         solution: BitVec,
-        fitness: usize,
+        fitness: f64,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
     ) -> Self {
@@ -180,7 +180,7 @@ impl BitsSolution {
         }
         Self {
             solution,
-            fitness: 0,
+            fitness: 0.,
             fitness_func,
             mutate_func,
             l: 5.,
@@ -206,7 +206,7 @@ mod tests {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_2: BitsSolution = BitsSolution {
             solution,
-            fitness: 0,
+            fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             l: 5.,
@@ -215,7 +215,7 @@ mod tests {
         assert!(tsp_sol_2
             .solution
             .eq_vec(&[true, true, false, true, true, false, true, false]));
-        assert_eq!(tsp_sol_2.fitness, 0);
+        assert_eq!(tsp_sol_2.fitness, 0.);
     }
 
     #[test]
@@ -234,7 +234,7 @@ mod tests {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol: BitsSolution = BitsSolution {
             solution: solution.clone(),
-            fitness: 0,
+            fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             l: 5.,
@@ -248,13 +248,13 @@ mod tests {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol: BitsSolution = BitsSolution {
             solution,
-            fitness: 0,
+            fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
-        assert_eq!(tsp_sol.get_fitness(), 0);
+        assert_eq!(tsp_sol.get_fitness(), 0.);
     }
 
     #[test]
@@ -262,23 +262,23 @@ mod tests {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let mut tsp_sol_1: BitsSolution = BitsSolution {
             solution: solution.clone(),
-            fitness: 0,
+            fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_1.calculate_fitness();
-        assert_eq!(tsp_sol_1.fitness, 5);
+        assert_eq!(tsp_sol_1.fitness, 5.);
         let mut tsp_sol_2: BitsSolution = BitsSolution {
             solution,
-            fitness: 0,
+            fitness: 0.,
             fitness_func: FitnessFunction::LeadingOnes,
             mutate_func: MutateFunction::EqualDistFlip,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_2.calculate_fitness();
-        assert_eq!(tsp_sol_2.fitness, 2);
+        assert_eq!(tsp_sol_2.fitness, 2.);
     }
 }

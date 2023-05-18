@@ -57,7 +57,8 @@ impl Population<BitsSolution> for BitsPopulation {
     /// Sorts the individuals in the population by their fitness.
     /// Places the fittest solution first.
     fn sort_by_fitness(&mut self) {
-        self.population.sort_unstable_by_key(|k| k.get_fitness());
+        self.population
+            .sort_by(|a, b| a.get_fitness().partial_cmp(&b.get_fitness()).unwrap());
         self.population.reverse();
     }
 }
@@ -136,21 +137,21 @@ mod test {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
@@ -171,21 +172,21 @@ mod test {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
-            5,
+            5.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
-            5,
+            5.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
-            3,
+            3.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
@@ -203,21 +204,21 @@ mod test {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
@@ -228,9 +229,9 @@ mod test {
             mutate_func: MutateFunction::EqualDistFlip,
         };
         population.calculate_fitness();
-        assert_eq!(population.population.get(0).unwrap().get_fitness(), 5);
-        assert_eq!(population.population.get(1).unwrap().get_fitness(), 5);
-        assert_eq!(population.population.get(2).unwrap().get_fitness(), 3);
+        assert_eq!(population.population.get(0).unwrap().get_fitness(), 5.);
+        assert_eq!(population.population.get(1).unwrap().get_fitness(), 5.);
+        assert_eq!(population.population.get(2).unwrap().get_fitness(), 3.);
         assert_eq!(
             population.get_fittest(),
             population.population.get(0).unwrap().clone()
@@ -242,21 +243,21 @@ mod test {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
             solution_1,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
             solution_2,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
             solution_3,
-            0,
+            0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
         );
@@ -274,25 +275,25 @@ mod test {
     fn test_sort_by_fitness() {
         let solution_1: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
-            10,
+            10.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
         let solution_2: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
-            5,
+            5.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
         let solution_3: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
-            6,
+            6.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );
         let solution_4: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
-            6,
+            6.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
         );

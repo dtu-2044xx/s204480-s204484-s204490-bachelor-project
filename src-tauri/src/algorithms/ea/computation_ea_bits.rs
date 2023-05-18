@@ -44,7 +44,7 @@ pub struct EABitsSetup {
     /// Used as an end condition: When this amount of time has elapsed, the algorithm stops
     pub time_limit: usize,
     /// Used as an end condition: When this fitness value is reached, the algorithm stops
-    pub fitness_limit: usize,
+    pub fitness_limit: f64,
     /// Used as an end condition: amount of consecutive generations without a fitness improvement that is allowed.
     pub change_limit: usize,
 }
@@ -71,7 +71,7 @@ pub struct ComputationEABits {
     fitness_func: FitnessFunction,
     crossover_func: CrossOverFunction,
     is_plus_ea: bool,
-    optimal_fitness: usize,
+    optimal_fitness: f64,
     optimal_solution: BitVec,
     index: usize,
     problem_instance: ProblemInstances,
@@ -84,7 +84,7 @@ impl BitComputation for ComputationEABits {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         self.population.calculate_fitness();
-        let mut best_fitness = self.population.get_fittest().get_fitness();
+        let mut best_fitness: f64 = self.population.get_fittest().get_fitness();
         let mut last_generation_change = self.current_generation;
 
         let mut end = if self.end_conditions.is_some() {
@@ -249,7 +249,7 @@ impl ComputationEABits {
                 if setup.time_limit != 0 {
                     bit_vec.set(1, true);
                 }
-                if setup.fitness_limit != 0 {
+                if setup.fitness_limit != 0. {
                     bit_vec.set(2, true);
                 }
                 if setup.change_limit != 0 {
@@ -276,7 +276,7 @@ impl ComputationEABits {
             mut_prob,
             population,
             is_plus_ea: setup.is_plus_ea,
-            optimal_fitness: setup.bitstr_size,
+            optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             index: 0,
             problem_instance,
@@ -334,7 +334,7 @@ mod test {
             path: "".to_string(),
             problem_type: "benchmark".to_string(),
             change_limit: 0,
-            fitness_limit: 0,
+            fitness_limit: 0.,
             gen_count: 0,
             time_limit: 0,
             is_plus_ea: true,
@@ -351,6 +351,6 @@ mod test {
         assert!(ea.is_plus_ea);
         assert_eq!(ea.population.get_population().len(), 1);
         assert_eq!(ea.fitness_func, FitnessFunction::OneMax);
-        assert_eq!(ea.optimal_fitness, 8);
+        assert_eq!(ea.optimal_fitness, 8.);
     }
 }

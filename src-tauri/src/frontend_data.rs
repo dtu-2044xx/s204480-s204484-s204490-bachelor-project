@@ -18,13 +18,13 @@ pub struct PermGenData {
     /// The current generation's number
     pub generation: usize,
     /// The current generation's best fitness value
-    pub fitness: usize,
+    pub fitness: f64,
     /// The current generation's best fitness value's solution
-    pub solution: Vec<usize>,
+    pub solution: Vec<f64>,
     /// Fitness of the optimal solution
-    pub optimal_fitness: usize,
+    pub optimal_fitness: f64,
     /// Absolute difference between the best found solution and the optimal one
-    pub absolute_difference: usize,
+    pub absolute_difference: f64,
     /// How much smaller the fitness of the optimal solution is compared to the current best solution
     pub percentage_difference: f64,
     /// How much CPU time the run has used
@@ -37,9 +37,9 @@ pub struct PermGenData {
 #[ts(export)]
 pub struct PermMultiData {
     /// Contains the best fitness values from a batch
-    pub measurements: Vec<usize>,
+    pub measurements: Vec<f64>,
     /// Contains the best solution from a batch
-    pub solutions: Vec<Vec<usize>>,
+    pub solutions: Vec<Vec<f64>>,
     /// Keeps track of which runs has begun in a batch
     pub begun_runs: Vec<bool>,
     /// Keeps track of which runs has finished in a batch
@@ -74,7 +74,7 @@ pub struct BitGenData {
     /// The current generation's solution
     pub solution: Vec<u8>,
     /// The current generation's best fitness value
-    pub fitness: usize,
+    pub fitness: f64,
     /// The current generation's number
     pub generation: usize,
     /// Indicates if the associated run is complete

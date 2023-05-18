@@ -43,7 +43,7 @@ impl BitsSetup for MMASBitsSetup {
 #[derive(Debug, PartialEq, Clone)]
 pub struct ComputationMMASBits {
     current_generation: usize,
-    optimal_fitness: usize,
+    optimal_fitness: f64,
     optimal_solution: BitVec,
     pheromones: PheromonesBits,
     mmas_type: MMASTypes,
@@ -88,7 +88,7 @@ impl ComputationMMASBits {
 
         Self {
             current_generation: 0,
-            optimal_fitness: setup.bitstr_size,
+            optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             pheromones,
             mmas_type,
@@ -107,7 +107,7 @@ impl BitComputation for ComputationMMASBits {
     fn run(&mut self, state: &BitState) {
         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
-        let mut best_fitness: usize = self.solution.get_fitness();
+        let mut best_fitness: f64 = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
             // Check if the current run needs to be terminated now
             let stop_lock = state.stop.lock().unwrap();
@@ -218,7 +218,7 @@ mod tests {
 
         let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
         assert_eq!(aco.current_generation, 0);
-        assert_eq!(aco.optimal_fitness, 4);
+        assert_eq!(aco.optimal_fitness, 4.);
         assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));
         assert_eq!(aco.mmas_type, MMASTypes::Star);
         assert_eq!(aco.fitness_func, FitnessFunction::OneMax);

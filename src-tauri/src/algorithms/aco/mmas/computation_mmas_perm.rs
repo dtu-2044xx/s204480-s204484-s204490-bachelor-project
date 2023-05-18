@@ -31,7 +31,7 @@ pub struct MMASPermSetup {
     /// Used as an end condition: amount of consecutive generations without a fitness improvement that is allowed.
     pub change_limit: usize,
     /// Used as an end condition: When this fitness value is reached, the algorithm stops
-    pub fitness_limit: usize,
+    pub fitness_limit: f64,
     /// Used as an end condition: When this generation is reached, the algorithm stops
     pub gen_count: usize,
     /// Used as an end condition: When this amount of time has elapsed, the algorithm stops
@@ -97,7 +97,7 @@ impl ComputationMMASPerm {
         if setup.time_limit != 0 {
             bit_vec.set(1, true);
         }
-        if setup.fitness_limit != 0 {
+        if setup.fitness_limit != 0. {
             bit_vec.set(2, true);
         }
         if setup.change_limit != 0 {
@@ -414,7 +414,7 @@ impl PermComputation for ComputationMMASPerm {
 
             let mut solution = sol_lock.get_solution().clone();
             for gene in solution.iter_mut() {
-                *gene += 1
+                *gene += 1.
             }
             multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
@@ -422,11 +422,11 @@ impl PermComputation for ComputationMMASPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize;
+            let optimal_fitness: f64;
             let problem = sol_lock.get_prob_instance();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
-                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                    optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmarking is not supported in the permutation searchspace")
@@ -436,7 +436,7 @@ impl PermComputation for ComputationMMASPerm {
                 }
             }
 
-            let (absolute_difference, percentage_difference): (usize, f64) =
+            let (absolute_difference, percentage_difference): (f64, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
 
             let data: PermGenData = PermGenData {

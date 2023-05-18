@@ -12,20 +12,20 @@ use super::Solution;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PermSolution {
-    solution: Vec<usize>,
-    fitness: usize,
+    solution: Vec<f64>,
+    fitness: f64,
     problem_instance: ProblemInstances,
     mutate_func: MutateFunction,
 }
 
-impl Solution<Vec<usize>> for PermSolution {
-    fn get_solution(&self) -> &Vec<usize> {
+impl Solution<Vec<f64>> for PermSolution {
+    fn get_solution(&self) -> &Vec<f64> {
         &self.solution
     }
-    fn get_mut_solution(&mut self) -> &mut Vec<usize> {
+    fn get_mut_solution(&mut self) -> &mut Vec<f64> {
         &mut self.solution
     }
-    fn get_fitness(&self) -> usize {
+    fn get_fitness(&self) -> f64 {
         self.fitness
     }
 
@@ -35,10 +35,12 @@ impl Solution<Vec<usize>> for PermSolution {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
                 self.fitness = tsp_instance
-                    .get_distance(self.solution[self.solution.len() - 1], self.solution[0]);
+                    .get_distance(self.solution[self.solution.len() - 1], self.solution[0])
+                    as f64;
                 for index in 0..self.solution.len() - 1 {
-                    self.fitness +=
-                        tsp_instance.get_distance(self.solution[index], self.solution[index + 1]);
+                    self.fitness += tsp_instance
+                        .get_distance(self.solution[index], self.solution[index + 1])
+                        as f64;
                 }
             }
             ProblemInstances::Benchmark => {
@@ -59,9 +61,9 @@ impl Solution<Vec<usize>> for PermSolution {
                 let index_1: usize = numbers[0];
                 let index_2: usize = numbers[1];
 
-                let city_2: usize = self.solution.remove(index_2);
+                let city_2: f64 = self.solution.remove(index_2);
                 self.solution.insert(index_1, city_2);
-                let city_1: usize = self.solution.remove(index_1 + 1);
+                let city_1: f64 = self.solution.remove(index_1 + 1);
                 self.solution.insert(index_2, city_1);
             }
             MutateFunction::Jump => {
@@ -69,7 +71,7 @@ impl Solution<Vec<usize>> for PermSolution {
                 let index_1: usize = numbers[0];
                 let index_2: usize = numbers[1];
 
-                let city: usize = self.solution.remove(index_1);
+                let city: f64 = self.solution.remove(index_1);
                 self.solution.insert(index_2, city);
             }
             MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
@@ -91,8 +93,8 @@ impl Solution<Vec<usize>> for PermSolution {
                                 );
                             if new_distance < old_distance {
                                 self.two_opt_swap(index_1, index_2);
-                                let difference = old_distance - new_distance;
-                                self.fitness -= difference;
+                                let difference: usize = old_distance - new_distance;
+                                self.fitness -= difference as f64;
                                 return;
                             }
                         }
@@ -125,7 +127,7 @@ impl Solution<Vec<usize>> for PermSolution {
                     self.two_opt_swap(index_1, index_2);
                     let difference: isize = old_distance as isize - new_distance as isize;
                     let new_fitness: isize = self.fitness as isize - difference;
-                    self.fitness = new_fitness as usize
+                    self.fitness = new_fitness as f64
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmark problems has no support for two-opt")
@@ -147,17 +149,17 @@ impl PermSolution {
     pub fn new(problem_instance: ProblemInstances, mutate_func: MutateFunction) -> Self {
         match problem_instance {
             ProblemInstances::TSP(tsp_instance) => {
-                let mut solution: Vec<usize> = vec![];
+                let mut solution: Vec<f64> = vec![];
                 let mut missing_numbers_in_solution: Vec<usize> =
                     (0..tsp_instance.matrix_dim).collect();
                 while !missing_numbers_in_solution.is_empty() {
                     let index: usize =
                         rand::thread_rng().gen_range(0..missing_numbers_in_solution.len());
-                    solution.append(&mut vec![missing_numbers_in_solution.remove(index)]);
+                    solution.append(&mut vec![missing_numbers_in_solution.remove(index) as f64]);
                 }
                 Self {
                     solution,
-                    fitness: 0,
+                    fitness: 0.,
                     problem_instance: ProblemInstances::TSP(tsp_instance),
                     mutate_func,
                 }
@@ -172,8 +174,8 @@ impl PermSolution {
     }
 
     pub fn new_raw(
-        solution: Vec<usize>,
-        fitness: usize,
+        solution: Vec<f64>,
+        fitness: f64,
         problem_instance: ProblemInstances,
         mutate_func: MutateFunction,
     ) -> Self {
@@ -193,7 +195,7 @@ impl PermSolution {
     ) -> Self {
         match problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
-                let mut solution: Vec<usize> = vec![0]; // Gene_0 is always the starting gene
+                let mut solution: Vec<f64> = vec![0.]; // Gene_0 is always the starting gene
                 let size = tsp_instance.matrix_dim;
                 let mut genes_left: Vec<usize> = (1..tsp_instance.matrix_dim).collect();
 
@@ -205,14 +207,14 @@ impl PermSolution {
                     for dest in 0..size {
                         // Check if destination node is already in the solution
                         let mut visited = solution.iter();
-                        match visited.find(|&&n| n == dest) {
+                        match visited.find(|&&n| n == dest as f64) {
                             // If visited then try next edge
                             Some(_) => {
                                 continue;
                             }
                             None => {
-                                let tau = pheromones.lookup(src, dest);
-                                let eta = 1. / (tsp_instance.get_distance(src, dest)) as f64;
+                                let tau = pheromones.lookup(src as usize, dest);
+                                let eta = 1. / (tsp_instance.get_distance(src, dest as f64)) as f64;
                                 r += tau.powf(alpha) * eta.powf(beta);
                                 edge_probs.push((dest, tau.powf(alpha) * eta.powf(beta)));
                             }
@@ -255,20 +257,20 @@ impl PermSolution {
                     let chosen_gene_idx =
                         genes_left.iter().position(|&x| x == chosen_gene).unwrap();
 
-                    solution.append(&mut vec![genes_left.remove(chosen_gene_idx)]);
+                    solution.append(&mut vec![genes_left.remove(chosen_gene_idx) as f64]);
                 }
 
                 // Complete the solution
-                solution.append(&mut vec![genes_left.pop().unwrap()]);
+                solution.append(&mut vec![genes_left.pop().unwrap() as f64]);
 
                 Self {
                     solution,
-                    fitness: 0,
+                    fitness: 0.,
                     problem_instance: problem_instance.to_owned(),
                     mutate_func: MutateFunction::None,
                 }
             }
-            _ => panic!("Other problems do not support this contructor"),
+            _ => panic!("Other problems do not support this constructor"),
         }
     }
     pub fn set_mutation_function(&mut self, mutate_function: MutateFunction) {
@@ -281,18 +283,18 @@ impl PermSolution {
     /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
     /// index_1 has to be smaller than index_2
     fn two_opt_swap(&mut self, index_1: usize, index_2: usize) {
-        let solution_part_1: Vec<usize> = self.solution[0..=index_1].to_vec();
-        let mut solution_part_2: Vec<usize> = self.solution[(index_1 + 1)..=index_2].to_vec();
+        let solution_part_1: Vec<f64> = self.solution[0..=index_1].to_vec();
+        let mut solution_part_2: Vec<f64> = self.solution[(index_1 + 1)..=index_2].to_vec();
         solution_part_2.reverse();
 
-        let mut solution_part_3: Vec<usize> =
+        let mut solution_part_3: Vec<f64> =
             self.solution[(index_2 + 1)..self.solution.len()].to_vec();
         self.solution = solution_part_1;
         self.solution.append(&mut solution_part_2);
         self.solution.append(&mut solution_part_3);
     }
 
-    pub fn set_solution_index(&mut self, index: usize, elem: usize) {
+    pub fn set_solution_index(&mut self, index: usize, elem: f64) {
         self.solution[index] = elem;
     }
     pub fn get_prob_instance(&self) -> &ProblemInstances {
@@ -340,31 +342,31 @@ mod tests {
     fn test_calculate_fitness() {
         let tsp_instance: TSPInstance = tsp_parser(r"tsp_test.txt");
         let mut solution: PermSolution = PermSolution {
-            solution: vec![0, 1, 2, 3],
-            fitness: 0,
+            solution: vec![0., 1., 2., 3.],
+            fitness: 0.,
             problem_instance: ProblemInstances::TSP(tsp_instance),
             mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution.calculate_fitness();
-        assert_eq!(solution.fitness, 14);
+        assert_eq!(solution.fitness, 14.);
 
         let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
         let mut solution_2: PermSolution = PermSolution {
-            solution: vec![0, 2, 1, 3],
-            fitness: 0,
+            solution: vec![0., 2., 1., 3.],
+            fitness: 0.,
             problem_instance: ProblemInstances::TSP(tsp_instance_2),
             mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution_2.calculate_fitness();
-        assert_eq!(solution_2.fitness, 14);
+        assert_eq!(solution_2.fitness, 14.);
     }
 
     #[test]
     fn test_mutate_exchange() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
         let mut solution: PermSolution = PermSolution {
-            solution: vec![0, 1, 2, 3],
-            fitness: 0,
+            solution: vec![0., 1., 2., 3.],
+            fitness: 0.,
             problem_instance: ProblemInstances::TSP(tsp_instance),
             mutate_func: MutateFunction::Exchange,
         };
@@ -391,13 +393,13 @@ mod tests {
     fn test_two_opt_swap() {
         let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
         let mut solution: PermSolution = PermSolution {
-            solution: vec![0, 1, 2, 3],
-            fitness: 0,
+            solution: vec![0., 1., 2., 3.],
+            fitness: 0.,
             problem_instance: ProblemInstances::TSP(tsp_instance),
             mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution.two_opt_swap(1, 3);
-        let expected_solution: Vec<usize> = vec![0, 1, 3, 2];
+        let expected_solution: Vec<f64> = vec![0., 1., 3., 2.];
         assert_eq!(solution.solution, expected_solution);
     }
 
@@ -405,16 +407,16 @@ mod tests {
     fn test_two_opt() {
         let tsp_instance: TSPInstance = tsp_parser("test_two_opt.txt");
         let mut solution: PermSolution = PermSolution {
-            solution: vec![0, 1, 2, 4, 3],
-            fitness: 0,
+            solution: vec![0., 1., 2., 4., 3.],
+            fitness: 0.,
             problem_instance: ProblemInstances::TSP(tsp_instance),
             mutate_func: MutateFunction::DeterministicLocalSearch,
         };
         solution.calculate_fitness();
-        let original_fitness: usize = solution.fitness;
-        let expected_solution: Vec<usize> = vec![0, 1, 4, 2, 3];
+        let original_fitness: f64 = solution.fitness;
+        let expected_solution: Vec<f64> = vec![0., 1., 4., 2., 3.];
         solution.mutate();
-        let fitness: usize = solution.fitness;
+        let fitness: f64 = solution.fitness;
         solution.calculate_fitness();
         assert_eq!(fitness, solution.fitness);
         assert!(solution.fitness < original_fitness);

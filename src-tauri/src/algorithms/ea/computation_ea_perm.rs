@@ -29,7 +29,7 @@ pub struct EAPermSetup {
     /// Which type of EA is used. E.g. (mu + lambda) or (mu, lambda)
     pub is_plus_ea: bool,
     /// Used as an end condition: When this fitness value is reached, the algorithm stops
-    pub fitness_limit: usize,
+    pub fitness_limit: f64,
     /// Used as an end condition: When this generation is reached, the algorithm stops
     pub gen_count: usize,
     /// Amount of offspring produced in each generation.
@@ -103,7 +103,7 @@ impl PermComputation for ComputationEAPerm {
         }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
-        let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
+        let mut fitnesses: Vec<f64> = vec![population.get_fittest().get_fitness()];
 
         let mut transmitters = vec![];
         let mut receivers = vec![];
@@ -239,7 +239,7 @@ impl PermComputation for ComputationEAPerm {
                     let mut clone: PermSolution = population.get_fittest();
                     clone.set_mutation_function(MutateFunction::DeterministicLocalSearch);
                     loop {
-                        let fitness: usize = clone.get_fitness();
+                        let fitness: f64 = clone.get_fitness();
                         clone.mutate();
                         if clone.get_fitness() == fitness {
                             break;
@@ -268,7 +268,7 @@ impl PermComputation for ComputationEAPerm {
             let fitness = population.get_fittest().get_fitness();
             let mut solution = population.get_fittest().get_solution().clone();
             for gene in solution.iter_mut() {
-                *gene += 1
+                *gene += 1.
             }
             multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
@@ -276,11 +276,11 @@ impl PermComputation for ComputationEAPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize;
+            let optimal_fitness: f64;
             let problem = population.get_fittest().get_prob_instance().clone();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
-                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                    optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmarking is not supported in the permutation searchspace")
@@ -290,7 +290,7 @@ impl PermComputation for ComputationEAPerm {
                 }
             }
 
-            let (absolute_difference, percentage_difference): (usize, f64) =
+            let (absolute_difference, percentage_difference): (f64, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
@@ -342,7 +342,7 @@ impl ComputationEAPerm {
         if setup.time_limit != 0 {
             bit_vec.set(1, true);
         }
-        if setup.fitness_limit != 0 {
+        if setup.fitness_limit != 0. {
             bit_vec.set(2, true);
         }
         if setup.change_limit != 0 {
@@ -396,7 +396,7 @@ impl ComputationEAPerm {
                 let parent_1 = &parents[0];
                 let parent_2 = &parents[1];
                 let amount_of_cities = parent_1.get_solution().len();
-                let mut missing_numbers: Vec<usize> = vec![];
+                let mut missing_numbers: Vec<f64> = vec![];
                 let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, amount_of_cities);
                 // Create vector with all numbers in the order of parent_2 starting from j as it's the first index not meant to be copied from parent_1
                 for i in 0..amount_of_cities {
@@ -452,7 +452,7 @@ mod tests {
             cross_method: "".to_string(),
             is_plus_ea: true,
             file_path: "eil51.tsp".to_string(),
-            fitness_limit: 0,
+            fitness_limit: 0.,
             gen_count: 2000,
             lambda: 1,
             cluster_computation: true,

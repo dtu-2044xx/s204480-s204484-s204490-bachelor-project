@@ -11,7 +11,7 @@ impl HelperFunctions {
     /// Returns the index of the first element in the second argument.
     /// Takes two arguments: A usize for the integer to search for and a vector with usizes
     /// Delete this and use iter().position instead?
-    pub fn index_of(elem: usize, vec: &Vec<usize>) -> usize {
+    pub fn index_of(elem: f64, vec: &Vec<f64>) -> usize {
         for (i, e) in vec.iter().enumerate() {
             if *e == elem {
                 return i;
@@ -72,25 +72,20 @@ impl HelperFunctions {
     }
     /// Calculates the absolute and percentage difference
     /// Returns a tuple: (absolute_difference, percentage_difference)
-    pub fn calculate_differences(
-        fitness: usize,
-        optimal_fitness: usize,
-        minimize: bool,
-    ) -> (usize, f64) {
-        let absolute_difference: usize;
+    pub fn calculate_differences(fitness: f64, optimal_fitness: f64, minimize: bool) -> (f64, f64) {
+        let absolute_difference: f64;
         let percentage_difference: f64;
-        if optimal_fitness != 0 {
+        if optimal_fitness != 0. {
             if minimize {
                 absolute_difference = fitness - optimal_fitness;
-                percentage_difference =
-                    (absolute_difference as f64 * 10000. / fitness as f64).round() / 100.;
+                percentage_difference = (absolute_difference * 10000. / fitness).round() / 100.;
             } else {
                 absolute_difference = optimal_fitness - fitness;
                 percentage_difference =
-                    (absolute_difference as f64 * 10000. / optimal_fitness as f64).round() / 100.;
+                    (absolute_difference * 10000. / optimal_fitness).round() / 100.;
             }
         } else {
-            absolute_difference = 0;
+            absolute_difference = 0.;
             percentage_difference = 0.;
         }
         (absolute_difference, percentage_difference)

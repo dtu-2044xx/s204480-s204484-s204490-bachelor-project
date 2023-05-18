@@ -28,7 +28,7 @@ pub struct TSPInstance {
     pub nodes: Vec<Node>,
     distance_matrix: Vec<usize>,
     pub matrix_dim: usize,
-    optimal_solution: Vec<usize>,
+    optimal_solution: Vec<f64>,
     optimal_fitness: usize,
 }
 
@@ -54,7 +54,9 @@ impl TSPInstance {
         }
     }
 
-    pub fn get_distance(&self, row: usize, col: usize) -> usize {
+    pub fn get_distance(&self, row: f64, col: f64) -> usize {
+        let row: usize = row as usize;
+        let col: usize = col as usize;
         if row >= self.matrix_dim {
             panic!("Row out of bounds (row: {})", row)
         };
@@ -71,7 +73,7 @@ impl TSPInstance {
     pub fn _print_distance_matrix(&self) {
         for row in 0..self.matrix_dim {
             for col in 0..self.matrix_dim {
-                print!("{:<5}", self.get_distance(row, col));
+                print!("{:<5}", self.get_distance(row as f64, col as f64));
             }
             println!();
         }
@@ -115,7 +117,7 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
     let extension = "opt.tour";
     let path_to_optimal = format!("{}{}", name_without_extension, extension);
     if let Ok(lines) = read_lines(path_to_optimal) {
-        let mut solution: Vec<usize> = vec![];
+        let mut solution: Vec<f64> = vec![];
         let mut do_stuff: bool = false;
         for line in lines.flatten() {
             if line.contains("TOUR_SECTION") {
@@ -129,19 +131,19 @@ pub fn tsp_parser(filename: &str) -> TSPInstance {
                 for item in collection {
                     let number_result = item.parse::<usize>();
                     if let Ok(num) = number_result {
-                        solution.push(num - 1)
+                        solution.push((num - 1) as f64)
                     }
                 }
             }
         }
         let mut tsp_solution: PermSolution = PermSolution::new_raw(
             solution.clone(),
-            0,
+            0.,
             ProblemInstances::TSP(tsp.clone()),
             MutateFunction::None,
         );
         tsp_solution.calculate_fitness();
-        tsp.optimal_fitness = tsp_solution.get_fitness();
+        tsp.optimal_fitness = tsp_solution.get_fitness() as usize;
         tsp.optimal_solution = solution;
     }
     tsp
@@ -178,16 +180,16 @@ mod tests {
         assert_eq!(tsp.nodes[2].x, 5.0);
         assert_eq!(tsp.nodes[2].y, -2.0);
 
-        assert_eq!(tsp.get_distance(0, 0), 0);
-        assert_eq!(tsp.get_distance(0, 1), 2);
-        assert_eq!(tsp.get_distance(0, 2), 5);
+        assert_eq!(tsp.get_distance(0., 0.), 0);
+        assert_eq!(tsp.get_distance(0., 1.), 2);
+        assert_eq!(tsp.get_distance(0., 2.), 5);
 
-        assert_eq!(tsp.get_distance(1, 0), 2);
-        assert_eq!(tsp.get_distance(1, 1), 0);
-        assert_eq!(tsp.get_distance(1, 2), 4);
+        assert_eq!(tsp.get_distance(1., 0.), 2);
+        assert_eq!(tsp.get_distance(1., 1.), 0);
+        assert_eq!(tsp.get_distance(1., 2.), 4);
 
-        assert_eq!(tsp.get_distance(2, 0), 5);
-        assert_eq!(tsp.get_distance(2, 1), 4);
-        assert_eq!(tsp.get_distance(2, 2), 0);
+        assert_eq!(tsp.get_distance(2., 0.), 5);
+        assert_eq!(tsp.get_distance(2., 1.), 4);
+        assert_eq!(tsp.get_distance(2., 2.), 0);
     }
 }

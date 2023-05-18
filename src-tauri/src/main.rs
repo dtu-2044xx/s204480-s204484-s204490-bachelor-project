@@ -45,7 +45,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
     *genes_data_lock = vec![];
     *stop_lock = false;
     let init = PermMultiData {
-        measurements: vec![0; setup.clone().get_amount_of_runs()],
+        measurements: vec![0.; setup.clone().get_amount_of_runs()],
         solutions: vec![vec![]; setup.clone().get_amount_of_runs()],
         begun_runs: vec![false; setup.clone().get_amount_of_runs()],
         finished_runs: vec![false; setup.clone().get_amount_of_runs()],

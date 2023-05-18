@@ -38,10 +38,10 @@ impl PheromonesPerm {
     }
 }
 
-impl Pheromones<Vec<usize>> for PheromonesPerm {
-    fn update(&mut self, solution: Vec<usize>) {
+impl Pheromones<Vec<f64>> for PheromonesPerm {
+    fn update(&mut self, solution: Vec<f64>) {
         // Find edges that are part of given solution
-        let mut sol_edges: Vec<(usize, usize)> = Vec::with_capacity(self.size);
+        let mut sol_edges: Vec<(f64, f64)> = Vec::with_capacity(self.size);
         for i in 0..self.size {
             sol_edges.push((solution[i], solution[(i + 1) % self.size]));
         }
@@ -50,7 +50,9 @@ impl Pheromones<Vec<usize>> for PheromonesPerm {
         for src in 0..self.size {
             for dest in 0..self.size {
                 let mut iter = sol_edges.clone().into_iter();
-                match iter.find(|&e| e == (src, dest) || e == (dest, src)) {
+                match iter
+                    .find(|&e| e == (src as f64, dest as f64) || e == (dest as f64, src as f64))
+                {
                     // Edge is in solution
                     Some(_) => {
                         self.values[src][dest] = self.max_phero.min(
@@ -99,7 +101,7 @@ mod tests {
     fn test_update() {
         let mut pheromones: PheromonesPerm = PheromonesPerm::new(4, 0.5, 0., 0.);
         // println!("{:#?}", pheromones.values);
-        pheromones.update(vec![0, 1, 3, 2]);
+        pheromones.update(vec![0., 1., 3., 2.]);
         // println!("{:#?}", pheromones.values);
         assert_eq!(
             pheromones.values,

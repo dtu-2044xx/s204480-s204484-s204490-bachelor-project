@@ -17,8 +17,8 @@ use super::computation_sa_bits::CoolingSchedule;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SAPermSetup {
-    /// Integer for start temperature.
-    pub start_temperature: usize,
+    /// Float for start temperature.
+    pub start_temperature: f64,
     /// String corresponding to preset cooling schedules.
     pub cooling_schedule: String,
     /// String corresponding to preset mutation methods.
@@ -44,7 +44,7 @@ impl PermSetup for SAPermSetup {
 }
 
 pub struct ComputationSAPerm {
-    start_temperature: usize,
+    start_temperature: f64,
     cooling_schedule: CoolingSchedule,
     mutate_method: MutateFunction,
     minimize: bool,
@@ -78,14 +78,14 @@ impl PermComputation for ComputationSAPerm {
         }
         solution.calculate_fitness();
         let m: usize = solution.get_tsp_instance_nodes().len();
-        if self.start_temperature == 0 {
-            self.start_temperature = m.pow(2);
+        if self.start_temperature == 0. {
+            self.start_temperature = m.pow(2) as f64;
         }
         if self.cooling_schedule == CoolingSchedule::Exponential {
             self.alpha = 1. - (1. / m as f64);
         }
         let euler: f64 = std::f64::consts::E;
-        let mut temperature: f64 = self.start_temperature as f64;
+        let mut temperature: f64 = self.start_temperature;
         let end_temperature: f64 = 10_f64.powi(-20);
         let mut generation: usize = 1;
         while temperature > end_temperature {
@@ -106,11 +106,10 @@ impl PermComputation for ComputationSAPerm {
             {
                 solution = new_solution;
             } else {
-                // Put fitnesses of the solutions into a vector and sort it to always get a positive difference
-                let mut vec: Vec<usize> = vec![new_solution.get_fitness(), solution.get_fitness()];
-                vec.sort();
-                let diff: f64 = (vec[1] - vec[0]) as f64;
-
+                let mut diff: f64 = new_solution.get_fitness() - solution.get_fitness();
+                if diff < 0. {
+                    diff *= -1.;
+                }
                 let p: f64 = euler.powf(-diff / temperature);
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 if r <= p {
@@ -126,7 +125,7 @@ impl PermComputation for ComputationSAPerm {
                         solution.get_mutation_function();
                     solution.set_mutation_function(MutateFunction::DeterministicLocalSearch);
                     loop {
-                        let fitness: usize = solution.get_fitness();
+                        let fitness: f64 = solution.get_fitness();
                         solution.mutate();
                         if solution.get_fitness() == fitness {
                             break;
@@ -153,7 +152,7 @@ impl PermComputation for ComputationSAPerm {
             let fitness = solution.get_fitness();
             let mut solution_u8 = solution.get_solution().clone();
             for gene in solution_u8.iter_mut() {
-                *gene += 1
+                *gene += 1.
             }
             multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution_u8.clone();
@@ -161,11 +160,11 @@ impl PermComputation for ComputationSAPerm {
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize;
+            let optimal_fitness: f64;
             let problem = solution.get_prob_instance().clone();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
-                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                    optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmarking is not supported in the permutation searchspace")
@@ -175,7 +174,7 @@ impl PermComputation for ComputationSAPerm {
                 }
             }
 
-            let (absolute_difference, percentage_difference): (usize, f64) =
+            let (absolute_difference, percentage_difference): (f64, f64) =
                 HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
