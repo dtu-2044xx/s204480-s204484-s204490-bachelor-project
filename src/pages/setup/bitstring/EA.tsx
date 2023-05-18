@@ -6,6 +6,7 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {convertTimeLimit, premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {bitstringProblems} from "../../../interfaces";
 
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
@@ -13,13 +14,14 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultMutationFunc = "EqualDistFlip";
 	const defaultCrossoverMethod = "none";
 	const defaultAmountOfRuns = 1;
-	const defaultFilePath = "KSLib/test.ks";
-	const defaultProblem = "ks";
+	const defaultFilePath = "test.ks";
+	const defaultProblem = bitstringProblems.ks;
 	const defaultGenCount = 2_000;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultIsPlusEA = true;
+	const dirBitLib = "BitLib/";
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
 		lambda: defaultLambda,
@@ -27,7 +29,7 @@ export default function SetupBitstringEA(): JSX.Element {
 		fitnessFunc: "",
 		mutationFunc: defaultMutationFunc,
 		amountOfRuns: defaultAmountOfRuns,
-		path: defaultFilePath,
+		path: dirBitLib + defaultFilePath,
 		problemType: defaultProblem,
 		changeLimit: defaultChangeLimit,
 		fitnessLimit: defaultFitnessLimit,
@@ -43,7 +45,6 @@ export default function SetupBitstringEA(): JSX.Element {
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [JSON, setJSON] = useState<JSON>();
 	const preComputed = setupObj.problemType === "json";
-	const dirKSLib = "KSLib/";
 
 	appShellPropsSetter({
 		headerText: "EA Bitstring Setup",
@@ -65,7 +66,7 @@ export default function SetupBitstringEA(): JSX.Element {
 		computation: {
 			validInput,
 			start: preComputed ? () => {} : startEA,
-			link: "/ComputationKS",
+			link: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn: JSON},
 			problem: setupObj.problemType
 		}
@@ -84,7 +85,12 @@ export default function SetupBitstringEA(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (
+		if (!((setupObj.problemType as bitstringProblems) in bitstringProblems)) {
+			setValidInput(false);
+			setValidityLabel(
+				"You have choosen a problem that is not supported for this bitstring algorithm"
+			);
+		} else if (
 			setupObj.mutationFunc === "EqualDistFlipImproved" &&
 			(setupObj.mu !== 1 || setupObj.lambda !== 1)
 		) {
@@ -108,9 +114,6 @@ export default function SetupBitstringEA(): JSX.Element {
 		) {
 			setValidInput(false);
 			setValidityLabel("To use crossover, a population size of at least 2 is required.");
-		} else if (setupObj.problemType !== "ks") {
-			setValidInput(false);
-			setValidityLabel("Only knapsack problems are supported for EA bitstring");
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -141,7 +144,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+					<TextWithTooltip text="Premade files" info="Premade bitstring problem files" />
 				}
 				placeholder={setupObj.path.slice(
 					setupObj.path.lastIndexOf("/") + 1,
@@ -152,8 +155,8 @@ export default function SetupBitstringEA(): JSX.Element {
 					setPremadeFile(val);
 					setSetupObj({
 						...setupObj,
-						path: dirKSLib + val ?? defaultFilePath,
-						problemType: defaultProblem
+						path: dirBitLib + val ?? defaultFilePath,
+						problemType: val.replace(/^.*\./, "")
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
@@ -164,7 +167,7 @@ export default function SetupBitstringEA(): JSX.Element {
 					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
-				nothingFound="That method was not found"
+				nothingFound="That file was not found"
 			/>
 			<Grid>
 				<Grid.Col md={6}>

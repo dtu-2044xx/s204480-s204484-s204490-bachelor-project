@@ -6,6 +6,7 @@ import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {bitstringProblems} from "../../../interfaces";
 
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -13,8 +14,9 @@ export default function SetupBitstringSA(): JSX.Element {
 	const defaultMutationFunction = "RLS";
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
-	const defaultFilePath = "KSLib/test.ks";
-	const defaultProblem = "ks";
+	const defaultFilePath = "test.ks";
+	const defaultProblem = bitstringProblems.ks;
+	const dirBitLib = "BitLib/";
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
@@ -23,7 +25,7 @@ export default function SetupBitstringSA(): JSX.Element {
 		mutationFunc: defaultMutationFunction,
 		mutationProbability: defaultMutationProbability,
 		amountOfRuns: defaultAmountOfRuns,
-		path: defaultFilePath,
+		path: dirBitLib + defaultFilePath,
 		problemType: defaultProblem
 	});
 	/* Determines if the user's input is valid or not */
@@ -33,7 +35,6 @@ export default function SetupBitstringSA(): JSX.Element {
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [JSON, setJSON] = useState<JSON>();
 	const preComputed = setupObj.problemType === "json";
-	const dirKSLib = "KSLib/";
 
 	appShellPropsSetter({
 		headerText: "SA Bitstring Setup",
@@ -55,7 +56,7 @@ export default function SetupBitstringSA(): JSX.Element {
 		computation: {
 			validInput,
 			start: preComputed ? () => {} : startSA,
-			link: "/ComputationKS",
+			link: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn: JSON},
 			problem: setupObj.problemType
 		}
@@ -74,9 +75,11 @@ export default function SetupBitstringSA(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.problemType !== "ks") {
+		if (!((setupObj.problemType as bitstringProblems) in bitstringProblems)) {
 			setValidInput(false);
-			setValidityLabel("Only knapsack problems are supported for SA bitstring");
+			setValidityLabel(
+				"You have choosen a problem that is not supported for this bitstring algorithm"
+			);
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -107,7 +110,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+					<TextWithTooltip text="Premade files" info="Premade bitstring problem files" />
 				}
 				placeholder={setupObj.path.slice(
 					setupObj.path.lastIndexOf("/") + 1,
@@ -118,8 +121,8 @@ export default function SetupBitstringSA(): JSX.Element {
 					setPremadeFile(val);
 					setSetupObj({
 						...setupObj,
-						path: dirKSLib + val ?? defaultFilePath,
-						problemType: defaultProblem
+						path: dirBitLib + val ?? defaultFilePath,
+						problemType: val.replace(/^.*\./, "")
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
@@ -130,7 +133,7 @@ export default function SetupBitstringSA(): JSX.Element {
 					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
-				nothingFound="That method was not found"
+				nothingFound="That file was not found"
 			/>
 			<Grid>
 				<Grid.Col md={6}>

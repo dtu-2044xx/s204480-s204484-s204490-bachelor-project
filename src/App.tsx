@@ -97,7 +97,7 @@ export default function App(): JSX.Element {
 									element={<ComputationBenchmarkMultiple />}
 								/>
 								<Route
-									path="/ComputationTSPMultiple"
+									path="/ComputationPermMultiple"
 									element={<ComputationPermMultiple />}
 								/>
 							</Route>

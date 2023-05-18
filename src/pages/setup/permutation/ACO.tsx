@@ -6,6 +6,7 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
+import {permutationProblems} from "../../../interfaces";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -22,9 +23,9 @@ export default function SetupPermutationACO(): JSX.Element {
 	const defaultMaxPhero = 0;
 	const defaultMinPhero = 0;
 	const defaultAmountOfRuns = 1;
-	const defaultProblem = "tsp";
+	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
-	const dirTSPLib = "TSPLib/";
+	const dirPermLib = "PermLib/";
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -38,7 +39,7 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
-		filePath: defaultFilePath,
+		filePath: dirPermLib + defaultFilePath,
 		genCount: defaultGenCount,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
@@ -77,8 +78,8 @@ export default function SetupPermutationACO(): JSX.Element {
 			start: preComputed ? () => {} : startPermACO,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationTSPMultiple"
-					: "/ComputationTSP",
+					? "/ComputationPermMultiple"
+					: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn: JSON},
 			problem: setupObj.problemType
 		},
@@ -98,7 +99,16 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.genCount === 0 && setupObj.timeLimit === 0 && setupObj.changeLimit === 0) {
+		if (!((setupObj.problemType as permutationProblems) in permutationProblems)) {
+			setValidInput(false);
+			setValidityLabel(
+				"You have choosen a problem that is not supported for this permutation algorithm"
+			);
+		} else if (
+			setupObj.genCount === 0 &&
+			setupObj.timeLimit === 0 &&
+			setupObj.changeLimit === 0
+		) {
 			setValidInput(false);
 			if (setupObj.fitnessLimit === 0) setValidityLabel("An end condition has to be chosen.");
 			else
@@ -166,7 +176,10 @@ export default function SetupPermutationACO(): JSX.Element {
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+					<TextWithTooltip
+						text="Premade files"
+						info="Premade permutation problem files. It includes TSPLib"
+					/>
 				}
 				placeholder={setupObj.filePath.slice(
 					setupObj.filePath.lastIndexOf("/") + 1,
@@ -176,7 +189,11 @@ export default function SetupPermutationACO(): JSX.Element {
 				onChange={(val: string) => {
 					setPremadeFile(val);
 
-					setSetupObj({...setupObj, filePath: dirTSPLib + val ?? defaultFilePath});
+					setSetupObj({
+						...setupObj,
+						filePath: dirPermLib + val ?? defaultFilePath,
+						problemType: val.replace(/^.*\./, "")
+					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
 					filePickerText && (filePickerText.innerHTML = "Choose Problem");
@@ -186,7 +203,7 @@ export default function SetupPermutationACO(): JSX.Element {
 					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
-				nothingFound="That method was not found"
+				nothingFound="That file was not found"
 			/>
 			<Grid>
 				<Grid.Col md={6}>
