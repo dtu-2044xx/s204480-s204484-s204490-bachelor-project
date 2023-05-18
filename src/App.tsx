@@ -19,6 +19,7 @@ import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple"
 import ComputationPermMultiple from "./pages/computation/PermMultiple";
 import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
+import ComputationKnapsack from "./pages/computation/KS";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue", centralIp: "127.0.0.1:5556"};
@@ -86,6 +87,7 @@ export default function App(): JSX.Element {
 								<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
 								<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
 								<Route path="/ComputationTSP" element={<ComputationTSP />} />
+								<Route path="/ComputationKS" element={<ComputationKnapsack />} />
 								<Route
 									path="/ComputationBenchmark"
 									element={<ComputationBenchmark />}

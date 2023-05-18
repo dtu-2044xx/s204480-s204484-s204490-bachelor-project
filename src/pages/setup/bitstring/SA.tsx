@@ -22,7 +22,7 @@ export default function SetupBitstringSA(): JSX.Element {
 		fitnessFunc: "",
 		mutationFunc: defaultMutationFunction,
 		mutationProbability: defaultMutationProbability,
-		amountOfRuns: 1,
+		amountOfRuns: defaultAmountOfRuns,
 		path: defaultFilePath,
 		problemType: defaultProblem
 	});
@@ -55,10 +55,7 @@ export default function SetupBitstringSA(): JSX.Element {
 		computation: {
 			validInput,
 			start: preComputed ? () => {} : startSA,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark",
+			link: "/ComputationKS",
 			state: {fileDataIn: JSON},
 			problem: setupObj.problemType
 		}
@@ -234,24 +231,6 @@ export default function SetupBitstringSA(): JSX.Element {
 								...setupObj,
 								mutationProbability: val ?? defaultMutationProbability
 							});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<NumberInput
-						id="numberOfRuns"
-						disabled={preComputed}
-						hideControls
-						label={
-							<TextWithTooltip
-								text="Amount of Runs"
-								info="The amount of times to run these configurations concurrently."
-							/>
-						}
-						placeholder={String(defaultAmountOfRuns)}
-						min={1}
-						onChange={(val: number) => {
-							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
 						}}
 					/>
 				</Grid.Col>
