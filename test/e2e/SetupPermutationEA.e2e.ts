@@ -80,10 +80,19 @@ describe("EA permutation setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values", async () => {
-		// await expect(page.validity).toHaveText("");
+	it("Should be able to start the computation with default values and receive 2000 generations", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
+		const generationCounter = await $("#Generations");
+		await generationCounter.waitUntil(
+			async function () {
+				return (await generationCounter.getHTML(false)) === ":  2000";
+			},
+			{
+				timeout: 10000,
+				timeoutMsg: "The generation counter did not end up at 2000"
+			}
+		);
 		await $("#backBtn").click();
 	});
 	it("Should be able to start multiple runs", async () => {

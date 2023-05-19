@@ -30,7 +30,10 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 						<Text className="footer-data-item footer-data-description">
 							{content.description}
 						</Text>
-						<Text className="footer-data-item footer-data-value">
+						<Text
+							id={content.description}
+							className="footer-data-item footer-data-value"
+						>
 							{": "} {content.value}
 						</Text>
 					</Group>

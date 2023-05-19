@@ -20,6 +20,8 @@ Job:
     - cargo clippy
     - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
     - cd ..
+    - mv ./src-tauri/PermLib/ .
+    - mv ./src-tauri/BitLib/ .
     - xvfb-run npm run test:e2e
     - cd ./src-tauri/
     - cargo doc --no-deps

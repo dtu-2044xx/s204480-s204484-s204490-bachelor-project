@@ -8,14 +8,14 @@ import {stopBit} from "../../services";
 
 export default function ComputationKnapsack(): JSX.Element {
 	const [done, setDone] = useState<boolean>(false);
-	const [bitstrSize, setBitstrSize] = useState<number>(0);
+	const [bestFitness, setBestFitness] = useState<number>(0);
+	const [currentGeneration, setCurrentGeneration] = useState<number>(0);
 	const [solutions, setSolutions] = useState<string[]>([]);
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	const [hisGen, setHisGen] = useState<number>(-1);
 	let doneRequesting = false;
 	const solutionHistory: string[] = [];
-	let bitSize = 0;
 
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
@@ -31,7 +31,8 @@ export default function ComputationKnapsack(): JSX.Element {
 		},
 		footer: {
 			data: [
-				{description: "Bit-string size", value: bitstrSize},
+				{description: "Fitness", value: bestFitness},
+				{description: "Generations", value: currentGeneration},
 				{description: "CPU time [ms]", value: timeSpent}
 			],
 			loading: !done
@@ -43,16 +44,6 @@ export default function ComputationKnapsack(): JSX.Element {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
-			if (bitSize === 0) {
-				invoke<number>("get_bitstr_size")
-					.then((size) => {
-						bitSize = size;
-						setBitstrSize(bitSize);
-					})
-					.catch((err) => {
-						console.log(err);
-					});
-			}
 			invoke<BitGenData[]>("get_bit_gens")
 				.then((data) => {
 					console.log(data);
@@ -76,6 +67,8 @@ export default function ComputationKnapsack(): JSX.Element {
 							...previousFitnesses,
 							{genS: String(gen.generation), fitness: gen.fitness}
 						]);
+						setBestFitness(gen.fitness);
+						setCurrentGeneration(gen.generation);
 					});
 					setSolutions(solutionHistory);
 				})

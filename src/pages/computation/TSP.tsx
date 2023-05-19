@@ -102,7 +102,7 @@ export default function ComputationTSP(): JSX.Element {
 		footer: {
 			data: [
 				{description: "Curr. fitness", value: bestFitness},
-				{description: "Curr. gen.", value: generation},
+				{description: "Generations", value: generation},
 				{description: "CPU time [ms]", value: timeSpent},
 				{description: "Opt. Sol.", value: optimalFitness},
 				{description: "Diff. [%]", value: percentageDifference},
