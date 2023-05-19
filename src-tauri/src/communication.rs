@@ -113,3 +113,37 @@ pub struct BitState {
     /// The size of the bitstring used in a benchmark run
     pub bitstr_size: Arc<Mutex<usize>>,
 }
+
+pub mod cluster {
+    use crate::algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
+    use crate::enumerators::CrossOverFunction;
+    use crate::problems::ProblemInstances;
+    use crate::searchspace::perm_solution::PermSolution;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub struct StateMessage {
+        pub state: AlgoStates,
+    }
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub enum AlgoStates {
+        MMASPermReq {
+            amount: usize,
+            problem_instance: ProblemInstances,
+            alpha: f64,
+            beta: f64,
+            phero: PheromonesPerm,
+        },
+        EAPermReq {
+            amount: usize,
+            parents: Vec<PermSolution>,
+            crossover_method: CrossOverFunction,
+        },
+        PermSols {
+            sols: Vec<PermSolution>,
+        },
+        WorkerConnected,
+        CheckStatus,
+    }
+}

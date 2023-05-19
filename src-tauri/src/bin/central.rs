@@ -3,7 +3,10 @@ use std::{
     net::IpAddr,
     sync::{Arc, Mutex},
 };
-use venom_toolkit::{searchspace::perm_solution::PermSolution, AlgoStates, MessageState};
+use venom_toolkit::{
+    communication::cluster::{AlgoStates, StateMessage},
+    searchspace::perm_solution::PermSolution,
+};
 use ws::{listen, Handler, Message, Sender};
 
 #[derive(Debug, Parser)]
@@ -36,10 +39,10 @@ impl Handler for Central {
 
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
-            match serde_json::from_str::<MessageState>(&text) {
+            match serde_json::from_str::<StateMessage>(&text) {
                 Ok(status) => match status.state {
                     // Receiving solutions from worker
-                    AlgoStates::TSPPermSols { sols } => {
+                    AlgoStates::PermSols { sols } => {
                         let mut sols_lock = self.sols.lock().unwrap();
                         for sol in sols {
                             sols_lock.push(sol);
@@ -56,7 +59,7 @@ impl Handler for Central {
                     } => {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
-                        let state = MessageState {
+                        let state = StateMessage {
                             state: AlgoStates::MMASPermReq {
                                 amount: amount / w,
                                 problem_instance: tsp_instance,
@@ -75,7 +78,7 @@ impl Handler for Central {
                     } => {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
-                        let state = MessageState {
+                        let state = StateMessage {
                             state: AlgoStates::EAPermReq {
                                 amount: amount / w,
                                 parents,
@@ -109,8 +112,8 @@ impl Handler for Central {
             let d = *self.request_amount.lock().unwrap();
             let sol_len = self.sols.lock().unwrap().len();
             if d != 0 && d == sol_len {
-                let state = MessageState {
-                    state: AlgoStates::TSPPermSols {
+                let state = StateMessage {
+                    state: AlgoStates::PermSols {
                         sols: self.sols.lock().unwrap().clone(),
                     },
                 };

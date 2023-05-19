@@ -25,12 +25,14 @@ use venom_toolkit::{
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
     },
-    communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
+    communication::{
+        cluster::{AlgoStates, StateMessage},
+        BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState,
+    },
     computations::{
         BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
     },
     searchspace::graph::Node,
-    AlgoStates, MessageState,
 };
 use ws::{connect, CloseCode, Message};
 
@@ -318,7 +320,7 @@ fn check_cluster_status(arc: State<PermState>) -> bool {
     let rtn = Arc::new(Mutex::new(false));
     let ip = format!("ws://{}", arc.ip.lock().unwrap());
     connect(ip, |out| {
-        let state = MessageState {
+        let state = StateMessage {
             state: AlgoStates::CheckStatus,
         };
         let json = serde_json::to_string(&state).unwrap();

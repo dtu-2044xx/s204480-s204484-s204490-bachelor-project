@@ -6,7 +6,10 @@ use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::end_conditions::EndConditions,
-    communication::{PermGenData, PermState},
+    communication::{
+        cluster::{AlgoStates, StateMessage},
+        PermGenData, PermState,
+    },
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::{
@@ -15,7 +18,6 @@ use crate::{
     },
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
-    MessageState,
 };
 
 use super::{perm_population::PermPopulation, Population};
@@ -170,8 +172,8 @@ impl PermComputation for ComputationEAPerm {
                 // Using cluster
                 let ip = format!("ws://{}", state.ip.lock().unwrap());
                 connect(ip, |out| {
-                    let state = MessageState {
-                        state: crate::AlgoStates::EAPermReq {
+                    let state = StateMessage {
+                        state: AlgoStates::EAPermReq {
                             amount: self.lambda,
                             parents: population.select(2),
                             crossover_method: self.crossover_method.clone(),
@@ -184,9 +186,9 @@ impl PermComputation for ComputationEAPerm {
                     move |msg: Message| {
                         let mut done = false;
                         if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<MessageState>(&text) {
+                            match serde_json::from_str::<StateMessage>(&text) {
                                 Ok(status) => match status.state {
-                                    crate::AlgoStates::TSPPermSols { sols } => {
+                                    AlgoStates::PermSols { sols } => {
                                         let mut offspring_lock = offspring.lock().unwrap();
                                         *offspring_lock = sols;
                                         drop(offspring_lock);

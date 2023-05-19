@@ -5,8 +5,8 @@ use venom_toolkit::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
+    communication::cluster::{AlgoStates, StateMessage},
     searchspace::perm_solution::PermSolution,
-    AlgoStates, MessageState,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 
@@ -27,7 +27,7 @@ impl Handler for Worker {
     fn on_open(&mut self, _: Handshake) -> Result<(), ws::Error> {
         println!("Connected to central");
 
-        let state = MessageState {
+        let state = StateMessage {
             state: AlgoStates::WorkerConnected,
         };
         let json = serde_json::to_string(&state).unwrap();
@@ -38,7 +38,7 @@ impl Handler for Worker {
 
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
-            match serde_json::from_str::<MessageState>(&text) {
+            match serde_json::from_str::<StateMessage>(&text) {
                 Ok(status) => match status.state {
                     AlgoStates::MMASPermReq {
                         amount,
@@ -57,8 +57,8 @@ impl Handler for Worker {
                                 &mut sols,
                             );
                         }
-                        let state = MessageState {
-                            state: AlgoStates::TSPPermSols { sols },
+                        let state = StateMessage {
+                            state: AlgoStates::PermSols { sols },
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
@@ -75,8 +75,8 @@ impl Handler for Worker {
                                 &crossover_method,
                             ));
                         }
-                        let state = MessageState {
-                            state: AlgoStates::TSPPermSols { sols },
+                        let state = StateMessage {
+                            state: AlgoStates::PermSols { sols },
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);

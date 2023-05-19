@@ -140,7 +140,7 @@ export default function SetupPermutationEA(): JSX.Element {
 					if (!clusterReady) {
 						setValidInput(false);
 						setValidityLabel(
-							"A connection to the cluster could not be made. Make sure it is online."
+							"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
 						);
 					}
 				})

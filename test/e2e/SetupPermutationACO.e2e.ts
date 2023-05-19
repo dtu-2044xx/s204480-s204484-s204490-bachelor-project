@@ -135,7 +135,7 @@ describe("ACO permutation setup page", () => {
 			await page.genCount.setValue(1);
 			await page.clusterComputation.click();
 			await expect(page.validity).toHaveText(
-				"A connection to the cluster could not be made. Make sure it is online."
+				"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
