@@ -5,10 +5,10 @@ use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
     helper_functions::HelperFunctions,
-    problems::{tsp_instance::Node, ProblemInstances},
+    problems::ProblemInstances,
 };
 
-use super::Solution;
+use super::{graph::Node, Solution};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PermSolution {
@@ -151,7 +151,7 @@ impl PermSolution {
             ProblemInstances::TSP(tsp_instance) => {
                 let mut solution: Vec<f64> = vec![];
                 let mut missing_numbers_in_solution: Vec<usize> =
-                    (0..tsp_instance.matrix_dim).collect();
+                    (0..tsp_instance.get_matrix_dim()).collect();
                 while !missing_numbers_in_solution.is_empty() {
                     let index: usize =
                         rand::thread_rng().gen_range(0..missing_numbers_in_solution.len());
@@ -196,8 +196,8 @@ impl PermSolution {
         match problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
                 let mut solution: Vec<f64> = vec![0.]; // Gene_0 is always the starting gene
-                let size = tsp_instance.matrix_dim;
-                let mut genes_left: Vec<usize> = (1..tsp_instance.matrix_dim).collect();
+                let size = tsp_instance.get_matrix_dim();
+                let mut genes_left: Vec<usize> = (1..tsp_instance.get_matrix_dim()).collect();
 
                 while genes_left.len() != 1 {
                     // Calculate R
@@ -300,9 +300,9 @@ impl PermSolution {
     pub fn get_prob_instance(&self) -> &ProblemInstances {
         &self.problem_instance
     }
-    pub fn get_tsp_instance_nodes(&self) -> Vec<Node> {
+    pub fn get_instance_graph_nodes(&self) -> Vec<Node> {
         match self.problem_instance.clone() {
-            ProblemInstances::TSP(tsp_instance) => tsp_instance.nodes,
+            ProblemInstances::TSP(tsp_instance) => tsp_instance.get_nodes(),
             ProblemInstances::Benchmark => panic!("Benchmarking does not support graph nodes"),
             ProblemInstances::KS(_) => panic!("Knapsack does not support graph nodes"),
         }
@@ -312,13 +312,13 @@ impl PermSolution {
 #[cfg(test)]
 mod tests {
 
-    use crate::problems::tsp_instance::{tsp_parser, TSPInstance};
+    use crate::problems::{tsp_instance::TSPInstance, Instance};
 
     use super::*;
 
     #[test]
     fn test_new() {
-        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let tsp_instance = TSPInstance::parse("tsp_test.txt");
         let sol: PermSolution = PermSolution::new(
             ProblemInstances::TSP(tsp_instance),
             MutateFunction::DeterministicLocalSearch,
@@ -328,7 +328,7 @@ mod tests {
 
     #[test]
     fn test_new_probs() {
-        let tsp_instance = tsp_parser("tsp_test.txt");
+        let tsp_instance = TSPInstance::parse("tsp_test.txt");
         let mut phero = PheromonesPerm::new(4, 0.5, 0., 0.);
         let phero_before = phero.clone();
         let mut sol: PermSolution =
@@ -340,7 +340,7 @@ mod tests {
 
     #[test]
     fn test_calculate_fitness() {
-        let tsp_instance: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let tsp_instance = TSPInstance::parse(r"tsp_test.txt");
         let mut solution: PermSolution = PermSolution {
             solution: vec![0., 1., 2., 3.],
             fitness: 0.,
@@ -350,7 +350,7 @@ mod tests {
         solution.calculate_fitness();
         assert_eq!(solution.fitness, 14.);
 
-        let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let tsp_instance_2 = TSPInstance::parse(r"tsp_test.txt");
         let mut solution_2: PermSolution = PermSolution {
             solution: vec![0., 2., 1., 3.],
             fitness: 0.,
@@ -363,7 +363,7 @@ mod tests {
 
     #[test]
     fn test_mutate_exchange() {
-        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let tsp_instance = TSPInstance::parse("tsp_test.txt");
         let mut solution: PermSolution = PermSolution {
             solution: vec![0., 1., 2., 3.],
             fitness: 0.,
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn test_two_opt_swap() {
-        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let tsp_instance = TSPInstance::parse("tsp_test.txt");
         let mut solution: PermSolution = PermSolution {
             solution: vec![0., 1., 2., 3.],
             fitness: 0.,
@@ -405,7 +405,7 @@ mod tests {
 
     #[test]
     fn test_two_opt() {
-        let tsp_instance: TSPInstance = tsp_parser("test_two_opt.txt");
+        let tsp_instance = TSPInstance::parse("test_two_opt.txt");
         let mut solution: PermSolution = PermSolution {
             solution: vec![0., 1., 2., 4., 3.],
             fitness: 0.,

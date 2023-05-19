@@ -6,7 +6,7 @@ use crate::{
     enumerators::MutateFunction,
     frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{tsp_instance::tsp_parser, ProblemInstances},
+    problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
 
@@ -77,7 +77,7 @@ impl PermComputation for ComputationSAPerm {
             }
         }
         solution.calculate_fitness();
-        let m: usize = solution.get_tsp_instance_nodes().len();
+        let m: usize = solution.get_instance_graph_nodes().len();
         if self.start_temperature == 0. {
             self.start_temperature = m.pow(2) as f64;
         }
@@ -195,7 +195,7 @@ impl PermComputation for ComputationSAPerm {
                 match self.problem_instance {
                     ProblemInstances::TSP(_) => {
                         let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = solution.get_tsp_instance_nodes();
+                        *tsp_instance_lock = solution.get_instance_graph_nodes();
                         drop(tsp_instance_lock);
                     }
                     ProblemInstances::Benchmark => {
@@ -220,7 +220,7 @@ impl PermComputation for ComputationSAPerm {
 impl ComputationSAPerm {
     pub fn new(setup: SAPermSetup) -> Self {
         let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
-            "tsp" => ProblemInstances::TSP(tsp_parser(&setup.file_path)),
+            "tsp" => ProblemInstances::TSP(TSPInstance::parse(&setup.file_path)),
             _ => panic!("Unknown problem type"),
         };
         Self {

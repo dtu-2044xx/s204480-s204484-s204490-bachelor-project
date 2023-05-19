@@ -8,3 +8,17 @@ pub trait Solution<T> {
     fn calculate_fitness(&mut self);
     fn mutate(&mut self);
 }
+
+pub mod graph {
+    use serde::{Deserialize, Serialize};
+    use ts_rs::TS;
+
+    #[derive(Clone, Debug, Serialize, Copy, TS, Deserialize, PartialEq)]
+    #[serde(rename_all = "camelCase")]
+    #[ts(export)]
+    pub struct Node {
+        pub index: usize,
+        pub x: f32,
+        pub y: f32,
+    }
+}

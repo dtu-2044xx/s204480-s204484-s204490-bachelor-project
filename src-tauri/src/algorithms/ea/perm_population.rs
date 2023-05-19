@@ -110,7 +110,7 @@ impl PermPopulation {
 #[cfg(test)]
 mod tests {
 
-    use crate::problems::tsp_instance::{tsp_parser, TSPInstance};
+    use crate::problems::{tsp_instance::TSPInstance, Instance};
 
     use super::*;
 
@@ -119,7 +119,7 @@ mod tests {
         let population: PermPopulation = PermPopulation::new(
             5,
             true,
-            ProblemInstances::TSP(tsp_parser("tsp_test.txt")),
+            ProblemInstances::TSP(TSPInstance::parse("tsp_test.txt")),
             MutateFunction::DeterministicLocalSearch,
         );
         assert_eq!(population.get_population().len(), 5);
@@ -127,7 +127,7 @@ mod tests {
     }
     #[test]
     fn test_select() {
-        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let tsp_instance = TSPInstance::parse("tsp_test.txt");
         let mut population: PermPopulation = PermPopulation::new(
             10,
             true,
@@ -156,8 +156,8 @@ mod tests {
 
     #[test]
     fn test_calculate_fitness_and_get_fittest() {
-        let tsp_instance_1: TSPInstance = tsp_parser(r"tsp_test.txt");
-        let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let tsp_instance_1 = TSPInstance::parse(r"tsp_test.txt");
+        let tsp_instance_2 = TSPInstance::parse(r"tsp_test.txt");
         let solution_1: PermSolution = PermSolution::new_raw(
             vec![0., 1., 2., 3.],
             0.,

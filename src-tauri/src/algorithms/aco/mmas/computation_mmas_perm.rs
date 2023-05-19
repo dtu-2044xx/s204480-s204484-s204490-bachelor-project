@@ -13,10 +13,7 @@ use crate::{
     enumerators::{MMASTypes, MutateFunction},
     frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{
-        tsp_instance::{tsp_parser, TSPInstance},
-        ProblemInstances,
-    },
+    problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
     MessageState,
 };
@@ -124,8 +121,8 @@ impl ComputationMMASPerm {
         match setup.problem_type.as_str() {
             "tsp" => {
                 // Get size of TSP problem (amount of cities)
-                let tsp_instance: TSPInstance = tsp_parser(&setup.file_path);
-                let size = tsp_instance.matrix_dim;
+                let tsp_instance = TSPInstance::parse(&setup.file_path);
+                let size = tsp_instance.get_matrix_dim();
                 // Create initial pheromone table
                 pheromones =
                     PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
@@ -457,7 +454,7 @@ impl PermComputation for ComputationMMASPerm {
                 match *self.problem_instance {
                     ProblemInstances::TSP(_) => {
                         let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = sol_lock.get_tsp_instance_nodes().clone();
+                        *tsp_instance_lock = sol_lock.get_instance_graph_nodes().clone();
                         drop(tsp_instance_lock);
                     }
                     ProblemInstances::Benchmark => {

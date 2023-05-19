@@ -10,7 +10,7 @@ use crate::{
     enumerators::{CrossOverFunction, MutateFunction},
     frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
-    problems::{tsp_instance::tsp_parser, ProblemInstances},
+    problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
     MessageState,
 };
@@ -311,7 +311,7 @@ impl PermComputation for ComputationEAPerm {
                 match self.problem_instance {
                     ProblemInstances::TSP(_) => {
                         let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = population.get_fittest().get_tsp_instance_nodes();
+                        *tsp_instance_lock = population.get_fittest().get_instance_graph_nodes();
                         drop(tsp_instance_lock);
                     }
                     ProblemInstances::Benchmark => {
@@ -357,7 +357,7 @@ impl ComputationEAPerm {
             true,
         );
         let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
-            "tsp" => ProblemInstances::TSP(tsp_parser(&setup.file_path)),
+            "tsp" => ProblemInstances::TSP(TSPInstance::parse(&setup.file_path)),
             _ => panic!("Unknown problem type"),
         };
         Self {
