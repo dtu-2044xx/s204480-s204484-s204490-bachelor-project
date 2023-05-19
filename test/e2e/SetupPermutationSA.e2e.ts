@@ -38,7 +38,7 @@ describe("SA permutation setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values and receive 2000 generations", async () => {
+	it("Should be able to start the computation with default values and receive 2723 generations", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		const generationCounter = await $("#Generations");
