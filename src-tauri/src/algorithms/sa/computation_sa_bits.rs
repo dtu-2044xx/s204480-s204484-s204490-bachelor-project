@@ -6,7 +6,7 @@ use crate::{
     communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MutateFunction},
-    helper_functions::HelperFunctions,
+    helper_functions::{string_to_cooling_enum, string_to_fitness_enum, string_to_mutate_enum},
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
 };
@@ -204,7 +204,7 @@ impl ComputationSABits {
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
-                fitness_func = HelperFunctions::string_to_fitness_enum(setup.fitness_func);
+                fitness_func = string_to_fitness_enum(setup.fitness_func);
                 mut_prob = if setup.mutation_probability == 0. {
                     1. / setup.bitstr_size as f64
                 } else {
@@ -230,8 +230,8 @@ impl ComputationSABits {
 
         Self {
             start_temperature: setup.start_temperature,
-            cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
-            mutate_function: HelperFunctions::string_to_mutate_enum(setup.mutation_func),
+            cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
+            mutate_function: string_to_mutate_enum(setup.mutation_func),
             mut_prob,
             fitness_function: fitness_func,
             optimal_fitness: setup.bitstr_size as f64,

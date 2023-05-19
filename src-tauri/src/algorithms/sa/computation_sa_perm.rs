@@ -5,7 +5,7 @@ use crate::{
     communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
-    helper_functions::HelperFunctions,
+    helper_functions::{calculate_differences, string_to_cooling_enum, string_to_mutate_enum},
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
@@ -175,7 +175,7 @@ impl PermComputation for ComputationSAPerm {
             }
 
             let (absolute_difference, percentage_difference): (f64, f64) =
-                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
+                calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
@@ -225,8 +225,8 @@ impl ComputationSAPerm {
         };
         Self {
             start_temperature: setup.start_temperature,
-            cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
-            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutation_method),
+            cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
+            mutate_method: string_to_mutate_enum(setup.mutation_method),
             minimize: true,
             deterministic_search: setup.deterministic_search,
             alpha: 0.,

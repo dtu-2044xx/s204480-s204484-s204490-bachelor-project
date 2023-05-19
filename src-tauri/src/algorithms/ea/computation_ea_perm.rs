@@ -9,7 +9,10 @@ use crate::{
     communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    helper_functions::HelperFunctions,
+    helper_functions::{
+        calculate_differences, generate_numbers, index_of, string_to_crossover_enum,
+        string_to_mutate_enum,
+    },
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
     MessageState,
@@ -291,7 +294,7 @@ impl PermComputation for ComputationEAPerm {
             }
 
             let (absolute_difference, percentage_difference): (f64, f64) =
-                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
+                calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
@@ -364,8 +367,8 @@ impl ComputationEAPerm {
             generation_count: 0,
             mu: setup.mu,
             lambda: setup.mu,
-            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutate_method),
-            crossover_method: HelperFunctions::string_to_crossover_enum(setup.cross_method),
+            mutate_method: string_to_mutate_enum(setup.mutate_method),
+            crossover_method: string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
@@ -397,7 +400,7 @@ impl ComputationEAPerm {
                 let parent_2 = &parents[1];
                 let amount_of_cities = parent_1.get_solution().len();
                 let mut missing_numbers: Vec<f64> = vec![];
-                let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, amount_of_cities);
+                let numbers: Vec<usize> = generate_numbers(2, amount_of_cities);
                 // Create vector with all numbers in the order of parent_2 starting from j as it's the first index not meant to be copied from parent_1
                 for i in 0..amount_of_cities {
                     missing_numbers.insert(
@@ -407,8 +410,7 @@ impl ComputationEAPerm {
                 }
                 let mut offspring: PermSolution = parent_1.clone();
                 for i in (numbers[0] + 1)..numbers[1] {
-                    let index: usize =
-                        HelperFunctions::index_of(offspring.get_solution()[i], &missing_numbers);
+                    let index: usize = index_of(offspring.get_solution()[i], &missing_numbers);
                     missing_numbers.remove(index);
                 }
                 let mut index: usize = numbers[1];
@@ -420,7 +422,7 @@ impl ComputationEAPerm {
                 offspring
             }
             CrossOverFunction::None => {
-                let index: Vec<usize> = HelperFunctions::generate_numbers(1, parents.len());
+                let index: Vec<usize> = generate_numbers(1, parents.len());
                 parents[index[0]].clone()
             }
             CrossOverFunction::OnePoint => {

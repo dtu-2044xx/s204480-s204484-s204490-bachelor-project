@@ -1,6 +1,6 @@
 use crate::{
     enumerators::MutateFunction,
-    helper_functions::HelperFunctions,
+    helper_functions::generate_numbers,
     problems::ProblemInstances,
     searchspace::{perm_solution::PermSolution, Solution},
 };
@@ -47,13 +47,11 @@ impl Population<PermSolution> for PermPopulation {
     /// If amount is larger than the amount of individuals, one individual will be returned.
     fn select(&self, amount: usize) -> Vec<PermSolution> {
         if amount > self.population.len() {
-            let number: Vec<usize> =
-                HelperFunctions::generate_numbers(1, self.get_population().len());
+            let number: Vec<usize> = generate_numbers(1, self.get_population().len());
             return vec![self.get_population()[number[0]].clone()];
         }
         let mut individuals_to_return: Vec<PermSolution> = vec![];
-        let numbers: Vec<usize> =
-            HelperFunctions::generate_numbers(amount, self.get_population().len());
+        let numbers: Vec<usize> = generate_numbers(amount, self.get_population().len());
         for (i, number) in numbers.iter().enumerate() {
             individuals_to_return.insert(i, self.get_population()[*number].clone());
         }

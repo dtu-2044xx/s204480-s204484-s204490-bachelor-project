@@ -7,7 +7,7 @@ use crate::{
     communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
-    helper_functions::HelperFunctions,
+    helper_functions::{string_to_crossover_enum, string_to_fitness_enum, string_to_mutate_enum},
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
 };
@@ -210,8 +210,7 @@ impl ComputationEABits {
     /// Creates a new ComputationEABits object based on parameters that will be sent from the frontend.
     pub fn new(setup: EABitsSetup) -> Self {
         let fitness_func: FitnessFunction;
-        let mutate_func: MutateFunction =
-            HelperFunctions::string_to_mutate_enum(setup.mutation_func);
+        let mutate_func: MutateFunction = string_to_mutate_enum(setup.mutation_func);
         let population: BitsPopulation;
         let problem_instance: ProblemInstances;
         let mut_prob: f64;
@@ -220,7 +219,7 @@ impl ComputationEABits {
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
-                fitness_func = HelperFunctions::string_to_fitness_enum(setup.fitness_func);
+                fitness_func = string_to_fitness_enum(setup.fitness_func);
                 population = BitsPopulation::new(
                     setup.mu,
                     setup.bitstr_size,
@@ -281,7 +280,7 @@ impl ComputationEABits {
             index: 0,
             problem_instance,
             end_conditions,
-            crossover_func: HelperFunctions::string_to_crossover_enum(setup.crossover_func),
+            crossover_func: string_to_crossover_enum(setup.crossover_func),
         }
     }
     pub fn set_index(&mut self, index: usize) {

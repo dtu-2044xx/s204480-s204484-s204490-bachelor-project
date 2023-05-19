@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
-    helper_functions::HelperFunctions,
+    helper_functions::generate_numbers,
     problems::ProblemInstances,
 };
 
@@ -57,7 +57,7 @@ impl Solution<Vec<f64>> for PermSolution {
     fn mutate(&mut self) {
         match self.mutate_func {
             MutateFunction::Exchange => {
-                let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, self.solution.len());
+                let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
                 let index_1: usize = numbers[0];
                 let index_2: usize = numbers[1];
 
@@ -67,7 +67,7 @@ impl Solution<Vec<f64>> for PermSolution {
                 self.solution.insert(index_2, city_1);
             }
             MutateFunction::Jump => {
-                let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, self.solution.len());
+                let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
                 let index_1: usize = numbers[0];
                 let index_2: usize = numbers[1];
 
@@ -107,8 +107,7 @@ impl Solution<Vec<f64>> for PermSolution {
             },
             MutateFunction::TwoOpt => match self.problem_instance.clone() {
                 ProblemInstances::TSP(tsp_instance) => {
-                    let numbers: Vec<usize> =
-                        HelperFunctions::generate_numbers(2, self.solution.len());
+                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
                     let index_1: usize = numbers[0];
                     let index_2: usize = numbers[1];
                     let old_distance: usize = tsp_instance.get_distance(

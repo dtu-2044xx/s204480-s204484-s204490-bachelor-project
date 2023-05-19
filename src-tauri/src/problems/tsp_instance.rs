@@ -1,13 +1,9 @@
 use regex::Regex;
 use serde::{Deserialize, Serialize};
-use std::{
-    fs::File,
-    io::{self, BufRead},
-    path::Path,
-};
 
 use crate::{
     enumerators::MutateFunction,
+    helper_functions::read_lines,
     searchspace::{graph::Node, perm_solution::PermSolution, Solution},
 };
 
@@ -149,16 +145,6 @@ impl Instance<TSPInstance> for TSPInstance {
         }
         tsp
     }
-}
-
-// The output is wrapped in a Result to allow matching on errors
-// Returns an Iterator to the Reader of the lines of the file.
-fn read_lines<P>(filename: P) -> io::Result<io::Lines<io::BufReader<File>>>
-where
-    P: AsRef<Path>,
-{
-    let file = File::open(filename)?;
-    Ok(io::BufReader::new(file).lines())
 }
 
 #[cfg(test)]

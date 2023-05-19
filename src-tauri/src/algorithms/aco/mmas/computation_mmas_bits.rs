@@ -6,7 +6,7 @@ use crate::{
     communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MMASTypes},
-    helper_functions::HelperFunctions,
+    helper_functions::string_to_fitness_enum,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
 
@@ -61,8 +61,7 @@ impl ComputationMMASBits {
             _ => panic!("Unkown MMAS type"),
         };
 
-        let fitness_func: FitnessFunction =
-            HelperFunctions::string_to_fitness_enum(setup.fitness_func_str);
+        let fitness_func: FitnessFunction = string_to_fitness_enum(setup.fitness_func_str);
 
         // Set all pheromones to 1/2
         let mut pheromones: PheromonesBits =
