@@ -1,6 +1,7 @@
 use std::sync::{mpsc, Arc, Mutex};
 
 use bit_vec::BitVec;
+use tauri::Window;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
@@ -83,7 +84,7 @@ impl PermComputation for ComputationEAPerm {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    fn run(&mut self, state: &PermState) {
+    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let mut population: PermPopulation;
@@ -329,6 +330,14 @@ impl PermComputation for ComputationEAPerm {
             gen_data_lock.push_back(data);
 
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }

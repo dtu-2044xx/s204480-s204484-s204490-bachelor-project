@@ -1,4 +1,4 @@
-import {Stack, Grid, NumberInput, Select} from "@mantine/core";
+import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
@@ -34,6 +34,8 @@ export default function SetupPermutationSA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [JSON, setJSON] = useState<JSON>();
 	const preComputed = setupObj.problemType === "json";
@@ -62,7 +64,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+			state: {fileDataIn: JSON, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
 	});
@@ -257,6 +259,16 @@ export default function SetupPermutationSA(): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAmountOfRuns;
 							setSetupObj({...setupObj, amountOfRuns: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

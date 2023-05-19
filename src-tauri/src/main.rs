@@ -10,6 +10,7 @@ use std::{
 };
 
 use tauri::State;
+use tauri::Window;
 use venom_toolkit::{
     algorithms::{
         aco::mmas::{
@@ -37,7 +38,11 @@ use venom_toolkit::{
 use ws::{connect, CloseCode, Message};
 
 /// Starts a permutation run
-fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setup: T) {
+fn setup_perm<T: PermSetup + Clone + Send + 'static>(
+    arc: State<PermState>,
+    setup: T,
+    window: Window,
+) {
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();
     let mut genes_data_lock = arc.tsp_instance.lock().unwrap();
@@ -67,6 +72,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
         amount_of_threads = setup.clone().get_amount_of_runs();
     }
     let mut array_of_runs = vec![];
+    let window_arc = Arc::new(Mutex::new(window));
     for _ in 0..amount_of_threads {
         let state = PermState {
             gen_data: arc.gen_data.clone(),
@@ -77,7 +83,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
             ip: arc.ip.clone(),
         };
         let setup_clone = setup.clone();
-
+        let window_arc_clone = window_arc.clone();
         array_of_runs.push(spawn(move || loop {
             let mut found_unstarted_run: bool = false;
             let mut index: usize;
@@ -105,17 +111,17 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&state);
+                    ea.run(&state, &window_arc_clone);
                 }
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&state);
+                    mmas.run(&state, &window_arc_clone);
                 }
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&state);
+                    sa.run(&state, &window_arc_clone);
                 }
             }
         }))
@@ -123,22 +129,26 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: State<PermState>, setu
 }
 
 #[tauri::command]
-fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup) {
-    setup_perm(arc, setup)
+fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup, window: Window) {
+    setup_perm(arc, setup, window)
 }
 
 #[tauri::command]
-fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup) {
-    setup_perm(arc, setup)
+fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup, window: Window) {
+    setup_perm(arc, setup, window)
 }
 
 #[tauri::command]
-fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup) {
-    setup_perm(arc, setup)
+fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup, window: Window) {
+    setup_perm(arc, setup, window)
 }
 
 /// Start a bitstring run
-fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, setup: Setup) {
+fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
+    arc: State<BitState>,
+    setup: Setup,
+    window: Window,
+) {
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();
     let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
@@ -168,6 +178,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, se
         amount_of_threads = setup.clone().get_amount_of_runs();
     }
     let mut array_of_runs = vec![];
+    let window_arc = Arc::new(Mutex::new(window));
     for _ in 0..amount_of_threads {
         let state = BitState {
             gen_data: arc.gen_data.clone(),
@@ -177,6 +188,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, se
             multi: arc.multi.clone(),
         };
         let setup_clone = setup.clone();
+        let window_arc_clone = window_arc.clone();
         array_of_runs.push(std::thread::spawn(move || loop {
             let mut found_unstarted_run: bool = false;
             let mut index: usize;
@@ -204,17 +216,17 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, se
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&state);
+                    ea.run(&state, &window_arc_clone);
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&state);
+                    mmas.run(&state, &window_arc_clone);
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&state);
+                    sa.run(&state, &window_arc_clone);
                 }
             }
         }));
@@ -222,18 +234,18 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: State<BitState>, se
 }
 
 #[tauri::command]
-fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup) {
-    setup_bit(arc, setup)
+fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup, window: Window) {
+    setup_bit(arc, setup, window)
 }
 
 #[tauri::command]
-fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup) {
-    setup_bit(arc, setup)
+fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup, window: Window) {
+    setup_bit(arc, setup, window)
 }
 
 #[tauri::command]
-fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup) {
-    setup_bit(arc, setup)
+fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup, window: Window) {
+    setup_bit(arc, setup, window)
 }
 
 #[tauri::command]

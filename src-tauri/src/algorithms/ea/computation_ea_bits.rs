@@ -1,5 +1,8 @@
+use std::sync::{Arc, Mutex};
+
 use bit_vec::BitVec;
 use rand::{thread_rng, Rng};
+use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
@@ -80,7 +83,7 @@ pub struct ComputationEABits {
 
 /// ComputationEABits derives from the Computation interface
 impl BitComputation for ComputationEABits {
-    fn run(&mut self, state: &BitState) {
+    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         self.population.calculate_fitness();
@@ -202,6 +205,14 @@ impl BitComputation for ComputationEABits {
             gen_data_lock.push(data);
 
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }

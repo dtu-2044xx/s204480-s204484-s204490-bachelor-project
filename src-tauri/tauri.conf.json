@@ -15,6 +15,9 @@
 			"fs": {
 				"all": true,
 				"scope": ["**"]
+			},
+			"notification": {
+				"all": true
 			}
 		},
 		"bundle": {

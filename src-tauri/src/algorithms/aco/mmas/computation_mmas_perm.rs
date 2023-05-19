@@ -4,6 +4,7 @@ use std::{
 };
 
 use bit_vec::BitVec;
+use tauri::Window;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
@@ -180,7 +181,7 @@ impl ComputationMMASPerm {
 }
 
 impl PermComputation for ComputationMMASPerm {
-    fn run(&mut self, state: &PermState) {
+    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
@@ -473,6 +474,14 @@ impl PermComputation for ComputationMMASPerm {
             drop(gen_lock);
             drop(sol_lock);
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }

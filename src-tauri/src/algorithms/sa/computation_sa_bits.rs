@@ -1,5 +1,8 @@
+use std::sync::{Arc, Mutex};
+
 use bit_vec::BitVec;
 use rand::Rng;
+use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
@@ -66,7 +69,7 @@ pub struct ComputationSABits {
 }
 
 impl BitComputation for ComputationSABits {
-    fn run(&mut self, state: &BitState) {
+    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let euler: f64 = std::f64::consts::E;
@@ -189,6 +192,14 @@ impl BitComputation for ComputationSABits {
             gen_data_lock.push(data);
 
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }

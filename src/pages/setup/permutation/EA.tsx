@@ -33,6 +33,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [JSON, setJSON] = useState<JSON>();
 
@@ -80,7 +82,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+			state: {fileDataIn: JSON, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
 	});
@@ -456,6 +458,16 @@ export default function SetupPermutationEA(): JSX.Element {
 								...setupObj,
 								clusterComputation: event.currentTarget.checked
 							});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Grid, TextInput} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, TextInput, Checkbox} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
@@ -42,6 +42,8 @@ export default function SetupBitstringEA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [JSON, setJSON] = useState<JSON>();
 	const preComputed = setupObj.problemType === "json";
@@ -67,7 +69,7 @@ export default function SetupBitstringEA(): JSX.Element {
 			validInput,
 			start: preComputed ? () => {} : startEA,
 			link: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+			state: {fileDataIn: JSON, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
 	});
@@ -329,6 +331,16 @@ export default function SetupBitstringEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
+						}}
 					/>
 				</Grid.Col>
 			</Grid>
