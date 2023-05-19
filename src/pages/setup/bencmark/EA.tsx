@@ -226,23 +226,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<NumberInput
-						id="numberOfRuns"
-						hideControls
-						label={
-							<TextWithTooltip
-								text="Amount of Runs"
-								info="The amount of times to run these configurations concurrently."
-							/>
-						}
-						placeholder={String(defaultAmountOfRuns)}
-						min={1}
-						onChange={(val: number) => {
-							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
 					<Select
 						id="eaType"
 						label={
@@ -258,6 +241,23 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						hideControls
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
 						}}
 					/>
 				</Grid.Col>
