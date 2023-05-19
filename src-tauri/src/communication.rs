@@ -122,12 +122,7 @@ pub mod cluster {
     use serde::{Deserialize, Serialize};
 
     #[derive(Serialize, Deserialize, Debug)]
-    pub struct StateMessage {
-        pub state: AlgoStates,
-    }
-
-    #[derive(Serialize, Deserialize, Debug)]
-    pub enum AlgoStates {
+    pub enum MessageContent {
         MMASPermReq {
             amount: usize,
             problem_instance: ProblemInstances,

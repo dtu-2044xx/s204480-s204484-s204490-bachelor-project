@@ -6,10 +6,7 @@ use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::end_conditions::EndConditions,
-    communication::{
-        cluster::{AlgoStates, StateMessage},
-        PermGenData, PermState,
-    },
+    communication::{cluster::MessageContent, PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
     helper_functions::{
@@ -172,12 +169,10 @@ impl PermComputation for ComputationEAPerm {
                 // Using cluster
                 let ip = format!("ws://{}", state.ip.lock().unwrap());
                 connect(ip, |out| {
-                    let state = StateMessage {
-                        state: AlgoStates::EAPermReq {
-                            amount: self.lambda,
-                            parents: population.select(2),
-                            crossover_method: self.crossover_method.clone(),
-                        },
+                    let state = MessageContent::EAPermReq {
+                        amount: self.lambda,
+                        parents: population.select(2),
+                        crossover_method: self.crossover_method.clone(),
                     };
                     let json = serde_json::to_string(&state).unwrap();
                     let _ = out.send(json);
@@ -186,9 +181,9 @@ impl PermComputation for ComputationEAPerm {
                     move |msg: Message| {
                         let mut done = false;
                         if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<StateMessage>(&text) {
-                                Ok(status) => match status.state {
-                                    AlgoStates::PermSols { sols } => {
+                            match serde_json::from_str::<MessageContent>(&text) {
+                                Ok(state) => match state {
+                                    MessageContent::PermSols { sols } => {
                                         let mut offspring_lock = offspring.lock().unwrap();
                                         *offspring_lock = sols;
                                         drop(offspring_lock);

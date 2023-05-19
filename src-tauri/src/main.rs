@@ -26,8 +26,8 @@ use venom_toolkit::{
         },
     },
     communication::{
-        cluster::{AlgoStates, StateMessage},
-        BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState,
+        cluster::MessageContent, BitGenData, BitMultiData, BitState, PermGenData, PermMultiData,
+        PermState,
     },
     computations::{
         BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
@@ -320,9 +320,7 @@ fn check_cluster_status(arc: State<PermState>) -> bool {
     let rtn = Arc::new(Mutex::new(false));
     let ip = format!("ws://{}", arc.ip.lock().unwrap());
     connect(ip, |out| {
-        let state = StateMessage {
-            state: AlgoStates::CheckStatus,
-        };
+        let state = MessageContent::CheckStatus;
         let json = serde_json::to_string(&state).unwrap();
         let _ = out.send(json);
         let rtn = Arc::clone(&rtn);

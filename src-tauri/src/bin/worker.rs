@@ -5,7 +5,7 @@ use venom_toolkit::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
-    communication::cluster::{AlgoStates, StateMessage},
+    communication::cluster::MessageContent,
     searchspace::perm_solution::PermSolution,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
@@ -27,9 +27,7 @@ impl Handler for Worker {
     fn on_open(&mut self, _: Handshake) -> Result<(), ws::Error> {
         println!("Connected to central");
 
-        let state = StateMessage {
-            state: AlgoStates::WorkerConnected,
-        };
+        let state = MessageContent::WorkerConnected;
         let json = serde_json::to_string(&state).unwrap();
         let _ = self.out.send(json);
 
@@ -38,9 +36,9 @@ impl Handler for Worker {
 
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
-            match serde_json::from_str::<StateMessage>(&text) {
-                Ok(status) => match status.state {
-                    AlgoStates::MMASPermReq {
+            match serde_json::from_str::<MessageContent>(&text) {
+                Ok(state) => match state {
+                    MessageContent::MMASPermReq {
                         amount,
                         problem_instance,
                         alpha,
@@ -57,13 +55,11 @@ impl Handler for Worker {
                                 &mut sols,
                             );
                         }
-                        let state = StateMessage {
-                            state: AlgoStates::PermSols { sols },
-                        };
+                        let state = MessageContent::PermSols { sols };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
                     }
-                    AlgoStates::EAPermReq {
+                    MessageContent::EAPermReq {
                         amount,
                         parents,
                         crossover_method,
@@ -75,9 +71,7 @@ impl Handler for Worker {
                                 &crossover_method,
                             ));
                         }
-                        let state = StateMessage {
-                            state: AlgoStates::PermSols { sols },
-                        };
+                        let state = MessageContent::PermSols { sols };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
                     }

@@ -9,10 +9,7 @@ use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
-    communication::{
-        cluster::{AlgoStates, StateMessage},
-        PermGenData, PermState,
-    },
+    communication::{cluster::MessageContent, PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{MMASTypes, MutateFunction},
     helper_functions::calculate_differences,
@@ -286,14 +283,12 @@ impl PermComputation for ComputationMMASPerm {
                 connect(ip, |out| {
                     let phero_lock = self.pheromones.lock().unwrap();
                     let tsp_instance = &*self.problem_instance;
-                    let state = StateMessage {
-                        state: AlgoStates::MMASPermReq {
-                            amount: self.ants,
-                            problem_instance: tsp_instance.to_owned(),
-                            alpha: *self.alpha,
-                            beta: *self.beta,
-                            phero: phero_lock.clone(),
-                        },
+                    let state = MessageContent::MMASPermReq {
+                        amount: self.ants,
+                        problem_instance: tsp_instance.to_owned(),
+                        alpha: *self.alpha,
+                        beta: *self.beta,
+                        phero: phero_lock.clone(),
                     };
                     let json = serde_json::to_string(&state).unwrap();
                     let _ = out.send(json);
@@ -302,9 +297,9 @@ impl PermComputation for ComputationMMASPerm {
                     move |msg: Message| {
                         let mut done = false;
                         if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<StateMessage>(&text) {
-                                Ok(status) => match status.state {
-                                    AlgoStates::PermSols { sols } => {
+                            match serde_json::from_str::<MessageContent>(&text) {
+                                Ok(state) => match state {
+                                    MessageContent::PermSols { sols } => {
                                         let mut solutions_made_lock =
                                             solutions_made.lock().unwrap();
                                         *solutions_made_lock = sols;

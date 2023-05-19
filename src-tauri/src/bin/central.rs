@@ -4,8 +4,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use venom_toolkit::{
-    communication::cluster::{AlgoStates, StateMessage},
-    searchspace::perm_solution::PermSolution,
+    communication::cluster::MessageContent, searchspace::perm_solution::PermSolution,
 };
 use ws::{listen, Handler, Message, Sender};
 
@@ -39,10 +38,10 @@ impl Handler for Central {
 
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
-            match serde_json::from_str::<StateMessage>(&text) {
-                Ok(status) => match status.state {
+            match serde_json::from_str::<MessageContent>(&text) {
+                Ok(state) => match state {
                     // Receiving solutions from worker
-                    AlgoStates::PermSols { sols } => {
+                    MessageContent::PermSols { sols } => {
                         let mut sols_lock = self.sols.lock().unwrap();
                         for sol in sols {
                             sols_lock.push(sol);
@@ -50,7 +49,7 @@ impl Handler for Central {
                         drop(sols_lock);
                     }
                     // Receiving request from user
-                    AlgoStates::MMASPermReq {
+                    MessageContent::MMASPermReq {
                         amount,
                         problem_instance: tsp_instance,
                         alpha,
@@ -59,42 +58,38 @@ impl Handler for Central {
                     } => {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
-                        let state = StateMessage {
-                            state: AlgoStates::MMASPermReq {
-                                amount: amount / w,
-                                problem_instance: tsp_instance,
-                                alpha,
-                                beta,
-                                phero,
-                            },
+                        let state = MessageContent::MMASPermReq {
+                            amount: amount / w,
+                            problem_instance: tsp_instance,
+                            alpha,
+                            beta,
+                            phero,
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.broadcast(json);
                     }
-                    AlgoStates::EAPermReq {
+                    MessageContent::EAPermReq {
                         amount,
                         parents,
                         crossover_method,
                     } => {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
-                        let state = StateMessage {
-                            state: AlgoStates::EAPermReq {
-                                amount: amount / w,
-                                parents,
-                                crossover_method,
-                            },
+                        let state = MessageContent::EAPermReq {
+                            amount: amount / w,
+                            parents,
+                            crossover_method,
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.broadcast(json);
                     }
-                    AlgoStates::WorkerConnected => {
+                    MessageContent::WorkerConnected => {
                         let mut workers_lock = self.workers.lock().unwrap();
                         *workers_lock += 1;
                         println!("Workers connected: {}", *workers_lock);
                         drop(workers_lock);
                     }
-                    AlgoStates::CheckStatus => {
+                    MessageContent::CheckStatus => {
                         let workers_lock = self.workers.lock().unwrap();
                         if *workers_lock > 0 {
                             let _ = self.out.send(serde_json::to_string(&true).unwrap());
@@ -105,17 +100,15 @@ impl Handler for Central {
                     }
                 },
                 Err(e) => {
-                    println!("Could not parse status: {}\n", e);
+                    println!("Could not parse the incoming state: {}\n", e);
                 }
             }
             // Check if all solutions has been made
             let d = *self.request_amount.lock().unwrap();
             let sol_len = self.sols.lock().unwrap().len();
             if d != 0 && d == sol_len {
-                let state = StateMessage {
-                    state: AlgoStates::PermSols {
-                        sols: self.sols.lock().unwrap().clone(),
-                    },
+                let state = MessageContent::PermSols {
+                    sols: self.sols.lock().unwrap().clone(),
                 };
                 let json = serde_json::to_string(&state).unwrap();
                 let _ = self.out.broadcast(json);
