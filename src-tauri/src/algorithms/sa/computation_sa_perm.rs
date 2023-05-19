@@ -2,9 +2,9 @@ use rand::Rng;
 use ts_rs::TS;
 
 use crate::{
+    communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
-    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},

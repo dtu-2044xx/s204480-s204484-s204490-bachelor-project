@@ -6,9 +6,9 @@ use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::end_conditions::EndConditions,
+    communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    frontend_data::{PermGenData, PermState},
     helper_functions::HelperFunctions,
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},

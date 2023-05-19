@@ -3,9 +3,9 @@ use ts_rs::TS;
 
 use crate::{
     algorithms::aco::Pheromones,
+    communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MMASTypes},
-    frontend_data::{BitGenData, BitState},
     helper_functions::HelperFunctions,
     searchspace::{bits_solution::BitsSolution, Solution},
 };

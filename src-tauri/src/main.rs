@@ -25,10 +25,10 @@ use venom_toolkit::{
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
     },
+    communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     computations::{
         BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
     },
-    frontend_data::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     searchspace::graph::Node,
     AlgoStates, MessageState,
 };

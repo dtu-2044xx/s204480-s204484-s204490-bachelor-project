@@ -3,9 +3,9 @@ use rand::Rng;
 use ts_rs::TS;
 
 use crate::{
+    communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MutateFunction},
-    frontend_data::{BitGenData, BitState},
     helper_functions::HelperFunctions,
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
