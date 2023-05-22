@@ -124,14 +124,16 @@ const CustomTooltip = ({
 	label
 }: TooltipProps<ValueType, NameType>): JSX.Element => {
 	if ((active ?? false) && payload && payload.length) {
-		const gen = payload[0].payload.measurement;
-		const genAvg =
-			gen < average ? `${average - gen} under average` : `${gen - average} over average`;
+		const measurement = payload[0].payload.measurement;
+		const measurementAvg =
+			measurement < average
+				? `${average - measurement} under average`
+				: `${measurement - average} over average`;
 		return (
 			<div className="custom-tooltip">
 				<p>Run: {label} </p>
-				<p>Measurement: {gen}</p>
-				<p>({genAvg})</p>
+				<p>Measurement: {measurement}</p>
+				<p>({measurementAvg})</p>
 			</div>
 		);
 	}

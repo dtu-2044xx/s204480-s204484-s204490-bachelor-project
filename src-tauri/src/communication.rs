@@ -89,7 +89,7 @@ pub struct BitGenData {
 #[ts(export)]
 pub struct BitMultiData {
     /// Contains the different generation numbers from a batch
-    pub measurements: Vec<usize>,
+    pub measurements: Vec<f64>,
     /// Keeps track of which runs has begun in a batch
     pub begun_runs: Vec<bool>,
     /// Keeps track of which runs has finished in a batch

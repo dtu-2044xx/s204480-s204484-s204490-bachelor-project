@@ -68,7 +68,10 @@ export default function SetupBitstringEA(): JSX.Element {
 		computation: {
 			validInput,
 			start: preComputed ? () => {} : startEA,
-			link: "/Computation" + setupObj.problemType.toUpperCase(),
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationBitMultiple"
+					: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn: JSON, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
@@ -331,6 +334,23 @@ export default function SetupBitstringEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="numberOfRuns"
+						hideControls
+						label={
+							<TextWithTooltip
+								text="Amount of Runs"
+								info="The amount of times to run these configurations concurrently."
+							/>
+						}
+						placeholder={String(defaultAmountOfRuns)}
+						min={1}
+						onChange={(val: number) => {
+							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

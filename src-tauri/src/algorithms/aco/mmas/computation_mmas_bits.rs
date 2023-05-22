@@ -168,7 +168,7 @@ impl BitComputation for ComputationMMASBits {
                 }
             }
 
-            multi_lock.measurements[self.index] = self.current_generation;
+            multi_lock.measurements[self.index] = self.current_generation as f64;
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);

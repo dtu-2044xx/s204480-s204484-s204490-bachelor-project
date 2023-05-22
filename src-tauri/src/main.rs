@@ -158,7 +158,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
     let init: BitMultiData = BitMultiData {
-        measurements: vec![0; setup.clone().get_amount_of_runs()],
+        measurements: vec![0.; setup.clone().get_amount_of_runs()],
         begun_runs: vec![false; setup.clone().get_amount_of_runs()],
         finished_runs: vec![false; setup.clone().get_amount_of_runs()],
         done: false,

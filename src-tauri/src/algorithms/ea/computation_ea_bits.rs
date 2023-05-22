@@ -164,13 +164,23 @@ impl BitComputation for ComputationEABits {
                 }
             }
 
-            multi_lock.measurements[self.index] = self.current_generation;
+            let fitness = self.population.get_fittest().get_fitness();
+            match self.problem_instance {
+                ProblemInstances::Benchmark => {
+                    multi_lock.measurements[self.index] = self.current_generation as f64;
+                }
+                ProblemInstances::KS(_) => {
+                    multi_lock.measurements[self.index] = fitness;
+                }
+                ProblemInstances::TSP(_) => {
+                    panic!("TSP is not supported in the bitstring searchspace")
+                }
+            }
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let solution = self.population.get_fittest().get_solution().to_bytes();
-            let fitness = self.population.get_fittest().get_fitness();
             let generation = self.current_generation;
 
             let data: BitGenData = BitGenData {
