@@ -14,7 +14,7 @@ TS-linting:
 
 TS-testing:
   stage: "Testing"
-  needs: ["TS-linting"]
+  needs: []
   image: node:alpine
   before_script:
     - mkdir junitReports
@@ -49,7 +49,7 @@ RS-linting:
 
 RS-testing:
   stage: "Testing"
-  needs: ["RS-linting"]
+  needs: []
   image: rust:latest
   before_script:
     - cd ./src-tauri/
@@ -64,7 +64,7 @@ RS-testing:
 
 E2E-testing:
   stage: "Testing"
-  needs: ["TS-testing", "RS-testing"]
+  needs: []
   image: rust:latest
   before_script:
     - apt-get update
@@ -75,6 +75,7 @@ E2E-testing:
     - mkdir BitLib
     - cp -a src-tauri/PermLib/. PermLib/
     - cp -a src-tauri/BitLib/. BitLib/
+    - npm install
   script:
     - xvfb-run npm run test:e2e
   artifacts:
