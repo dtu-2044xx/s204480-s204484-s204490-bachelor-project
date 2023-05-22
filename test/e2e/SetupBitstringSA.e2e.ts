@@ -38,7 +38,7 @@ describe("SA bitstring setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values and receive a best fitness of 24", async () => {
+	it("Should be able to start the computation with default values and receive 377 generatios", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		const generationCounter = await $("#Generations");

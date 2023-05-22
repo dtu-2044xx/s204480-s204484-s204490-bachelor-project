@@ -5,15 +5,15 @@ import type {SAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {premadeFiles} from "../../../functions";
+import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
-	const defaultCoolingSchedule = "exponential";
-	const defaultMutationMethod = "2-opt";
+	const defaultCoolingSchedule = coolingSchedules[0].value;
+	const defaultMutationMethod = mutationMethods[4].value;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
@@ -176,10 +176,7 @@ export default function SetupPermutationSA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCoolingSchedule}
-						data={[
-							{value: "linear", label: "linear"},
-							{value: "exponential", label: "exponential"}
-						]}
+						data={[coolingSchedules[0], coolingSchedules[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -202,13 +199,10 @@ export default function SetupPermutationSA(): JSX.Element {
 						}
 						placeholder={defaultMutationMethod}
 						data={[
-							{value: "2-opt", label: "2-opt"},
-							{
-								value: "Deterministic Local Search",
-								label: "Deterministic, local search"
-							},
-							{value: "exchange", label: "Exchange"},
-							{value: "jump", label: "Jump"}
+							mutationMethods[4],
+							mutationMethods[5],
+							mutationMethods[6],
+							mutationMethods[7]
 						]}
 						onChange={(val: string) => {
 							setSetupObj({

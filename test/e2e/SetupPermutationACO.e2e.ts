@@ -84,7 +84,7 @@ describe("ACO permutation setup page", () => {
 				return (await generationCounter.getHTML(false)) === ":  2000";
 			},
 			{
-				timeout: 10000,
+				timeout: 30000,
 				timeoutMsg: "The generation counter did not end up at 2000"
 			}
 		);

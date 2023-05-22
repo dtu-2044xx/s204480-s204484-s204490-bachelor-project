@@ -1,3 +1,5 @@
+import {type SelectItem} from "@mantine/core";
+
 /** Convert string containing a binary number into an array of integers, with a given size. */
 export function strToBits(str: string, size: number): number[] {
 	const res: number[] = Array<number>(str.length).fill(0);
@@ -133,3 +135,43 @@ export function ValidateIPaddress(ipaddress: string): string {
 		return "The IP address is invalid";
 	}
 }
+
+export const mutationMethods: SelectItem[] = [
+	{
+		value: "EqualDistFlip",
+		label: "All bits have equal probability of flipping"
+	},
+	{
+		value: "EqualDistFlipImproved",
+		label: "Equal Distribution Flip (improved)"
+	},
+	{
+		value: "RLS",
+		label: "RLS, every generation one bit is flipped"
+	},
+	{value: "none", label: "None"},
+	{value: "2-opt", label: "2-opt"},
+	{
+		value: "Deterministic Local Search",
+		label: "Deterministic, local search"
+	},
+	{value: "exchange", label: "Exchange"},
+	{value: "jump", label: "Jump"}
+];
+
+export const crossoverMethods: SelectItem[] = [
+	{value: "none", label: "None (clone an individual)"},
+	{value: "onepoint", label: "One-point crossover"},
+	{value: "order", label: "Order crossover"},
+	{value: "position", label: "Position based crossover"}
+];
+
+export const fitnessFunctions: SelectItem[] = [
+	{value: "OneMax", label: "OneMax"},
+	{value: "LeadingOnes", label: "LeadingOnes"}
+];
+
+export const coolingSchedules: SelectItem[] = [
+	{value: "exponential", label: "Exponential"},
+	{value: "linear", label: "Linear"}
+];

@@ -4,15 +4,20 @@ import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {convertTimeLimit, premadeBitstringFiles} from "../../../functions";
+import {
+	convertTimeLimit,
+	crossoverMethods,
+	mutationMethods,
+	premadeBitstringFiles
+} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
 
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutationFunc = "EqualDistFlip";
-	const defaultCrossoverMethod = "none";
+	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultAmountOfRuns = 1;
 	const defaultFilePath = "test.ks";
 	const defaultProblem = bitstringProblems.ks;
@@ -290,20 +295,7 @@ export default function SetupBitstringEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultMutationFunc}
-						data={[
-							{
-								value: "EqualDistFlip",
-								label: "All bits have equal probability of flipping"
-							},
-							{
-								value: "EqualDistFlipImproved",
-								label: "Equal Distribution Flip (improved)"
-							},
-							{
-								value: "RLS",
-								label: "RLS, every generation one bit is flipped"
-							}
-						]}
+						data={[mutationMethods[0], mutationMethods[1], mutationMethods[2]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
@@ -322,10 +314,7 @@ export default function SetupBitstringEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[
-							{value: "none", label: "None (clone an individual)"},
-							{value: "onepoint", label: "One-point crossover"}
-						]}
+						data={[crossoverMethods[0], crossoverMethods[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,

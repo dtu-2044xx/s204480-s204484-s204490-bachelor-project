@@ -4,14 +4,14 @@ import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {premadeBitstringFiles} from "../../../functions";
+import {coolingSchedules, mutationMethods, premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
 
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
-	const defaultCoolingSchedule = "exponential";
-	const defaultMutationFunction = "RLS";
+	const defaultCoolingSchedule = coolingSchedules[0].value;
+	const defaultMutationFunction = mutationMethods[2].value;
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
 	const defaultFilePath = "test.ks";
@@ -172,10 +172,7 @@ export default function SetupBitstringSA(): JSX.Element {
 							/>
 						}
 						placeholder={String(defaultCoolingSchedule)}
-						data={[
-							{value: "exponential", label: "Exponential"},
-							{value: "linear", label: "Linear"}
-						]}
+						data={[coolingSchedules[0], coolingSchedules[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -197,20 +194,7 @@ export default function SetupBitstringSA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultMutationFunction}
-						data={[
-							{
-								value: "EqualDistFlip",
-								label: "All bits have equal probability of flipping"
-							},
-							{
-								value: "EqualDistFlipImproved",
-								label: "Equal Distribution Flip (improved)"
-							},
-							{
-								value: "RLS",
-								label: "RLS, every generation one bit is flipped"
-							}
-						]}
+						data={[mutationMethods[2], mutationMethods[0], mutationMethods[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,

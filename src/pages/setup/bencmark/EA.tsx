@@ -4,14 +4,15 @@ import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {crossoverMethods, fitnessFunctions, mutationMethods} from "../../../functions";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
-	const defaultFitnessFunc = "OneMax";
-	const defaultMutationFunc = "EqualDistFlip";
-	const defaultCrossoverMethod = "none";
+	const defaultFitnessFunc = fitnessFunctions[0].value;
+	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
@@ -153,20 +154,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultMutationFunc}
-						data={[
-							{
-								value: "EqualDistFlip",
-								label: "All bits have equal probability of flipping"
-							},
-							{
-								value: "EqualDistFlipImproved",
-								label: "Equal Distribution Flip (improved)"
-							},
-							{
-								value: "RLS",
-								label: "RLS, every generation one bit is flipped"
-							}
-						]}
+						data={[mutationMethods[0], mutationMethods[1], mutationMethods[2]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
@@ -184,10 +172,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[
-							{value: "none", label: "None (clone an individual)"},
-							{value: "onepoint", label: "One-point crossover"}
-						]}
+						data={[crossoverMethods[0], crossoverMethods[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -208,16 +193,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultFitnessFunc}
-						data={[
-							{
-								value: "OneMax",
-								label: "OneMax"
-							},
-							{
-								value: "LeadingOnes",
-								label: "LeadingOnes"
-							}
-						]}
+						data={[fitnessFunctions[0], fitnessFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunc});
 						}}

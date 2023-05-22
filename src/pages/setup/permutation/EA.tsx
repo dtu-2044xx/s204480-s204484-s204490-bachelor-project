@@ -5,7 +5,12 @@ import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {convertTimeLimit, premadeFiles} from "../../../functions";
+import {
+	convertTimeLimit,
+	crossoverMethods,
+	mutationMethods,
+	premadeFiles
+} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 
 export default function SetupPermutationEA(): JSX.Element {
@@ -13,8 +18,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt";
-	const defaultCrossoverMethod = "none";
+	const defaultMutateMethod = mutationMethods[4].value;
+	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
@@ -332,14 +337,11 @@ export default function SetupPermutationEA(): JSX.Element {
 						}
 						placeholder={defaultMutateMethod}
 						data={[
-							{value: "none", label: "None"},
-							{value: "2-opt", label: "2-opt"},
-							{
-								value: "Deterministic Local Search",
-								label: "Deterministic, local search"
-							},
-							{value: "exchange", label: "Exchange"},
-							{value: "jump", label: "Jump"}
+							mutationMethods[3],
+							mutationMethods[4],
+							mutationMethods[5],
+							mutationMethods[6],
+							mutationMethods[7]
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
@@ -359,11 +361,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[
-							{value: "none", label: "None (clone an individual)"},
-							{value: "order", label: "Order crossover"},
-							{value: "position", label: "Position based crossover"}
-						]}
+						data={[crossoverMethods[0], crossoverMethods[2], crossoverMethods[3]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
