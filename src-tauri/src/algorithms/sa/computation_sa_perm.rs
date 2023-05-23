@@ -1,12 +1,15 @@
+use std::sync::{Arc, Mutex};
+
 use rand::Rng;
+use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
+    communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::MutateFunction,
-    frontend_data::{PermGenData, PermState},
-    helper_functions::HelperFunctions,
-    problems::{tsp_instance::tsp_parser, ProblemInstances},
+    helper_functions::{calculate_differences, string_to_cooling_enum, string_to_mutate_enum},
+    problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
 
@@ -17,8 +20,8 @@ use super::computation_sa_bits::CoolingSchedule;
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SAPermSetup {
-    /// Integer for start temperature.
-    pub start_temperature: usize,
+    /// Float for start temperature.
+    pub start_temperature: f64,
     /// String corresponding to preset cooling schedules.
     pub cooling_schedule: String,
     /// String corresponding to preset mutation methods.
@@ -44,7 +47,7 @@ impl PermSetup for SAPermSetup {
 }
 
 pub struct ComputationSAPerm {
-    start_temperature: usize,
+    start_temperature: f64,
     cooling_schedule: CoolingSchedule,
     mutate_method: MutateFunction,
     minimize: bool,
@@ -58,7 +61,7 @@ impl PermComputation for ComputationSAPerm {
     /// Takes two Arcs as arguments.
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
-    fn run(&mut self, state: &PermState) {
+    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let mut solution: PermSolution;
@@ -77,15 +80,15 @@ impl PermComputation for ComputationSAPerm {
             }
         }
         solution.calculate_fitness();
-        let m: usize = solution.get_tsp_instance_nodes().len();
-        if self.start_temperature == 0 {
-            self.start_temperature = m.pow(2);
+        let m: usize = solution.get_instance_graph_nodes().len();
+        if self.start_temperature == 0. {
+            self.start_temperature = m.pow(2) as f64;
         }
         if self.cooling_schedule == CoolingSchedule::Exponential {
             self.alpha = 1. - (1. / m as f64);
         }
         let euler: f64 = std::f64::consts::E;
-        let mut temperature: f64 = self.start_temperature as f64;
+        let mut temperature: f64 = self.start_temperature;
         let end_temperature: f64 = 10_f64.powi(-20);
         let mut generation: usize = 1;
         while temperature > end_temperature {
@@ -106,11 +109,10 @@ impl PermComputation for ComputationSAPerm {
             {
                 solution = new_solution;
             } else {
-                // Put fitnesses of the solutions into a vector and sort it to always get a positive difference
-                let mut vec: Vec<usize> = vec![new_solution.get_fitness(), solution.get_fitness()];
-                vec.sort();
-                let diff: f64 = (vec[1] - vec[0]) as f64;
-
+                let mut diff: f64 = new_solution.get_fitness() - solution.get_fitness();
+                if diff < 0. {
+                    diff *= -1.;
+                }
                 let p: f64 = euler.powf(-diff / temperature);
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 if r <= p {
@@ -126,7 +128,7 @@ impl PermComputation for ComputationSAPerm {
                         solution.get_mutation_function();
                     solution.set_mutation_function(MutateFunction::DeterministicLocalSearch);
                     loop {
-                        let fitness: usize = solution.get_fitness();
+                        let fitness: f64 = solution.get_fitness();
                         solution.mutate();
                         if solution.get_fitness() == fitness {
                             break;
@@ -153,19 +155,19 @@ impl PermComputation for ComputationSAPerm {
             let fitness = solution.get_fitness();
             let mut solution_u8 = solution.get_solution().clone();
             for gene in solution_u8.iter_mut() {
-                *gene += 1
+                *gene += 1.
             }
-            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution_u8.clone();
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize;
+            let optimal_fitness: f64;
             let problem = solution.get_prob_instance().clone();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
-                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                    optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmarking is not supported in the permutation searchspace")
@@ -175,8 +177,8 @@ impl PermComputation for ComputationSAPerm {
                 }
             }
 
-            let (absolute_difference, percentage_difference): (usize, f64) =
-                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
+            let (absolute_difference, percentage_difference): (f64, f64) =
+                calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
@@ -196,7 +198,7 @@ impl PermComputation for ComputationSAPerm {
                 match self.problem_instance {
                     ProblemInstances::TSP(_) => {
                         let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = solution.get_tsp_instance_nodes();
+                        *tsp_instance_lock = solution.get_instance_graph_nodes();
                         drop(tsp_instance_lock);
                     }
                     ProblemInstances::Benchmark => {
@@ -214,23 +216,28 @@ impl PermComputation for ComputationSAPerm {
 
             temperature = self.cool(temperature);
             generation += 1;
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }
 
 impl ComputationSAPerm {
     pub fn new(setup: SAPermSetup) -> Self {
-        let problem_instance: ProblemInstances;
-        match setup.problem_type.as_str() {
-            "tsp" => {
-                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
-            }
+        let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
+            "tsp" => ProblemInstances::TSP(TSPInstance::parse(&setup.file_path)),
             _ => panic!("Unknown problem type"),
-        }
+        };
         Self {
             start_temperature: setup.start_temperature,
-            cooling_schedule: HelperFunctions::string_to_cooling_enum(setup.cooling_schedule),
-            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutation_method),
+            cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
+            mutate_method: string_to_mutate_enum(setup.mutation_method),
             minimize: true,
             deterministic_search: setup.deterministic_search,
             alpha: 0.,
@@ -240,8 +247,8 @@ impl ComputationSAPerm {
     }
     pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => return temperature - 1.,
-            CoolingSchedule::Exponential => return temperature * self.alpha,
+            CoolingSchedule::Linear => temperature - 1.,
+            CoolingSchedule::Exponential => temperature * self.alpha,
         }
     }
 

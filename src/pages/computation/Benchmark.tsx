@@ -7,8 +7,13 @@ import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
 import BenchmarkGraph from "../../components/BenchmarkGraph";
+import {once} from "@tauri-apps/api/event";
+import {sendNotification} from "@tauri-apps/api/notification";
+import {useLocation} from "react-router-dom";
+import {LoadingOverlay} from "@mantine/core";
 
 export default function ComputationBenchmark(): JSX.Element {
+	const location = useLocation();
 	const [done, setDone] = useState<boolean>(false);
 	const [bitstrSize, setBitstrSize] = useState<number>(0);
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
@@ -16,6 +21,9 @@ export default function ComputationBenchmark(): JSX.Element {
 	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	const [hisGen, setHisGen] = useState<number>(-1);
+	const [bestFitness, setBestFitness] = useState<number>(0);
+	/* Whether or not the loading overlay should be shown (used when not showing computation) */
+	const [showOverlay, setShowOverlay] = useState<boolean>(false);
 	let doneRequesting = false;
 	const solutionHistory: number[][] = [];
 	let bitSize = 0;
@@ -35,7 +43,8 @@ export default function ComputationBenchmark(): JSX.Element {
 		footer: {
 			data: [
 				{description: "Bit-string size", value: bitstrSize},
-				{description: "CPU time [ms]", value: timeSpent}
+				{description: "CPU time [ms]", value: timeSpent},
+				{description: "Fitness", value: bestFitness}
 			],
 			loading: !done
 		},
@@ -76,6 +85,7 @@ export default function ComputationBenchmark(): JSX.Element {
 							...previousFitnesses,
 							{genS: String(gen.generation), fitness: gen.fitness}
 						]);
+						setBestFitness(gen.fitness);
 					});
 					setSolutions(solutionHistory);
 				})
@@ -87,6 +97,18 @@ export default function ComputationBenchmark(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
+		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
+		if (turnOffComputationPage) {
+			setShowOverlay(true);
+			once("computationDone", (e) => {
+				fetchFromBackend();
+				setShowOverlay(false);
+				sendNotification("Computation is done.");
+			}).catch((e) => {
+				console.log("Didn't receive signal", e);
+			});
+			return;
+		}
 		intervalId = setInterval(() => {
 			fetchFromBackend();
 		}, 30);
@@ -111,6 +133,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			<div className="benchmark-bot">
 				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
 			</div>
+			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

@@ -4,21 +4,18 @@ use std::{
 };
 
 use bit_vec::BitVec;
+use tauri::Window;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
+    communication::{cluster::MessageContent, PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{MMASTypes, MutateFunction},
-    frontend_data::{PermGenData, PermState},
-    helper_functions::HelperFunctions,
-    problems::{
-        tsp_instance::{tsp_parser, TSPInstance},
-        ProblemInstances,
-    },
+    helper_functions::calculate_differences,
+    problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
-    MessageState,
 };
 
 use super::pheromones_perm::PheromonesPerm;
@@ -31,7 +28,7 @@ pub struct MMASPermSetup {
     /// Used as an end condition: amount of consecutive generations without a fitness improvement that is allowed.
     pub change_limit: usize,
     /// Used as an end condition: When this fitness value is reached, the algorithm stops
-    pub fitness_limit: usize,
+    pub fitness_limit: f64,
     /// Used as an end condition: When this generation is reached, the algorithm stops
     pub gen_count: usize,
     /// Used as an end condition: When this amount of time has elapsed, the algorithm stops
@@ -97,7 +94,7 @@ impl ComputationMMASPerm {
         if setup.time_limit != 0 {
             bit_vec.set(1, true);
         }
-        if setup.fitness_limit != 0 {
+        if setup.fitness_limit != 0. {
             bit_vec.set(2, true);
         }
         if setup.change_limit != 0 {
@@ -112,14 +109,9 @@ impl ComputationMMASPerm {
             true,
         );
 
-        let mmas_type: MMASTypes;
-        match setup.mmas_type_str.as_str() {
-            "NonStar" => {
-                mmas_type = MMASTypes::NonStar;
-            }
-            "Star" => {
-                mmas_type = MMASTypes::Star;
-            }
+        let mmas_type: MMASTypes = match setup.mmas_type_str.as_str() {
+            "NonStar" => MMASTypes::NonStar,
+            "Star" => MMASTypes::Star,
             _ => panic!("Unknown MMAS type"),
         };
 
@@ -129,8 +121,8 @@ impl ComputationMMASPerm {
         match setup.problem_type.as_str() {
             "tsp" => {
                 // Get size of TSP problem (amount of cities)
-                let tsp_instance: TSPInstance = tsp_parser(&setup.file_path);
-                let size = tsp_instance.matrix_dim;
+                let tsp_instance = TSPInstance::parse(&setup.file_path);
+                let size = tsp_instance.get_matrix_dim();
                 // Create initial pheromone table
                 pheromones =
                     PheromonesPerm::new(size, setup.evaporation, setup.max_phero, setup.min_phero);
@@ -189,7 +181,7 @@ impl ComputationMMASPerm {
 }
 
 impl PermComputation for ComputationMMASPerm {
-    fn run(&mut self, state: &PermState) {
+    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
@@ -232,11 +224,10 @@ impl PermComputation for ComputationMMASPerm {
 
                 spawn(move || loop {
                     let make_one = rx_thread.recv();
-                    let _ok_l: bool;
-                    match make_one {
-                        Ok(ok) => _ok_l = ok,
+                    let _ok_l: bool = match make_one {
+                        Ok(ok) => ok,
                         Err(_) => break,
-                    }
+                    };
                     let mut sols: Vec<PermSolution> = vec![];
                     let phero_lock = pheromones.lock().unwrap();
                     let sol = ComputationMMASPerm::create_new_solution(
@@ -289,17 +280,16 @@ impl PermComputation for ComputationMMASPerm {
                 }
             } else {
                 // Using cluster
-                connect("ws://127.0.0.1:5556", |out| {
+                let ip = format!("ws://{}", state.ip.lock().unwrap());
+                connect(ip, |out| {
                     let phero_lock = self.pheromones.lock().unwrap();
                     let tsp_instance = &*self.problem_instance;
-                    let state = MessageState {
-                        state: crate::AlgoStates::MMASPermReq {
-                            amount: self.ants,
-                            problem_instance: tsp_instance.to_owned(),
-                            alpha: *self.alpha,
-                            beta: *self.beta,
-                            phero: phero_lock.clone(),
-                        },
+                    let state = MessageContent::MMASPermReq {
+                        amount: self.ants,
+                        problem_instance: tsp_instance.to_owned(),
+                        alpha: *self.alpha,
+                        beta: *self.beta,
+                        phero: phero_lock.clone(),
                     };
                     let json = serde_json::to_string(&state).unwrap();
                     let _ = out.send(json);
@@ -308,9 +298,9 @@ impl PermComputation for ComputationMMASPerm {
                     move |msg: Message| {
                         let mut done = false;
                         if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<MessageState>(&text) {
-                                Ok(status) => match status.state {
-                                    crate::AlgoStates::TSPPermSols { sols } => {
+                            match serde_json::from_str::<MessageContent>(&text) {
+                                Ok(state) => match state {
+                                    MessageContent::PermSols { sols } => {
                                         let mut solutions_made_lock =
                                             solutions_made.lock().unwrap();
                                         *solutions_made_lock = sols;
@@ -338,21 +328,17 @@ impl PermComputation for ComputationMMASPerm {
             let solutions_made_lock = solutions_made.lock().unwrap();
             let mut solution_lock = self.solution.lock().unwrap();
             for sol in &*solutions_made_lock {
+                if sol.get_fitness() <= solution_lock.get_fitness() && *self.minimize {
+                    *solution_lock = sol.clone();
+                }
                 match *self.mmas_type {
                     MMASTypes::NonStar => {
-                        if sol.get_fitness() <= solution_lock.get_fitness() && *self.minimize {
-                            *solution_lock = sol.clone();
-                        } else if sol.get_fitness() >= solution_lock.get_fitness()
-                            && !*self.minimize
-                        {
+                        if sol.get_fitness() >= solution_lock.get_fitness() && !*self.minimize {
                             *solution_lock = sol.clone();
                         }
                     }
                     MMASTypes::Star => {
-                        if sol.get_fitness() < solution_lock.get_fitness() && *self.minimize {
-                            *solution_lock = sol.clone();
-                        } else if sol.get_fitness() > solution_lock.get_fitness() && !*self.minimize
-                        {
+                        if sol.get_fitness() > solution_lock.get_fitness() && !*self.minimize {
                             *solution_lock = sol.clone();
                         }
                     }
@@ -423,19 +409,19 @@ impl PermComputation for ComputationMMASPerm {
 
             let mut solution = sol_lock.get_solution().clone();
             for gene in solution.iter_mut() {
-                *gene += 1
+                *gene += 1.
             }
-            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize;
+            let optimal_fitness: f64;
             let problem = sol_lock.get_prob_instance();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
-                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                    optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmarking is not supported in the permutation searchspace")
@@ -445,8 +431,8 @@ impl PermComputation for ComputationMMASPerm {
                 }
             }
 
-            let (absolute_difference, percentage_difference): (usize, f64) =
-                HelperFunctions::calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
+            let (absolute_difference, percentage_difference): (f64, f64) =
+                calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
 
             let data: PermGenData = PermGenData {
                 done,
@@ -466,7 +452,7 @@ impl PermComputation for ComputationMMASPerm {
                 match *self.problem_instance {
                     ProblemInstances::TSP(_) => {
                         let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = sol_lock.get_tsp_instance_nodes().clone();
+                        *tsp_instance_lock = sol_lock.get_instance_graph_nodes().clone();
                         drop(tsp_instance_lock);
                     }
                     ProblemInstances::Benchmark => {
@@ -488,6 +474,14 @@ impl PermComputation for ComputationMMASPerm {
             drop(gen_lock);
             drop(sol_lock);
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }

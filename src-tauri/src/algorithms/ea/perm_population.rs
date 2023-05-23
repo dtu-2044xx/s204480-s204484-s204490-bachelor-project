@@ -1,6 +1,6 @@
 use crate::{
     enumerators::MutateFunction,
-    helper_functions::HelperFunctions,
+    helper_functions::generate_numbers,
     problems::ProblemInstances,
     searchspace::{perm_solution::PermSolution, Solution},
 };
@@ -47,22 +47,21 @@ impl Population<PermSolution> for PermPopulation {
     /// If amount is larger than the amount of individuals, one individual will be returned.
     fn select(&self, amount: usize) -> Vec<PermSolution> {
         if amount > self.population.len() {
-            let number: Vec<usize> =
-                HelperFunctions::generate_numbers(1, self.get_population().len());
+            let number: Vec<usize> = generate_numbers(1, self.get_population().len());
             return vec![self.get_population()[number[0]].clone()];
         }
         let mut individuals_to_return: Vec<PermSolution> = vec![];
-        let numbers: Vec<usize> =
-            HelperFunctions::generate_numbers(amount, self.get_population().len());
-        for i in 0..numbers.len() {
-            individuals_to_return.insert(i, self.get_population()[numbers[i]].clone());
+        let numbers: Vec<usize> = generate_numbers(amount, self.get_population().len());
+        for (i, number) in numbers.iter().enumerate() {
+            individuals_to_return.insert(i, self.get_population()[*number].clone());
         }
         individuals_to_return
     }
     /// Sorts the individuals in the population by their fitness.
     /// Places the fittest solution first.
     fn sort_by_fitness(&mut self) {
-        self.population.sort_unstable_by_key(|k| k.get_fitness());
+        self.population
+            .sort_by(|a, b| a.get_fitness().partial_cmp(&b.get_fitness()).unwrap());
         if !self.minimize {
             self.population.reverse();
         }
@@ -109,7 +108,7 @@ impl PermPopulation {
 #[cfg(test)]
 mod tests {
 
-    use crate::problems::tsp_instance::{tsp_parser, TSPInstance};
+    use crate::problems::{tsp_instance::TSPInstance, Instance};
 
     use super::*;
 
@@ -118,15 +117,15 @@ mod tests {
         let population: PermPopulation = PermPopulation::new(
             5,
             true,
-            ProblemInstances::TSP(tsp_parser("tsp_test.txt")),
+            ProblemInstances::TSP(TSPInstance::parse("tsp_test.txt")),
             MutateFunction::DeterministicLocalSearch,
         );
         assert_eq!(population.get_population().len(), 5);
-        assert_eq!(population.minimize, true);
+        assert!(population.minimize);
     }
     #[test]
     fn test_select() {
-        let tsp_instance: TSPInstance = tsp_parser("tsp_test.txt");
+        let tsp_instance = TSPInstance::parse("tsp_test.txt");
         let mut population: PermPopulation = PermPopulation::new(
             10,
             true,
@@ -138,13 +137,13 @@ mod tests {
         assert_eq!(population.select(20).len(), 1);
 
         let solution: PermSolution = PermSolution::new_raw(
-            vec![0, 1, 2, 3],
-            42,
+            vec![0., 1., 2., 3.],
+            42.,
             ProblemInstances::TSP(tsp_instance),
             MutateFunction::DeterministicLocalSearch,
         );
         population.population = vec![solution.clone()];
-        assert_eq!(population.select(1)[0].get_fitness(), 42);
+        assert_eq!(population.select(1)[0].get_fitness(), 42.);
         for i in 0..3 {
             assert_eq!(
                 solution.get_solution()[i],
@@ -155,17 +154,17 @@ mod tests {
 
     #[test]
     fn test_calculate_fitness_and_get_fittest() {
-        let tsp_instance_1: TSPInstance = tsp_parser(r"tsp_test.txt");
-        let tsp_instance_2: TSPInstance = tsp_parser(r"tsp_test.txt");
+        let tsp_instance_1 = TSPInstance::parse(r"tsp_test.txt");
+        let tsp_instance_2 = TSPInstance::parse(r"tsp_test.txt");
         let solution_1: PermSolution = PermSolution::new_raw(
-            vec![0, 1, 2, 3],
-            0,
-            ProblemInstances::TSP(tsp_instance_1.clone()),
+            vec![0., 1., 2., 3.],
+            0.,
+            ProblemInstances::TSP(tsp_instance_1),
             MutateFunction::DeterministicLocalSearch,
         );
         let solution_2: PermSolution = PermSolution::new_raw(
-            vec![0, 2, 1, 3],
-            0,
+            vec![0., 2., 1., 3.],
+            0.,
             ProblemInstances::TSP(tsp_instance_2),
             MutateFunction::DeterministicLocalSearch,
         );
@@ -175,8 +174,8 @@ mod tests {
             minimize: true,
         };
         population.calculate_fitness();
-        assert_eq!(population.get_population()[0].get_fitness(), 14);
-        assert_eq!(population.get_population()[1].get_fitness(), 14);
+        assert_eq!(population.get_population()[0].get_fitness(), 14.);
+        assert_eq!(population.get_population()[1].get_fitness(), 14.);
 
         assert_eq!(
             population.get_population()[0].get_solution(),
@@ -191,25 +190,25 @@ mod tests {
     fn test_sort_by_fitness() {
         let solution_1: PermSolution = PermSolution::new_raw(
             vec![],
-            10,
+            10.,
             ProblemInstances::TSP(TSPInstance::mock()),
             MutateFunction::None,
         );
         let solution_2: PermSolution = PermSolution::new_raw(
             vec![],
-            5,
+            5.,
             ProblemInstances::TSP(TSPInstance::mock()),
             MutateFunction::None,
         );
         let solution_3: PermSolution = PermSolution::new_raw(
             vec![],
-            6,
+            6.,
             ProblemInstances::TSP(TSPInstance::mock()),
             MutateFunction::None,
         );
         let solution_4: PermSolution = PermSolution::new_raw(
             vec![],
-            6,
+            6.,
             ProblemInstances::TSP(TSPInstance::mock()),
             MutateFunction::None,
         );

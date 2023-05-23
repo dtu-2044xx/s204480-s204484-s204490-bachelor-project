@@ -1,18 +1,21 @@
 use std::sync::{mpsc, Arc, Mutex};
 
 use bit_vec::BitVec;
+use tauri::Window;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
 use crate::{
     algorithms::end_conditions::EndConditions,
+    communication::{cluster::MessageContent, PermGenData, PermState},
     computations::{PermComputation, PermSetup, PermSetupEnum},
     enumerators::{CrossOverFunction, MutateFunction},
-    frontend_data::{PermGenData, PermState},
-    helper_functions::HelperFunctions,
-    problems::{tsp_instance::tsp_parser, ProblemInstances},
+    helper_functions::{
+        calculate_differences, generate_numbers, index_of, string_to_crossover_enum,
+        string_to_mutate_enum,
+    },
+    problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
-    MessageState,
 };
 
 use super::{perm_population::PermPopulation, Population};
@@ -29,7 +32,7 @@ pub struct EAPermSetup {
     /// Which type of EA is used. E.g. (mu + lambda) or (mu, lambda)
     pub is_plus_ea: bool,
     /// Used as an end condition: When this fitness value is reached, the algorithm stops
-    pub fitness_limit: usize,
+    pub fitness_limit: f64,
     /// Used as an end condition: When this generation is reached, the algorithm stops
     pub gen_count: usize,
     /// Amount of offspring produced in each generation.
@@ -81,7 +84,7 @@ impl PermComputation for ComputationEAPerm {
     /// Takes no arguments.
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
-    fn run(&mut self, state: &PermState) {
+    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let mut population: PermPopulation;
@@ -103,7 +106,7 @@ impl PermComputation for ComputationEAPerm {
         }
         population.calculate_fitness();
         let mut generations: Vec<usize> = vec![self.generation_count];
-        let mut fitnesses: Vec<usize> = vec![population.get_fittest().get_fitness()];
+        let mut fitnesses: Vec<f64> = vec![population.get_fittest().get_fitness()];
 
         let mut transmitters = vec![];
         let mut receivers = vec![];
@@ -123,11 +126,10 @@ impl PermComputation for ComputationEAPerm {
                 // Create threads receiving a vector of parents and then transmitting the offspring back to main
                 std::thread::spawn(move || loop {
                     let received_solution = rx_thread.recv();
-                    let parents: Vec<PermSolution>;
-                    match received_solution {
-                        Ok(vec) => parents = vec,
+                    let parents: Vec<PermSolution> = match received_solution {
+                        Ok(vec) => vec,
                         Err(_) => break,
-                    }
+                    };
                     let clone = ComputationEAPerm::create_new_solution(parents, &crossover_method);
                     tx_thread.send(clone).unwrap();
                 });
@@ -166,13 +168,12 @@ impl PermComputation for ComputationEAPerm {
                 }
             } else {
                 // Using cluster
-                connect("ws://127.0.0.1:5556", |out| {
-                    let state = MessageState {
-                        state: crate::AlgoStates::EAPermReq {
-                            amount: self.lambda,
-                            parents: population.select(2),
-                            crossover_method: self.crossover_method.clone(),
-                        },
+                let ip = format!("ws://{}", state.ip.lock().unwrap());
+                connect(ip, |out| {
+                    let state = MessageContent::EAPermReq {
+                        amount: self.lambda,
+                        parents: population.select(2),
+                        crossover_method: self.crossover_method.clone(),
                     };
                     let json = serde_json::to_string(&state).unwrap();
                     let _ = out.send(json);
@@ -181,9 +182,9 @@ impl PermComputation for ComputationEAPerm {
                     move |msg: Message| {
                         let mut done = false;
                         if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<MessageState>(&text) {
-                                Ok(status) => match status.state {
-                                    crate::AlgoStates::TSPPermSols { sols } => {
+                            match serde_json::from_str::<MessageContent>(&text) {
+                                Ok(state) => match state {
+                                    MessageContent::PermSols { sols } => {
                                         let mut offspring_lock = offspring.lock().unwrap();
                                         *offspring_lock = sols;
                                         drop(offspring_lock);
@@ -239,7 +240,7 @@ impl PermComputation for ComputationEAPerm {
                     let mut clone: PermSolution = population.get_fittest();
                     clone.set_mutation_function(MutateFunction::DeterministicLocalSearch);
                     loop {
-                        let fitness: usize = clone.get_fitness();
+                        let fitness: f64 = clone.get_fitness();
                         clone.mutate();
                         if clone.get_fitness() == fitness {
                             break;
@@ -268,19 +269,19 @@ impl PermComputation for ComputationEAPerm {
             let fitness = population.get_fittest().get_fitness();
             let mut solution = population.get_fittest().get_solution().clone();
             for gene in solution.iter_mut() {
-                *gene += 1
+                *gene += 1.
             }
-            multi_lock.fitnesses[self.index] = fitness;
+            multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let optimal_fitness: usize;
+            let optimal_fitness: f64;
             let problem = population.get_fittest().get_prob_instance().clone();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
-                    optimal_fitness = tsp_instance.get_optimal_fitness();
+                    optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmarking is not supported in the permutation searchspace")
@@ -290,8 +291,8 @@ impl PermComputation for ComputationEAPerm {
                 }
             }
 
-            let (absolute_difference, percentage_difference): (usize, f64) =
-                HelperFunctions::calculate_differences(fitness, optimal_fitness, self.minimize);
+            let (absolute_difference, percentage_difference): (f64, f64) =
+                calculate_differences(fitness, optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
@@ -311,7 +312,7 @@ impl PermComputation for ComputationEAPerm {
                 match self.problem_instance {
                     ProblemInstances::TSP(_) => {
                         let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = population.get_fittest().get_tsp_instance_nodes();
+                        *tsp_instance_lock = population.get_fittest().get_instance_graph_nodes();
                         drop(tsp_instance_lock);
                     }
                     ProblemInstances::Benchmark => {
@@ -329,6 +330,14 @@ impl PermComputation for ComputationEAPerm {
             gen_data_lock.push_back(data);
 
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }
@@ -342,7 +351,7 @@ impl ComputationEAPerm {
         if setup.time_limit != 0 {
             bit_vec.set(1, true);
         }
-        if setup.fitness_limit != 0 {
+        if setup.fitness_limit != 0. {
             bit_vec.set(2, true);
         }
         if setup.change_limit != 0 {
@@ -356,19 +365,16 @@ impl ComputationEAPerm {
             setup.change_limit,
             true,
         );
-        let problem_instance: ProblemInstances;
-        match setup.problem_type.as_str() {
-            "tsp" => {
-                problem_instance = ProblemInstances::TSP(tsp_parser(&setup.file_path));
-            }
+        let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
+            "tsp" => ProblemInstances::TSP(TSPInstance::parse(&setup.file_path)),
             _ => panic!("Unknown problem type"),
-        }
+        };
         Self {
             generation_count: 0,
             mu: setup.mu,
             lambda: setup.mu,
-            mutate_method: HelperFunctions::string_to_mutate_enum(setup.mutate_method),
-            crossover_method: HelperFunctions::string_to_crossover_enum(setup.cross_method),
+            mutate_method: string_to_mutate_enum(setup.mutate_method),
+            crossover_method: string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
@@ -399,8 +405,8 @@ impl ComputationEAPerm {
                 let parent_1 = &parents[0];
                 let parent_2 = &parents[1];
                 let amount_of_cities = parent_1.get_solution().len();
-                let mut missing_numbers: Vec<usize> = vec![];
-                let numbers: Vec<usize> = HelperFunctions::generate_numbers(2, amount_of_cities);
+                let mut missing_numbers: Vec<f64> = vec![];
+                let numbers: Vec<usize> = generate_numbers(2, amount_of_cities);
                 // Create vector with all numbers in the order of parent_2 starting from j as it's the first index not meant to be copied from parent_1
                 for i in 0..amount_of_cities {
                     missing_numbers.insert(
@@ -410,12 +416,11 @@ impl ComputationEAPerm {
                 }
                 let mut offspring: PermSolution = parent_1.clone();
                 for i in (numbers[0] + 1)..numbers[1] {
-                    let index: usize =
-                        HelperFunctions::index_of(offspring.get_solution()[i], &missing_numbers);
+                    let index: usize = index_of(offspring.get_solution()[i], &missing_numbers);
                     missing_numbers.remove(index);
                 }
                 let mut index: usize = numbers[1];
-                while missing_numbers.len() > 0 {
+                while !missing_numbers.is_empty() {
                     offspring
                         .set_solution_index(index % amount_of_cities, missing_numbers.remove(0));
                     index += 1;
@@ -423,7 +428,7 @@ impl ComputationEAPerm {
                 offspring
             }
             CrossOverFunction::None => {
-                let index: Vec<usize> = HelperFunctions::generate_numbers(1, parents.len());
+                let index: Vec<usize> = generate_numbers(1, parents.len());
                 parents[index[0]].clone()
             }
             CrossOverFunction::OnePoint => {
@@ -436,7 +441,7 @@ impl ComputationEAPerm {
         parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
     ) -> PermSolution {
-        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, &crossover_method);
+        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, crossover_method);
         clone.mutate();
         clone.calculate_fitness();
         clone
@@ -455,7 +460,7 @@ mod tests {
             cross_method: "".to_string(),
             is_plus_ea: true,
             file_path: "eil51.tsp".to_string(),
-            fitness_limit: 0,
+            fitness_limit: 0.,
             gen_count: 2000,
             lambda: 1,
             cluster_computation: true,

@@ -1,3 +1,5 @@
+import {type SelectItem} from "@mantine/core";
+
 /** Convert string containing a binary number into an array of integers, with a given size. */
 export function strToBits(str: string, size: number): number[] {
 	const res: number[] = Array<number>(str.length).fill(0);
@@ -34,82 +36,142 @@ export function convertTimeLimit(val: string): number {
 }
 
 export const premadeFiles = [
-	{value: "a280.tsp", label: "a280"},
-	{value: "berlin52.tsp", label: "berlin52"},
-	{value: "bier127.tsp", label: "bier127"},
-	{value: "brd14051.tsp", label: "brd14051"},
-	{value: "ch130.tsp", label: "ch130"},
-	{value: "ch150.tsp", label: "ch150"},
-	{value: "d1291.tsp", label: "d1291"},
-	{value: "d15112.tsp", label: "d15112"},
-	{value: "d1655.tsp", label: "d1655"},
-	{value: "d18512.tsp", label: "d18512"},
-	{value: "d198.tsp", label: "d198"},
-	{value: "d2103.tsp", label: "d2103"},
-	{value: "d493.tsp", label: "d493"},
-	{value: "d657.tsp", label: "d657"},
-	{value: "eil101.tsp", label: "eil101"},
-	{value: "eil51.tsp", label: "eil51"},
-	{value: "eil76.tsp", label: "eil76"},
-	{value: "fl1400.tsp", label: "fl1400"},
-	{value: "fl1577.tsp", label: "fl1577"},
-	{value: "fl3795.tsp", label: "fl3795"},
-	{value: "fl417.tsp", label: "fl417"},
-	{value: "fnl4461.tsp", label: "fnl4461"},
-	{value: "gil262.tsp", label: "gil262"},
-	{value: "kroA100.tsp", label: "kroA100"},
-	{value: "kroA150.tsp", label: "kroA150"},
-	{value: "kroA200.tsp", label: "kroA200"},
-	{value: "kroB100.tsp", label: "kroB100"},
-	{value: "kroB150.tsp", label: "kroB150"},
-	{value: "kroB200.tsp", label: "kroB200"},
-	{value: "kroC100.tsp", label: "kroC100"},
-	{value: "kroD100.tsp", label: "kroD100"},
-	{value: "kroE100.tsp", label: "kroE100"},
-	{value: "lin105.tsp", label: "lin105"},
-	{value: "lin318.tsp", label: "lin318"},
-	{value: "linhp318.tsp", label: "linhp318"},
-	{value: "nrw1379.tsp", label: "nrw1379"},
-	{value: "p654.tsp", label: "p654"},
-	{value: "pcb1173.tsp", label: "pcb1173"},
-	{value: "pcb3038.tsp", label: "pcb3038"},
-	{value: "pcb442.tsp", label: "pcb442"},
-	{value: "pr1002.tsp", label: "pr1002"},
-	{value: "pr107.tsp", label: "pr107"},
-	{value: "pr124.tsp", label: "pr124"},
-	{value: "pr136.tsp", label: "pr136"},
-	{value: "pr144.tsp", label: "pr144"},
-	{value: "pr152.tsp", label: "pr152"},
-	{value: "pr226.tsp", label: "pr226"},
-	{value: "pr2392.tsp", label: "pr2392"},
-	{value: "pr264.tsp", label: "pr264"},
-	{value: "pr299.tsp", label: "pr299"},
-	{value: "pr439.tsp", label: "pr439"},
-	{value: "pr76.tsp", label: "pr76"},
-	{value: "rat195.tsp", label: "rat195"},
-	{value: "rat575.tsp", label: "rat575"},
-	{value: "rat783.tsp", label: "rat783"},
-	{value: "rat99.tsp", label: "rat99"},
-	{value: "rd100.tsp", label: "rd100"},
-	{value: "rd400.tsp", label: "rd400"},
-	{value: "rl11849.tsp", label: "rl11849"},
-	{value: "rl1304.tsp", label: "rl1304"},
-	{value: "rl1323.tsp", label: "rl1323"},
-	{value: "rl1889.tsp", label: "rl1889"},
-	{value: "rl5915.tsp", label: "rl5915"},
-	{value: "rl5934.tsp", label: "rl5934"},
-	{value: "st70.tsp", label: "st70"},
-	{value: "ts225.tsp", label: "ts225"},
-	{value: "tsp225.tsp", label: "tsp225"},
-	{value: "u1060.tsp", label: "u1060"},
-	{value: "u1432.tsp", label: "u1432"},
-	{value: "u159.tsp", label: "u159"},
-	{value: "u1817.tsp", label: "u1817"},
-	{value: "u2152.tsp", label: "u2152"},
-	{value: "u2319.tsp", label: "u2319"},
-	{value: "u574.tsp", label: "u574"},
-	{value: "u724.tsp", label: "u724"},
-	{value: "usa13509.tsp", label: "usa13509"},
-	{value: "vm1084.tsp", label: "vm1084"},
-	{value: "vm1748.tsp", label: "vm1748"}
+	{value: "a280.tsp", label: "a280 (TSP)"},
+	{value: "berlin52.tsp", label: "berlin52 (TSP)"},
+	{value: "bier127.tsp", label: "bier127 (TSP)"},
+	{value: "brd14051.tsp", label: "brd14051 (TSP)"},
+	{value: "ch130.tsp", label: "ch130 (TSP)"},
+	{value: "ch150.tsp", label: "ch150 (TSP)"},
+	{value: "d1291.tsp", label: "d1291 (TSP)"},
+	{value: "d15112.tsp", label: "d15112 (TSP)"},
+	{value: "d1655.tsp", label: "d1655 (TSP)"},
+	{value: "d18512.tsp", label: "d18512 (TSP)"},
+	{value: "d198.tsp", label: "d198 (TSP)"},
+	{value: "d2103.tsp", label: "d2103 (TSP)"},
+	{value: "d493.tsp", label: "d493 (TSP)"},
+	{value: "d657.tsp", label: "d657 (TSP)"},
+	{value: "eil101.tsp", label: "eil101 (TSP)"},
+	{value: "eil51.tsp", label: "eil51 (TSP)"},
+	{value: "eil76.tsp", label: "eil76 (TSP)"},
+	{value: "fl1400.tsp", label: "fl1400 (TSP)"},
+	{value: "fl1577.tsp", label: "fl1577 (TSP)"},
+	{value: "fl3795.tsp", label: "fl3795 (TSP)"},
+	{value: "fl417.tsp", label: "fl417 (TSP)"},
+	{value: "fnl4461.tsp", label: "fnl4461 (TSP)"},
+	{value: "gil262.tsp", label: "gil262 (TSP)"},
+	{value: "kroA100.tsp", label: "kroA100 (TSP)"},
+	{value: "kroA150.tsp", label: "kroA150 (TSP)"},
+	{value: "kroA200.tsp", label: "kroA200 (TSP)"},
+	{value: "kroB100.tsp", label: "kroB100 (TSP)"},
+	{value: "kroB150.tsp", label: "kroB150 (TSP)"},
+	{value: "kroB200.tsp", label: "kroB200 (TSP)"},
+	{value: "kroC100.tsp", label: "kroC100 (TSP)"},
+	{value: "kroD100.tsp", label: "kroD100 (TSP)"},
+	{value: "kroE100.tsp", label: "kroE100 (TSP)"},
+	{value: "lin105.tsp", label: "lin105 (TSP)"},
+	{value: "lin318.tsp", label: "lin318 (TSP)"},
+	{value: "linhp318.tsp", label: "linhp318 (TSP)"},
+	{value: "nrw1379.tsp", label: "nrw1379 (TSP)"},
+	{value: "p654.tsp", label: "p654 (TSP)"},
+	{value: "pcb1173.tsp", label: "pcb1173 (TSP)"},
+	{value: "pcb3038.tsp", label: "pcb3038 (TSP)"},
+	{value: "pcb442.tsp", label: "pcb442 (TSP)"},
+	{value: "pr1002.tsp", label: "pr1002 (TSP)"},
+	{value: "pr107.tsp", label: "pr107 (TSP)"},
+	{value: "pr124.tsp", label: "pr124 (TSP)"},
+	{value: "pr136.tsp", label: "pr136 (TSP)"},
+	{value: "pr144.tsp", label: "pr144 (TSP)"},
+	{value: "pr152.tsp", label: "pr152 (TSP)"},
+	{value: "pr226.tsp", label: "pr226 (TSP)"},
+	{value: "pr2392.tsp", label: "pr2392 (TSP)"},
+	{value: "pr264.tsp", label: "pr264 (TSP)"},
+	{value: "pr299.tsp", label: "pr299 (TSP)"},
+	{value: "pr439.tsp", label: "pr439 (TSP)"},
+	{value: "pr76.tsp", label: "pr76 (TSP)"},
+	{value: "rat195.tsp", label: "rat195 (TSP)"},
+	{value: "rat575.tsp", label: "rat575 (TSP)"},
+	{value: "rat783.tsp", label: "rat783 (TSP)"},
+	{value: "rat99.tsp", label: "rat99 (TSP)"},
+	{value: "rd100.tsp", label: "rd100 (TSP)"},
+	{value: "rd400.tsp", label: "rd400 (TSP)"},
+	{value: "rl11849.tsp", label: "rl11849 (TSP)"},
+	{value: "rl1304.tsp", label: "rl1304 (TSP)"},
+	{value: "rl1323.tsp", label: "rl1323 (TSP)"},
+	{value: "rl1889.tsp", label: "rl1889 (TSP)"},
+	{value: "rl5915.tsp", label: "rl5915 (TSP)"},
+	{value: "rl5934.tsp", label: "rl5934 (TSP)"},
+	{value: "st70.tsp", label: "st70 (TSP)"},
+	{value: "ts225.tsp", label: "ts225 (TSP)"},
+	{value: "tsp225.tsp", label: "tsp225 (TSP)"},
+	{value: "u1060.tsp", label: "u1060 (TSP)"},
+	{value: "u1432.tsp", label: "u1432 (TSP)"},
+	{value: "u159.tsp", label: "u159 (TSP)"},
+	{value: "u1817.tsp", label: "u1817 (TSP)"},
+	{value: "u2152.tsp", label: "u2152 (TSP)"},
+	{value: "u2319.tsp", label: "u2319 (TSP)"},
+	{value: "u574.tsp", label: "u574 (TSP)"},
+	{value: "u724.tsp", label: "u724 (TSP)"},
+	{value: "usa13509.tsp", label: "usa13509 (TSP)"},
+	{value: "vm1084.tsp", label: "vm1084 (TSP)"},
+	{value: "vm1748.tsp", label: "vm1748 (TSP)"}
+];
+
+export const premadeBitstringFiles = [{value: "test.ks", label: "test (KS)"}];
+
+/**
+ * IP address regex from https://stackoverflow.com/a/27434991
+ * Port regex was created by https://3widgets.com/
+ * @param ipaddress The IP address to validate
+ * @returns An empty string if valid, otherwise a string saying it is invalid
+ */
+export function ValidateIPaddress(ipaddress: string): string {
+	if (
+		/^(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.(25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?):([1-9]|[1-9]\d{1,3}|[1-5]\d{4}|6[0-4]\d{3}|65[0-4]\d{2}|655[0-2]\d|6553[0-5])$/.test(
+			ipaddress
+		)
+	) {
+		return "";
+	} else {
+		return "The IP address is invalid";
+	}
+}
+
+export const mutationMethods: SelectItem[] = [
+	{
+		value: "EqualDistFlip",
+		label: "All bits have equal probability of flipping"
+	},
+	{
+		value: "EqualDistFlipImproved",
+		label: "Equal Distribution Flip (improved)"
+	},
+	{
+		value: "RLS",
+		label: "RLS, every generation one bit is flipped"
+	},
+	{value: "none", label: "None"},
+	{value: "2-opt", label: "2-opt"},
+	{
+		value: "Deterministic Local Search",
+		label: "Deterministic, local search"
+	},
+	{value: "exchange", label: "Exchange"},
+	{value: "jump", label: "Jump"}
+];
+
+export const crossoverMethods: SelectItem[] = [
+	{value: "none", label: "None (clone an individual)"},
+	{value: "onepoint", label: "One-point crossover"},
+	{value: "order", label: "Order crossover"},
+	{value: "position", label: "Position based crossover"}
+];
+
+export const fitnessFunctions: SelectItem[] = [
+	{value: "OneMax", label: "OneMax"},
+	{value: "LeadingOnes", label: "LeadingOnes"}
+];
+
+export const coolingSchedules: SelectItem[] = [
+	{value: "exponential", label: "Exponential"},
+	{value: "linear", label: "Linear"}
 ];

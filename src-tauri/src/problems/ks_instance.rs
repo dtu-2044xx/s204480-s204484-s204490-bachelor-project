@@ -6,9 +6,9 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct KSInstance {
     items: usize,
-    weights: Vec<usize>,
-    values: Vec<usize>,
-    max_cap: usize,
+    weights: Vec<f64>,
+    values: Vec<f64>,
+    max_cap: f64,
 }
 
 impl KSInstance {
@@ -18,15 +18,15 @@ impl KSInstance {
         serde_json::from_reader(file).expect("Error in parsing knapsack file")
     }
 
-    pub fn get_weight_for(&self, item: usize) -> usize {
+    pub fn get_weight_for(&self, item: usize) -> f64 {
         self.weights[item]
     }
 
-    pub fn get_value_for(&self, item: usize) -> usize {
+    pub fn get_value_for(&self, item: usize) -> f64 {
         self.values[item]
     }
 
-    pub fn get_capacity(&self) -> usize {
+    pub fn get_capacity(&self) -> f64 {
         self.max_cap
     }
 

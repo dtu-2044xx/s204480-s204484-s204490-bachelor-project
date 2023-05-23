@@ -17,7 +17,7 @@ describe("strToBits function", () => {
 	});
 });
 
-describe("calcY function", () => {
+describe("horizontalPos function", () => {
 	test("Should calculate even length bitstring y-coordinates correctly", () => {
 		expect(horizontalPos([0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
 		expect(horizontalPos([1, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");
@@ -38,7 +38,7 @@ describe("calcY function", () => {
 	});
 });
 
-describe("calcX function", () => {
+describe("verticalPos function", () => {
 	test("Should calculate bitstring x-coordinates correctly", () => {
 		expect(verticalPos([0, 0, 0, 0])).to.eql(0, "The coordinate is incorrect");
 		expect(verticalPos([1, 0, 0, 0])).to.eql(1, "The coordinate is incorrect");

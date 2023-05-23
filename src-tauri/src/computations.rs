@@ -1,18 +1,22 @@
+use std::sync::{Arc, Mutex};
+
+use tauri::Window;
+
 use crate::{
     algorithms::{
         aco::mmas::{computation_mmas_bits::MMASBitsSetup, computation_mmas_perm::MMASPermSetup},
         ea::{computation_ea_bits::EABitsSetup, computation_ea_perm::EAPermSetup},
         sa::{computation_sa_bits::SABitsSetup, computation_sa_perm::SAPermSetup},
     },
-    frontend_data::{BitState, PermState},
+    communication::{BitState, PermState},
 };
 
 pub trait PermComputation {
-    fn run(&mut self, state: &PermState);
+    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>);
 }
 
 pub trait BitComputation {
-    fn run(&mut self, state: &BitState);
+    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>);
 }
 
 pub enum BitsSetupEnum {

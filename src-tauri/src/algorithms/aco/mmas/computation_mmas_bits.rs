@@ -1,12 +1,15 @@
+use std::sync::{Arc, Mutex};
+
 use bit_vec::BitVec;
+use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
     algorithms::aco::Pheromones,
+    communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup, BitsSetupEnum},
     enumerators::{FitnessFunction, MMASTypes},
-    frontend_data::{BitGenData, BitState},
-    helper_functions::HelperFunctions,
+    helper_functions::string_to_fitness_enum,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
 
@@ -43,7 +46,7 @@ impl BitsSetup for MMASBitsSetup {
 #[derive(Debug, PartialEq, Clone)]
 pub struct ComputationMMASBits {
     current_generation: usize,
-    optimal_fitness: usize,
+    optimal_fitness: f64,
     optimal_solution: BitVec,
     pheromones: PheromonesBits,
     mmas_type: MMASTypes,
@@ -55,19 +58,13 @@ pub struct ComputationMMASBits {
 
 impl ComputationMMASBits {
     pub fn new(setup: MMASBitsSetup) -> Self {
-        let mmas_type: MMASTypes;
-        match setup.mmas_type_str.as_str() {
-            "NonStar" => {
-                mmas_type = MMASTypes::NonStar;
-            }
-            "Star" => {
-                mmas_type = MMASTypes::Star;
-            }
+        let mmas_type: MMASTypes = match setup.mmas_type_str.as_str() {
+            "NonStar" => MMASTypes::NonStar,
+            "Star" => MMASTypes::Star,
             _ => panic!("Unkown MMAS type"),
-        }
+        };
 
-        let fitness_func: FitnessFunction =
-            HelperFunctions::string_to_fitness_enum(setup.fitness_func_str);
+        let fitness_func: FitnessFunction = string_to_fitness_enum(setup.fitness_func_str);
 
         // Set all pheromones to 1/2
         let mut pheromones: PheromonesBits =
@@ -93,7 +90,7 @@ impl ComputationMMASBits {
 
         Self {
             current_generation: 0,
-            optimal_fitness: setup.bitstr_size,
+            optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             pheromones,
             mmas_type,
@@ -109,10 +106,10 @@ impl ComputationMMASBits {
 }
 
 impl BitComputation for ComputationMMASBits {
-    fn run(&mut self, state: &BitState) {
+    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>) {
         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
-        let mut best_fitness: usize = self.solution.get_fitness();
+        let mut best_fitness: f64 = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
             // Check if the current run needs to be terminated now
             let stop_lock = state.stop.lock().unwrap();
@@ -171,7 +168,7 @@ impl BitComputation for ComputationMMASBits {
                 }
             }
 
-            multi_lock.generations[self.index] = self.current_generation;
+            multi_lock.measurements[self.index] = self.current_generation as f64;
             multi_lock.done = done;
             multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
@@ -203,6 +200,14 @@ impl BitComputation for ComputationMMASBits {
             gen_data_lock.push(data);
 
             drop(gen_data_lock);
+            // Tell frontend that the backend is done (used when computation page is turned off)
+            if done {
+                window
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         }
     }
 }
@@ -223,7 +228,7 @@ mod tests {
 
         let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
         assert_eq!(aco.current_generation, 0);
-        assert_eq!(aco.optimal_fitness, 4);
+        assert_eq!(aco.optimal_fitness, 4.);
         assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));
         assert_eq!(aco.mmas_type, MMASTypes::Star);
         assert_eq!(aco.fitness_func, FitnessFunction::OneMax);

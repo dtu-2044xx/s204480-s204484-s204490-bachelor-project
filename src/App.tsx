@@ -16,12 +16,14 @@ import Start from "./pages/Start";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
 import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
-import ComputationTSPMultiple from "./pages/computation/TSPMultiple";
+import ComputationPermMultiple from "./pages/computation/PermMultiple";
 import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
+import ComputationKnapsack from "./pages/computation/KS";
+import ComputationBitMultiple from "./pages/computation/BitMultiple";
 
 export default function App(): JSX.Element {
-	const defaultSettings: SettingsParam = {color: "blue"};
+	const defaultSettings: SettingsParam = {color: "blue", centralIp: "127.0.0.1:5556"};
 	const [colorScheme, setColorScheme] = useLocalStorage<ColorScheme>({
 		key: "mantine-color-scheme",
 		defaultValue: "light"
@@ -86,6 +88,7 @@ export default function App(): JSX.Element {
 								<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
 								<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
 								<Route path="/ComputationTSP" element={<ComputationTSP />} />
+								<Route path="/ComputationKS" element={<ComputationKnapsack />} />
 								<Route
 									path="/ComputationBenchmark"
 									element={<ComputationBenchmark />}
@@ -95,8 +98,12 @@ export default function App(): JSX.Element {
 									element={<ComputationBenchmarkMultiple />}
 								/>
 								<Route
-									path="/ComputationTSPMultiple"
-									element={<ComputationTSPMultiple />}
+									path="/ComputationPermMultiple"
+									element={<ComputationPermMultiple />}
+								/>
+								<Route
+									path="/ComputationBitMultiple"
+									element={<ComputationBitMultiple />}
 								/>
 							</Route>
 						</Routes>

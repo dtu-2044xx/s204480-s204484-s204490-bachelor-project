@@ -15,7 +15,10 @@
 			"fs": {
 				"all": true,
 				"scope": ["**"]
-			  }
+			},
+			"notification": {
+				"all": true
+			}
 		},
 		"bundle": {
 			"active": true,
@@ -41,7 +44,7 @@
 				"providerShortName": null,
 				"signingIdentity": null
 			},
-			"resources": ["TSPLib/*", "KSLib/*"],
+			"resources": ["PermLib/*", "BitLib/*"],
 			"shortDescription": "",
 			"targets": "all",
 			"windows": {

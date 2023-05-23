@@ -12,4 +12,6 @@ pub enum ProblemInstances {
     KS(KSInstance),
 }
 
-pub trait Instance {}
+pub trait Instance<P> {
+    fn parse(filename: &str) -> P;
+}

@@ -54,17 +54,12 @@ impl Pheromones<BitVec> for PheromonesBits {
     }
 
     fn lookup(&self, index: usize, bit: usize) -> f64 {
-        let bit_int: usize;
-        match bit {
-            1 => bit_int = 1,
-            0 => bit_int = 0,
+        let bit_int: usize = match bit {
+            1 => 1,
+            0 => 0,
             _ => panic!("A non-boolean value was given to be looked up."),
-        }
-        self.pheromones
-            .get(index * 2 + bit_int)
-            .unwrap()
-            .pheromone
-            .clone()
+        };
+        self.pheromones.get(index * 2 + bit_int).unwrap().pheromone
     }
 }
 
@@ -77,7 +72,7 @@ mod tests {
         let pheromones: PheromonesBits = PheromonesBits::new(8, 0.5);
         assert_eq!(pheromones.evaporation, 0.5);
         assert_eq!(pheromones.pheromones.len(), 16);
-        assert_eq!(pheromones.bitstr_size, 8 as f64);
+        assert_eq!(pheromones.bitstr_size, 8_f64);
         let mut b: bool = false;
         for e in pheromones.pheromones {
             assert_eq!(e.pheromone, 0.5);

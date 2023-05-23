@@ -74,10 +74,20 @@ describe("ACO permutation setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values", async () => {
+	it("Should be able to start the computation with default values and receive 2000 generations", async () => {
 		// await expect(page.validity).toHaveText("");
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
+		const generationCounter = await $("#Generations");
+		await generationCounter.waitUntil(
+			async function () {
+				return (await generationCounter.getHTML(false)) === ":  2000";
+			},
+			{
+				timeout: 30000,
+				timeoutMsg: "The generation counter did not end up at 2000"
+			}
+		);
 		await $("#backBtn").click();
 	});
 
@@ -135,7 +145,7 @@ describe("ACO permutation setup page", () => {
 			await page.genCount.setValue(1);
 			await page.clusterComputation.click();
 			await expect(page.validity).toHaveText(
-				"A connection to the cluster could not be made. Make sure it is online."
+				"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});

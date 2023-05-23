@@ -1,19 +1,22 @@
-import {Stack, NumberInput, Select, Grid} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {crossoverMethods, fitnessFunctions, mutationMethods} from "../../../functions";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
-	const defaultFitnessFunc = "OneMax";
-	const defaultMutationFunc = "EqualDistFlip";
-	const defaultCrossoverMethod = "none";
+	const defaultFitnessFunc = fitnessFunctions[0].value;
+	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
 		lambda: defaultLambda,
@@ -57,7 +60,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark"
+					: "/ComputationBenchmark",
+			state: {turnOffComputationPage}
 		}
 	});
 
@@ -74,13 +78,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (
-			setupObj.mutationFunc === "EqualDistFlipImproved" &&
-			(setupObj.mu !== 1 || setupObj.lambda !== 1)
-		) {
-			setValidInput(false);
-			setValidityLabel("Improved Equal Distribution Flipping only works for (1 + 1) EA");
-		} else if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
+		if (!setupObj.isPlusEa && setupObj.mu > setupObj.lambda) {
 			setValidInput(false);
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
@@ -156,20 +154,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultMutationFunc}
-						data={[
-							{
-								value: "EqualDistFlip",
-								label: "All bits have equal probability of flipping"
-							},
-							{
-								value: "EqualDistFlipImproved",
-								label: "Equal Distribution Flip (improved)"
-							},
-							{
-								value: "RLS",
-								label: "RLS, every generation one bit is flipped"
-							}
-						]}
+						data={[mutationMethods[0], mutationMethods[1], mutationMethods[2]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
@@ -187,10 +172,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[
-							{value: "none", label: "None (clone an individual)"},
-							{value: "onepoint", label: "One-point crossover"}
-						]}
+						data={[crossoverMethods[0], crossoverMethods[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -211,21 +193,31 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultFitnessFunc}
-						data={[
-							{
-								value: "OneMax",
-								label: "OneMax"
-							},
-							{
-								value: "LeadingOnes",
-								label: "LeadingOnes"
-							}
-						]}
+						data={[fitnessFunctions[0], fitnessFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunc});
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Select
+						id="eaType"
+						label={
+							<TextWithTooltip
+								text="EA type"
+								info="Type of EA determining if parents can be part of following generation."
+							/>
+						}
+						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
+						data={[
+							{label: "(µ + λ)", value: "+"},
+							{label: "(µ, λ)", value: ","}
+						]}
+						onChange={(val: string) => {
+							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
+						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -246,21 +238,12 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Select
-						id="eaType"
-						label={
-							<TextWithTooltip
-								text="EA type"
-								info="Type of EA determining if parents can be part of following generation."
-							/>
-						}
-						placeholder={defaultIsPlusEA ? "(µ + λ)" : "(µ, λ)"}
-						data={[
-							{label: "(µ + λ)", value: "+"},
-							{label: "(µ, λ)", value: ","}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

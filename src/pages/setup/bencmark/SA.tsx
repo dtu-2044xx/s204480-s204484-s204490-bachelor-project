@@ -1,18 +1,21 @@
-import {Stack, NumberInput, Select, Grid} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
+import {coolingSchedules, fitnessFunctions, mutationMethods} from "../../../functions";
 
 export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultStartTemperature = 0;
-	const defaultCoolingSchedule = "exponential";
+	const defaultCoolingSchedule = coolingSchedules[0].value;
 	const defaultBitstrSize = 24;
-	const defaultFitnessFunction = "OneMax";
-	const defaultMutationFunction = "RLS";
+	const defaultFitnessFunction = fitnessFunctions[0].value;
+	const defaultMutationFunction = mutationMethods[2].value;
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
@@ -20,7 +23,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		fitnessFunc: defaultFitnessFunction,
 		mutationFunc: defaultMutationFunction,
 		mutationProbability: defaultMutationProbability,
-		amountOfRuns: 1,
+		amountOfRuns: defaultAmountOfRuns,
 		path: "",
 		problemType: "benchmark"
 	});
@@ -45,7 +48,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark"
+					: "/ComputationBenchmark",
+			state: {turnOffComputationPage}
 		}
 	});
 
@@ -93,10 +97,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 							/>
 						}
 						placeholder={String(defaultCoolingSchedule)}
-						data={[
-							{value: "exponential", label: "Exponential"},
-							{value: "linear", label: "Linear"}
-						]}
+						data={[coolingSchedules[0], coolingSchedules[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -133,10 +134,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultFitnessFunction}
-						data={[
-							{value: "OneMax", label: "OneMax"},
-							{value: "LeadingOnes", label: "LeadingOnes"}
-						]}
+						data={[fitnessFunctions[0], fitnessFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunction});
 						}}
@@ -154,20 +152,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultMutationFunction}
-						data={[
-							{
-								value: "EqualDistFlip",
-								label: "All bits have equal probability of flipping"
-							},
-							{
-								value: "EqualDistFlipImproved",
-								label: "Equal Distribution Flip (improved)"
-							},
-							{
-								value: "RLS",
-								label: "RLS, every generation one bit is flipped"
-							}
-						]}
+						data={[mutationMethods[2], mutationMethods[0], mutationMethods[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -212,6 +197,16 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						min={1}
 						onChange={(val: number) => {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

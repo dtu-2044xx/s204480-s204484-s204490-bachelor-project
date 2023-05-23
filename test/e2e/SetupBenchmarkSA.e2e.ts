@@ -46,9 +46,19 @@ describe("SA benchmark setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values", async () => {
+	it("Should be able to start the computation with default values and receive a best fitness of 24", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
+		const bestFitness = await $("#Fitness");
+		await bestFitness.waitUntil(
+			async function () {
+				return (await bestFitness.getHTML(false)) === ":  24";
+			},
+			{
+				timeout: 10000,
+				timeoutMsg: "Best fitness did not end up being 24"
+			}
+		);
 		await $("#backBtn").click();
 	});
 	it("Should not allow temperatue and bitstring size to be 0 or less", async () => {

@@ -6,7 +6,7 @@ use std::{
 use serde::Serialize;
 use ts_rs::TS;
 
-use crate::problems::tsp_instance::Node;
+use crate::searchspace::graph::Node;
 
 /// Object that contains information about a single generation from a permutation algorithm
 #[derive(Clone, serde::Serialize, TS)]
@@ -18,13 +18,13 @@ pub struct PermGenData {
     /// The current generation's number
     pub generation: usize,
     /// The current generation's best fitness value
-    pub fitness: usize,
+    pub fitness: f64,
     /// The current generation's best fitness value's solution
-    pub solution: Vec<usize>,
+    pub solution: Vec<f64>,
     /// Fitness of the optimal solution
-    pub optimal_fitness: usize,
+    pub optimal_fitness: f64,
     /// Absolute difference between the best found solution and the optimal one
-    pub absolute_difference: usize,
+    pub absolute_difference: f64,
     /// How much smaller the fitness of the optimal solution is compared to the current best solution
     pub percentage_difference: f64,
     /// How much CPU time the run has used
@@ -37,9 +37,9 @@ pub struct PermGenData {
 #[ts(export)]
 pub struct PermMultiData {
     /// Contains the best fitness values from a batch
-    pub fitnesses: Vec<usize>,
+    pub measurements: Vec<f64>,
     /// Contains the best solution from a batch
-    pub solutions: Vec<Vec<usize>>,
+    pub solutions: Vec<Vec<f64>>,
     /// Keeps track of which runs has begun in a batch
     pub begun_runs: Vec<bool>,
     /// Keeps track of which runs has finished in a batch
@@ -62,6 +62,8 @@ pub struct PermState {
     pub multi: Arc<Mutex<PermMultiData>>,
     /// A vector containing the chosen TSP problem's node/genes/cities. This never changes during a run.
     pub tsp_instance: Arc<Mutex<Vec<Node>>>,
+    /// Central cluster IP address
+    pub ip: Arc<Mutex<String>>,
 }
 
 /// Object that contains information about a single generation from a bitstring/benchmark algorithm
@@ -72,7 +74,7 @@ pub struct BitGenData {
     /// The current generation's solution
     pub solution: Vec<u8>,
     /// The current generation's best fitness value
-    pub fitness: usize,
+    pub fitness: f64,
     /// The current generation's number
     pub generation: usize,
     /// Indicates if the associated run is complete
@@ -87,7 +89,7 @@ pub struct BitGenData {
 #[ts(export)]
 pub struct BitMultiData {
     /// Contains the different generation numbers from a batch
-    pub generations: Vec<usize>,
+    pub measurements: Vec<f64>,
     /// Keeps track of which runs has begun in a batch
     pub begun_runs: Vec<bool>,
     /// Keeps track of which runs has finished in a batch
@@ -110,4 +112,33 @@ pub struct BitState {
     pub multi: Arc<Mutex<BitMultiData>>,
     /// The size of the bitstring used in a benchmark run
     pub bitstr_size: Arc<Mutex<usize>>,
+}
+
+pub mod cluster {
+    use crate::algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
+    use crate::enumerators::CrossOverFunction;
+    use crate::problems::ProblemInstances;
+    use crate::searchspace::perm_solution::PermSolution;
+    use serde::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub enum MessageContent {
+        MMASPermReq {
+            amount: usize,
+            problem_instance: ProblemInstances,
+            alpha: f64,
+            beta: f64,
+            phero: PheromonesPerm,
+        },
+        EAPermReq {
+            amount: usize,
+            parents: Vec<PermSolution>,
+            crossover_method: CrossOverFunction,
+        },
+        PermSols {
+            sols: Vec<PermSolution>,
+        },
+        WorkerConnected,
+        CheckStatus,
+    }
 }

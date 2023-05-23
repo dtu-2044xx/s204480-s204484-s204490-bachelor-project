@@ -5,15 +5,21 @@ import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {convertTimeLimit, premadeFiles} from "../../../functions";
+import {
+	convertTimeLimit,
+	crossoverMethods,
+	mutationMethods,
+	premadeFiles
+} from "../../../functions";
+import {permutationProblems} from "../../../interfaces";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = "2-opt";
-	const defaultCrossoverMethod = "none";
+	const defaultMutateMethod = mutationMethods[4].value;
+	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
@@ -21,9 +27,9 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultFilePath = "eil51.tsp";
 	const defaultClusterComputation = false;
 	const defaultAmountOfRuns = 1;
-	const defaultProblem = "tsp";
+	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
-	const dirTSPLib = "TSPLib/";
+	const dirPermLib = "PermLib/";
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -32,12 +38,14 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [JSON, setJSON] = useState<JSON>();
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
-		filePath: dirTSPLib + defaultFilePath,
+		filePath: dirPermLib + defaultFilePath,
 		genCount: defaultGenCount,
 		mu: defaultMu,
 		lambda: defaultLambda,
@@ -77,9 +85,9 @@ export default function SetupPermutationEA(): JSX.Element {
 			start: preComputed ? () => {} : startPermEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationTSPMultiple"
-					: "/ComputationTSP",
-			state: {fileDataIn: JSON},
+					? "/ComputationPermMultiple"
+					: "/Computation" + setupObj.problemType.toUpperCase(),
+			state: {fileDataIn: JSON, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
 	});
@@ -97,7 +105,16 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
 	function checkInput(): void {
-		if (setupObj.genCount === 0 && setupObj.timeLimit === 0 && setupObj.changeLimit === 0) {
+		if (!((setupObj.problemType as permutationProblems) in permutationProblems)) {
+			setValidInput(false);
+			setValidityLabel(
+				"You have choosen a problem that is not supported for this permutation algorithm"
+			);
+		} else if (
+			setupObj.genCount === 0 &&
+			setupObj.timeLimit === 0 &&
+			setupObj.changeLimit === 0
+		) {
 			setValidInput(false);
 			if (setupObj.fitnessLimit === 0) setValidityLabel("An end condition has to be chosen.");
 			else
@@ -130,7 +147,7 @@ export default function SetupPermutationEA(): JSX.Element {
 					if (!clusterReady) {
 						setValidInput(false);
 						setValidityLabel(
-							"A connection to the cluster could not be made. Make sure it is online."
+							"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
 						);
 					}
 				})
@@ -167,7 +184,10 @@ export default function SetupPermutationEA(): JSX.Element {
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade TSP files from TSPLib" />
+					<TextWithTooltip
+						text="Premade files"
+						info="Premade permutation problem files. It includes TSPLib"
+					/>
 				}
 				placeholder={setupObj.filePath.slice(
 					setupObj.filePath.lastIndexOf("/") + 1,
@@ -178,8 +198,8 @@ export default function SetupPermutationEA(): JSX.Element {
 					setPremadeFile(val);
 					setSetupObj({
 						...setupObj,
-						filePath: dirTSPLib + val ?? defaultFilePath,
-						problemType: defaultProblem
+						filePath: dirPermLib + val ?? defaultFilePath,
+						problemType: val.replace(/^.*\./, "")
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
@@ -190,7 +210,7 @@ export default function SetupPermutationEA(): JSX.Element {
 					filePickerAlert?.setAttribute("hidden", "true");
 				}}
 				searchable
-				nothingFound="That method was not found"
+				nothingFound="That file was not found"
 			/>
 			<Grid>
 				<Grid.Col md={6}>
@@ -317,14 +337,11 @@ export default function SetupPermutationEA(): JSX.Element {
 						}
 						placeholder={defaultMutateMethod}
 						data={[
-							{value: "none", label: "None"},
-							{value: "2-opt", label: "2-opt"},
-							{
-								value: "Deterministic Local Search",
-								label: "Deterministic, local search"
-							},
-							{value: "exchange", label: "Exchange"},
-							{value: "jump", label: "Jump"}
+							mutationMethods[3],
+							mutationMethods[4],
+							mutationMethods[5],
+							mutationMethods[6],
+							mutationMethods[7]
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
@@ -344,11 +361,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[
-							{value: "none", label: "None (clone an individual)"},
-							{value: "order", label: "Order crossover"},
-							{value: "position", label: "Position based crossover"}
-						]}
+						data={[crossoverMethods[0], crossoverMethods[2], crossoverMethods[3]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -443,6 +456,16 @@ export default function SetupPermutationEA(): JSX.Element {
 								...setupObj,
 								clusterComputation: event.currentTarget.checked
 							});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

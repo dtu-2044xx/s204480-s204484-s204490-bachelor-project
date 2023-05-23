@@ -1,22 +1,25 @@
-import {Stack, NumberInput, Select, Grid} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {type MMASBitsSetup} from "../../../rustTypes";
+import {fitnessFunctions} from "../../../functions";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
 	const defaultBitstrSize = 24;
 	const defaultMMASTypeStr = "Star";
-	const defaultFitnessFunc = "OneMax";
+	const defaultFitnessFunc = fitnessFunctions[0].value;
 	const defaultAmountOfRuns = 1;
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [setupObj, setSetupObj] = useState<MMASBitsSetup>({
-		evaporation: 0.5,
-		bitstrSize: 24,
-		mmasTypeStr: "Star",
-		fitnessFuncStr: "OneMax",
-		amountOfRuns: 1
+		evaporation: defaultEvaporation,
+		bitstrSize: defaultBitstrSize,
+		mmasTypeStr: defaultMMASTypeStr,
+		fitnessFuncStr: defaultFitnessFunc,
+		amountOfRuns: defaultAmountOfRuns
 	});
 	appShellPropsSetter({
 		headerText: "ACO Benchmark Setup",
@@ -38,7 +41,8 @@ export default function SetupBencmarkACO(): JSX.Element {
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark"
+					: "/ComputationBenchmark",
+			state: {turnOffComputationPage}
 		}
 	});
 
@@ -101,16 +105,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 							/>
 						}
 						placeholder={defaultFitnessFunc}
-						data={[
-							{
-								value: "OneMax",
-								label: "Fitness is measured by amount of 1-bits"
-							},
-							{
-								value: "LeadingOnes",
-								label: "Fitness is measured by amount of 1-bits before the first 0-bit"
-							}
-						]}
+						data={[fitnessFunctions[0], fitnessFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, fitnessFuncStr: val ?? defaultFitnessFunc});
 						}}
@@ -146,6 +141,16 @@ export default function SetupBencmarkACO(): JSX.Element {
 						min={1}
 						onChange={(val: number) => {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="turnOffComputationPage"
+						label="Turn off computation page"
+						checked={turnOffComputationPage}
+						onChange={(event) => {
+							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>
