@@ -111,17 +111,32 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&state, &window_arc_clone);
+                    ea.run(&state);
+                    window_arc_clone
+                        .lock()
+                        .unwrap()
+                        .emit("computationDone", "Backend is done")
+                        .unwrap();
                 }
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&state, &window_arc_clone);
+                    mmas.run(&state);
+                    window_arc_clone
+                        .lock()
+                        .unwrap()
+                        .emit("computationDone", "Backend is done")
+                        .unwrap();
                 }
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&state, &window_arc_clone);
+                    sa.run(&state);
+                    window_arc_clone
+                        .lock()
+                        .unwrap()
+                        .emit("computationDone", "Backend is done")
+                        .unwrap();
                 }
             }
         }))
@@ -216,17 +231,32 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&state, &window_arc_clone);
+                    ea.run(&state);
+                    window_arc_clone
+                        .lock()
+                        .unwrap()
+                        .emit("computationDone", "Backend is done")
+                        .unwrap();
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&state, &window_arc_clone);
+                    mmas.run(&state);
+                    window_arc_clone
+                        .lock()
+                        .unwrap()
+                        .emit("computationDone", "Backend is done")
+                        .unwrap();
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&state, &window_arc_clone);
+                    sa.run(&state);
+                    window_arc_clone
+                        .lock()
+                        .unwrap()
+                        .emit("computationDone", "Backend is done")
+                        .unwrap();
                 }
             }
         }));

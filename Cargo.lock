@@ -3944,7 +3944,6 @@ dependencies = [
  "regex",
  "serde",
  "serde_json",
- "tauri",
  "ts-rs",
  "ws",
 ]

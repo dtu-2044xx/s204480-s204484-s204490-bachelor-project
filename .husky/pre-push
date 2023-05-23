@@ -5,4 +5,4 @@ npm run lint
 cargo fmt --check
 cargo clippy
 cargo test
-rm -rf bindings
+rm -rf venom_toolkit/bindings

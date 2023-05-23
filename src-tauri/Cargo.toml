@@ -1,7 +1,7 @@
 [package]
 name = "venom"
 version = "1.0.0"
-description = "This desktop app is used to visualize and evaluate nature-inspired optimization metaheuristic running on some NP-hard problems, such as TSP."
+description = "This crate is for building the Tauri desktop application for Venom"
 authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
 repository = "https://lab.compute.dtu.dk/cawi/bachelor-project"
 edition = "2021"

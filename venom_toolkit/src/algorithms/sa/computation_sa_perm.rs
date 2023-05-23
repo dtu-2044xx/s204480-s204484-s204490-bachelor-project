@@ -1,7 +1,4 @@
-use std::sync::{Arc, Mutex};
-
 use rand::Rng;
-use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
@@ -61,7 +58,7 @@ impl PermComputation for ComputationSAPerm {
     /// Takes two Arcs as arguments.
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
-    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
+    fn run(&mut self, state: &PermState) {
         let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let mut solution: PermSolution;
@@ -216,14 +213,6 @@ impl PermComputation for ComputationSAPerm {
 
             temperature = self.cool(temperature);
             generation += 1;
-            // Tell frontend that the backend is done (used when computation page is turned off)
-            if done {
-                window
-                    .lock()
-                    .unwrap()
-                    .emit("computationDone", "Backend is done")
-                    .unwrap();
-            }
         }
     }
 }
