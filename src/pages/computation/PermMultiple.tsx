@@ -1,5 +1,5 @@
 import {Grid, LoadingOverlay, Text} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {PermMultiData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
@@ -17,6 +17,7 @@ import {stopPerm} from "../../services";
 import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
+import axios from "axios";
 
 let average: number;
 
@@ -60,8 +61,11 @@ export default function ComputationPermMultiple(): JSX.Element {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
-			invoke<PermMultiData>("get_perm_multi")
-				.then((data) => {
+			/* invoke<PermMultiData>("get_perm_multi") */
+			axios
+				.post<PermMultiData>("http://127.0.0.1:8000/get_perm_multi")
+				.then((content) => {
+					const data = content.data;
 					console.log("multiple perm data: ", data);
 					console.log(
 						"data to array of obj: ",

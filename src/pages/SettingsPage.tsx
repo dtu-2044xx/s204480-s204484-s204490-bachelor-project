@@ -1,8 +1,9 @@
 import {useState} from "react";
 import {appShellPropsSetter} from "../components/AppShellProps";
 import {Button, Select, Stack, TextInput} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {ValidateIPaddress} from "../functions";
+import axios from "axios";
 
 export interface SettingsParam {
 	color?: string;
@@ -73,7 +74,12 @@ export default function SettingsPage(settings: Settings): JSX.Element {
 							const valid = ValidateIPaddress(settings.settingsParam.centralIp);
 							if (valid === "") {
 								setValidIp("");
-								invoke("set_central_ip", {ip: settings.settingsParam.centralIp})
+								// invoke("set_central_ip", {ip: settings.settingsParam.centralIp})
+								axios
+									.post<string>(
+										"http://127.0.0.1:8000/setup_perm_ea",
+										settings.settingsParam.centralIp
+									)
 									.then(() => {
 										console.log("Successfully changed the ip.");
 									})

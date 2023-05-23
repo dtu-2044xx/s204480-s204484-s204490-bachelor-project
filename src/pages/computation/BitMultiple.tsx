@@ -1,5 +1,5 @@
 import {Grid, LoadingOverlay, Text} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {BitMultiData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
@@ -17,6 +17,7 @@ import {stopBit} from "../../services";
 import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
+import axios from "axios";
 
 let average: number;
 
@@ -60,8 +61,11 @@ export default function ComputationBitMultiple(): JSX.Element {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
-			invoke<BitMultiData>("get_bit_multi")
-				.then((data) => {
+			/* invoke<BitMultiData>("get_bit_multi") */
+			axios
+				.post<BitMultiData>("http://127.0.0.1:8000/get_bit_multi")
+				.then((content) => {
+					const data = content.data;
 					console.log("multiple bit data: ", data);
 					console.log(
 						"data to array of obj: ",

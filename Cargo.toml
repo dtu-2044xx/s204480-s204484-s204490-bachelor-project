@@ -2,4 +2,5 @@
 members = [
     "src-tauri",
     "venom_toolkit",
+    "venom_webserver",
 ]

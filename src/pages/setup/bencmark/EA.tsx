@@ -1,10 +1,11 @@
 import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {crossoverMethods, fitnessFunctions, mutationMethods} from "../../../functions";
+import axios from "axios";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMu = 1;
@@ -67,7 +68,9 @@ export default function SetupBenchmarkEA(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
-		invoke("setup_bit_ea", {setup: setupObj})
+		/* invoke("setup_bit_ea", {setup: setupObj}) */
+		axios
+			.post<EABitsSetup>("http://127.0.0.1:8000/setup_bit_ea", setupObj)
 			.then(() => {
 				console.log("Successfully sent EA benchmark request to backend.");
 			})

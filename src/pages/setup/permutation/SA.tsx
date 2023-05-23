@@ -1,12 +1,13 @@
 import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import axios from "axios";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -70,7 +71,9 @@ export default function SetupPermutationSA(): JSX.Element {
 	});
 
 	function startSA(): void {
-		invoke("setup_perm_sa", {setup: setupObj})
+		/* invoke("setup_perm_sa", {setup: setupObj}) */
+		axios
+			.post<SAPermSetup>("http://127.0.0.1:8000/setup_perm_sa", setupObj)
 			.then(() => {
 				console.log("Successfully sent SA request to backend.");
 			})

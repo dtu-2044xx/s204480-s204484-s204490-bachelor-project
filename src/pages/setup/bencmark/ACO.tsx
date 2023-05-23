@@ -1,10 +1,11 @@
 import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {type MMASBitsSetup} from "../../../rustTypes";
 import {fitnessFunctions} from "../../../functions";
+import axios from "axios";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
@@ -48,7 +49,9 @@ export default function SetupBencmarkACO(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startACO(): void {
-		invoke("setup_bit_mmas", {setup: setupObj})
+		/* invoke("setup_bit_mmas", {setup: setupObj}) */
+		axios
+			.post<MMASBitsSetup>("http://127.0.0.1:8000/setup_bit_mmas", setupObj)
 			.then(() => {
 				console.log("Successfully sent ACO benchmark request to backend.");
 			})

@@ -2,6 +2,7 @@
 	"name": "venom",
 	"private": true,
 	"version": "1.0.0",
+	"homepage": ".",
 	"description": "This desktop app is used to visualize and evaluate nature-inspired optimization metaheuristic running on some NP-hard problems, such as TSP.",
 	"repository": {
 		"type": "git",
@@ -35,6 +36,7 @@
 		"@tabler/icons-react": "^2.8.0",
 		"@tauri-apps/api": "^1.3.0",
 		"@wdio/cli": "^8.5.6",
+		"axios": "^1.4.0",
 		"react": "^18.2.0",
 		"react-dom": "^18.2.0",
 		"react-router-dom": "^6.8.1",

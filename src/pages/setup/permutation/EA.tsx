@@ -1,6 +1,6 @@
 import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
@@ -12,6 +12,7 @@ import {
 	premadeFiles
 } from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import axios from "axios";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -94,7 +95,15 @@ export default function SetupPermutationEA(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startPermEA(): void {
-		invoke("setup_perm_ea", {setup: setupObj})
+		/* invoke("setup_perm_ea", {setup: setupObj})
+			.then(() => {
+				console.log("Successfully started perm EA");
+			})
+			.catch((err) => {
+				console.log(err);
+			}); */
+		axios
+			.post<EAPermSetup>("http://127.0.0.1:8000/setup_perm_ea", setupObj)
 			.then(() => {
 				console.log("Successfully started perm EA");
 			})
@@ -142,8 +151,11 @@ export default function SetupPermutationEA(): JSX.Element {
 				"Position based crossover has not been implemented yet, so please choose another crossover method."
 			);
 		} else if (setupObj.clusterComputation) {
-			invoke<boolean>("check_cluster_status")
-				.then((clusterReady) => {
+			/* invoke<boolean>("check_cluster_status") */
+			axios
+				.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
+				.then((content) => {
+					const clusterReady = content.data;
 					if (!clusterReady) {
 						setValidInput(false);
 						setValidityLabel(

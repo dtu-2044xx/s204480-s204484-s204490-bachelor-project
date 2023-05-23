@@ -3,13 +3,14 @@ import FitnessPlot from "../../components/FitnessPlot";
 import SolutionGraph from "../../components/SolutionGraph";
 import type {data_point} from "../../interfaces";
 import type {Node, PermGenData} from "../../rustTypes";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopPerm} from "../../services";
 import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {LoadingOverlay} from "@mantine/core";
+import axios from "axios";
 
 export interface StateData {
 	done: boolean;
@@ -124,16 +125,21 @@ export default function ComputationTSP(): JSX.Element {
 			clearInterval(intervalId);
 		} else {
 			if (genes.length === 0) {
-				invoke<Node[]>("get_perm_genes")
+				/* invoke<Node[]>("get_perm_genes") */
+				axios
+					.post<Node[]>("http://127.0.0.1:8000/get_perm_genes")
 					.then((data) => {
-						setGenes(data);
+						setGenes(data.data);
 					})
 					.catch((err) => {
 						console.log("Failed to send request to backend: ", err);
 					});
 			}
-			invoke<PermGenData[]>("get_perm_gens")
-				.then((data) => {
+			/* invoke<PermGenData[]>("get_perm_gens") */
+			axios
+				.post<PermGenData[]>("http://127.0.0.1:8000/get_perm_gens")
+				.then((content) => {
+					const data = content.data;
 					console.log(data);
 					data.forEach((state) => {
 						setStateData({

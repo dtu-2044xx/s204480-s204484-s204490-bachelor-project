@@ -1,5 +1,5 @@
 import {Stack, NumberInput, Select, Grid, TextInput, Checkbox} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
@@ -12,6 +12,7 @@ import {
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
+import axios from "axios";
 
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
@@ -84,7 +85,9 @@ export default function SetupBitstringEA(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startEA(): void {
-		invoke("setup_bit_ea", {setup: setupObj})
+		/* invoke("setup_bit_ea", {setup: setupObj}) */
+		axios
+			.post<EABitsSetup>("http://127.0.0.1:8000/setup_bit_ea", setupObj)
 			.then(() => {
 				console.log("Successfully sent EA benchmark request to backend.");
 			})

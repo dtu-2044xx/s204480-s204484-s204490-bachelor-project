@@ -1,12 +1,13 @@
 import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import axios from "axios";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -90,7 +91,9 @@ export default function SetupPermutationACO(): JSX.Element {
 
 	/* When called it starts the ACO computation with the user's parameters. */
 	function startPermACO(): void {
-		invoke("setup_perm_mmas", {setup: setupObj})
+		/* invoke("setup_perm_mmas", {setup: setupObj}) */
+		axios
+			.post<MMASPermSetup>("http://127.0.0.1:8000/setup_perm_mmas", setupObj)
 			.then(() => {
 				console.log("Successfully started perm ACO");
 			})
@@ -118,8 +121,11 @@ export default function SetupPermutationACO(): JSX.Element {
 					"Desired fitness cannot be the only end condition as it might not be possible to reach."
 				);
 		} else if (setupObj.clusterComputation) {
-			invoke<boolean>("check_cluster_status")
-				.then((clusterReady) => {
+			/* invoke<boolean>("check_cluster_status") */
+			axios
+				.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
+				.then((content) => {
+					const clusterReady = content.data;
 					if (!clusterReady) {
 						setValidInput(false);
 						setValidityLabel(

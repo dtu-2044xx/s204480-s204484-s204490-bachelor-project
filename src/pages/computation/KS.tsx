@@ -1,4 +1,4 @@
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
@@ -9,6 +9,7 @@ import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
 import {LoadingOverlay} from "@mantine/core";
+import axios from "axios";
 
 export default function ComputationKnapsack(): JSX.Element {
 	const location = useLocation();
@@ -50,8 +51,11 @@ export default function ComputationKnapsack(): JSX.Element {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
-			invoke<BitGenData[]>("get_bit_gens")
-				.then((data) => {
+			/* invoke<BitGenData[]>("get_bit_gens") */
+			axios
+				.post<BitGenData[]>("http://127.0.0.1:8000/get_bit_gens")
+				.then((content) => {
+					const data = content.data;
 					console.log(data);
 					data.forEach((gen) => {
 						setDone(gen.done);

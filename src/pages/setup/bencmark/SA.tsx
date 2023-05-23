@@ -1,10 +1,11 @@
 import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
+// import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, fitnessFunctions, mutationMethods} from "../../../functions";
+import axios from "axios";
 
 export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -55,7 +56,9 @@ export default function SetupBenchmarkSA(): JSX.Element {
 
 	/* When called it starts the EA computation with the user's parameters. */
 	function startSA(): void {
-		invoke("setup_bit_sa", {setup: setupObj})
+		/* invoke("setup_bit_sa", {setup: setupObj}) */
+		axios
+			.post<SABitsSetup>("http://127.0.0.1:8000/setup_bit_sa", setupObj)
 			.then(() => {
 				console.log("Successfully sent SA benchmark request to backend.");
 			})
