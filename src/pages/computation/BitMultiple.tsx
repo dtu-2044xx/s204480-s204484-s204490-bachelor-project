@@ -51,7 +51,8 @@ export default function ComputationBitMultiple(): JSX.Element {
 		},
 		stopBackendFunc: stopBit,
 		footer: {
-			data: [{description: "CPU time [ms]", value: timeSpent}]
+			data: [{description: "CPU time [ms]", value: timeSpent}],
+			loading: !done
 		}
 	});
 

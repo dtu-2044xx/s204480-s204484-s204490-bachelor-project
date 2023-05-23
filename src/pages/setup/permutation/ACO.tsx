@@ -469,32 +469,31 @@ export default function SetupPermutationACO(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						disabled={preComputed || setupObj.amountOfRuns > 1}
-						id="clusterComputation"
-						label="Use cluster computation"
-						checked={clusterComputation}
-						onChange={(event) => {
-							setClusterComputation(event.currentTarget.checked);
-							setSetupObj({
-								...setupObj,
-								clusterComputation: event.currentTarget.checked
-							});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
-						}}
-					/>
-				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="clusterComputation"
+					label="Use cluster computation"
+					checked={clusterComputation}
+					onChange={(event) => {
+						setClusterComputation(event.currentTarget.checked);
+						setSetupObj({
+							...setupObj,
+							clusterComputation: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Checkbox
+					id="turnOffComputationPage"
+					label="Turn off computation page"
+					disabled={preComputed}
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

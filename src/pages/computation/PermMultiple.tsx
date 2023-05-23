@@ -51,7 +51,8 @@ export default function ComputationPermMultiple(): JSX.Element {
 		},
 		stopBackendFunc: stopPerm,
 		footer: {
-			data: [{description: "CPU time [ms]", value: timeSpent}]
+			data: [{description: "CPU time [ms]", value: timeSpent}],
+			loading: !done
 		}
 	});
 
