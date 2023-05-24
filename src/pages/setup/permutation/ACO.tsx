@@ -90,7 +90,8 @@ export default function SetupPermutationACO(): JSX.Element {
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn, turnOffComputationPage},
-			problem: setupObj.problemType
+			problem: setupObj.problemType,
+			preComputed
 		},
 		footer: {message: [{text: validityLabel}]}
 	});

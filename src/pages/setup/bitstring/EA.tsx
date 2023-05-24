@@ -83,7 +83,8 @@ export default function SetupBitstringEA(): JSX.Element {
 				: startEA,
 			link: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn, turnOffComputationPage},
-			problem: setupObj.problemType
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 

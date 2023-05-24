@@ -73,7 +73,8 @@ export default function SetupPermutationSA(): JSX.Element {
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn, turnOffComputationPage},
-			problem: setupObj.problemType
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 

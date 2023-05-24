@@ -10,7 +10,8 @@ import {
 	Loader,
 	Aside,
 	Group,
-	ScrollArea
+	ScrollArea,
+	Flex
 } from "@mantine/core";
 import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
@@ -239,28 +240,50 @@ export default function AppShellMain(): JSX.Element {
 						<FootBuilder footer={appShellProps.footer} />
 					</Group>
 					<Group className="footer-right">
-						<Button<typeof Link>
-							style={{backgroundColor: "transparent"}}
-							size="md"
-							compact
-							px={0}
-							id="startBtn"
-							variant="subtle"
-							color="green"
-							fw="bold"
-							disabled={!(appShellProps.computation?.validInput ?? false)}
-							hidden={appShellProps.hide?.startComputation}
-							onClick={() => {
-								appShellProps.computation?.start();
-							}}
-							component={Link}
-							to={appShellProps.computation?.link ?? "/"}
-							state={appShellProps.computation?.state}
-						>
-							{appShellProps.computation?.problem === "json"
-								? "View Computed Data"
-								: "Start Computation"}
-						</Button>
+						<Flex>
+							<Button<typeof Link>
+								style={{backgroundColor: "transparent"}}
+								size="md"
+								mr="lg"
+								compact
+								px={0}
+								variant="subtle"
+								color="green"
+								fw="bold"
+								disabled={!(appShellProps.computation?.validInput ?? false)}
+								hidden={appShellProps.hide?.startComputation}
+								onClick={() => {
+									console.log("TODO");
+								}}
+								component={Link}
+								to={appShellProps.computation?.link ?? "/"}
+								state={appShellProps.computation?.state}
+							>
+								Send to Cluster
+							</Button>
+							<Button<typeof Link>
+								style={{backgroundColor: "transparent"}}
+								size="md"
+								compact
+								px={0}
+								id="startBtn"
+								variant="subtle"
+								color="green"
+								fw="bold"
+								disabled={!(appShellProps.computation?.validInput ?? false)}
+								hidden={appShellProps.hide?.startComputation}
+								onClick={() => {
+									appShellProps.computation?.start();
+								}}
+								component={Link}
+								to={appShellProps.computation?.link ?? "/"}
+								state={appShellProps.computation?.state}
+							>
+								{appShellProps.computation?.preComputed ?? false
+									? "View Computed Data"
+									: "Start Computation"}
+							</Button>
+						</Flex>
 						<Group
 							display={
 								appShellProps.hide?.startComputation ?? false ? "flex" : "none"
