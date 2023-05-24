@@ -134,7 +134,7 @@ impl BitsSolution {
         let mut solution = BitVec::from_elem(size, false);
         for i in 0..solution.len() {
             let r: f64 = thread_rng().gen_range(0.0..1.0);
-            if r <= 0.5 && !solution.get(i).unwrap() {
+            if r < 0.5 {
                 solution.set(i, !solution[i]);
             }
         }
