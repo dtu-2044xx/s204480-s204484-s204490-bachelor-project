@@ -6,10 +6,10 @@ import type {Node, PermGenData} from "../../rustTypes";
 // import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopPerm} from "../../services";
-import {useLocation} from "react-router-dom";
-import {once} from "@tauri-apps/api/event";
-import {sendNotification} from "@tauri-apps/api/notification";
-import {LoadingOverlay} from "@mantine/core";
+// import {useLocation} from "react-router-dom";
+// import {once} from "@tauri-apps/api/event";
+// import {sendNotification} from "@tauri-apps/api/notification";
+// import {LoadingOverlay} from "@mantine/core";
 import axios from "axios";
 
 export interface StateData {
@@ -34,7 +34,7 @@ export interface FileData {
 }
 
 export default function ComputationTSP(): JSX.Element {
-	const location = useLocation();
+	// const location = useLocation();
 	/* Fitness of the current solution */
 	const [bestFitness, setBestFitness] = useState<number>(0);
 	/* The current generation number */
@@ -55,7 +55,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Amount of CPU time spent in milliseconds */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Whether or not the loading overlay should be shown (used when not showing computation) */
-	const [showOverlay, setShowOverlay] = useState<boolean>(false);
+	// const [showOverlay, setShowOverlay] = useState<boolean>(false);
 	/* Data received from backend */
 	const [stateData, setStateData] = useState<StateData>({
 		done: false,
@@ -184,7 +184,7 @@ export default function ComputationTSP(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
+		/* const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
 		if (turnOffComputationPage) {
 			setShowOverlay(true);
 			once("computationDone", (e) => {
@@ -195,8 +195,8 @@ export default function ComputationTSP(): JSX.Element {
 				console.log("Didn't receive signal", e);
 			});
 			return;
-		}
-		const fileDataIn = location.state?.fileDataIn;
+		} */
+		const fileDataIn = undefined; // location.state?.fileDataIn;
 		if (fileDataIn === undefined) {
 			intervalId = setInterval(() => {
 				fetchFromBackend();
@@ -205,7 +205,7 @@ export default function ComputationTSP(): JSX.Element {
 				clearInterval(intervalId);
 			};
 		} else {
-			setAbsoluteDifference(fileDataIn.absoluteDifference);
+			/* setAbsoluteDifference(fileDataIn.absoluteDifference);
 			setBestFitness(fileDataIn.bestFitness);
 			setFitnessData(fileDataIn.fitnessData);
 			setGeneration(fileDataIn.generation);
@@ -215,7 +215,7 @@ export default function ComputationTSP(): JSX.Element {
 			setSolutionHistory(fileDataIn.solutionHistory);
 			setStateData(fileDataIn.stateData);
 			setTimeSpent(fileDataIn.timeSpent);
-			setStartDrawing(fileDataIn.startDrawing);
+			setStartDrawing(fileDataIn.startDrawing); */
 		}
 	}, []);
 
@@ -231,7 +231,7 @@ export default function ComputationTSP(): JSX.Element {
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			{/* <LoadingOverlay visible={showOverlay} overlayBlur={2} /> */}
 		</div>
 	);
 }

@@ -1,4 +1,4 @@
-import {Grid, Text, LoadingOverlay} from "@mantine/core";
+import {Grid, Text} from "@mantine/core";
 // import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {BitMultiData} from "../../rustTypes";
@@ -14,9 +14,9 @@ import {
 } from "recharts";
 import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
 import {stopBit} from "../../services";
-import {once} from "@tauri-apps/api/event";
-import {sendNotification} from "@tauri-apps/api/notification";
-import {useLocation} from "react-router-dom";
+// import {once} from "@tauri-apps/api/event";
+// import {sendNotification} from "@tauri-apps/api/notification";
+// import {useLocation} from "react-router-dom";
 import axios from "axios";
 
 /** Contains the average of all the run's generation count */
@@ -24,12 +24,12 @@ let average: number;
 
 /** The component that gets rendered */
 export default function ComputationBenchmarkMultiple(): JSX.Element {
-	const location = useLocation();
+	// const location = useLocation();
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [done, setDone] = useState<boolean>(false);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Whether or not the loading overlay should be shown (used when not showing computation) */
-	const [showOverlay, setShowOverlay] = useState<boolean>(false);
+	// const [showOverlay, setShowOverlay] = useState<boolean>(false);
 	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
 		generations: [0],
 		finishedRuns: []
@@ -87,7 +87,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
+		/* const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
 		if (turnOffComputationPage) {
 			setShowOverlay(true);
 			once("computationDone", (e) => {
@@ -98,7 +98,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 				console.log("Didn't receive signal", e);
 			});
 			return;
-		}
+		} */
 		intervalId = setInterval(() => {
 			fetchFromBackend();
 		}, 30);
@@ -113,7 +113,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			{/* <LoadingOverlay visible={showOverlay} overlayBlur={2} /> */}
 		</div>
 	);
 }

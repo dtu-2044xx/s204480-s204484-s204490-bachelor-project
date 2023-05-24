@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Grid, TextInput, Checkbox} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, TextInput} from "@mantine/core";
 // import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
@@ -10,7 +10,7 @@ import {
 	mutationMethods,
 	premadeBitstringFiles
 } from "../../../functions";
-import FilePicker from "../../../components/FilePicker";
+// import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
 import axios from "axios";
 
@@ -48,10 +48,8 @@ export default function SetupBitstringEA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	// const [JSON, setJSON] = useState<JSON>();
 	const preComputed = setupObj.problemType === "json";
 
 	appShellPropsSetter({
@@ -78,7 +76,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationBitMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
+			state: {fileDataIn: JSON},
 			problem: setupObj.problemType
 		}
 	});
@@ -141,7 +139,7 @@ export default function SetupBitstringEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<FilePicker
+			{/* <FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
@@ -152,7 +150,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
 				setJSON={setJSON}
-			/>
+			/> */}
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"
@@ -342,16 +340,6 @@ export default function SetupBitstringEA(): JSX.Element {
 						min={1}
 						onChange={(val: number) => {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

@@ -2,7 +2,7 @@ import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/co
 import {useEffect, useState} from "react";
 // import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
-import FilePicker from "../../../components/FilePicker";
+// import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
@@ -42,7 +42,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	// const [JSON, setJSON] = useState<JSON>();
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -180,7 +180,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack className="page">
-			<FilePicker
+			{/* <FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
@@ -191,7 +191,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
 				setJSON={setJSON}
-			/>
+			/> */}
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"

@@ -1,4 +1,4 @@
-import {Grid, LoadingOverlay, Text} from "@mantine/core";
+import {Grid, Text} from "@mantine/core";
 // import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {PermMultiData} from "../../rustTypes";
@@ -14,20 +14,20 @@ import {
 } from "recharts";
 import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
 import {stopPerm} from "../../services";
-import {useLocation} from "react-router-dom";
-import {once} from "@tauri-apps/api/event";
-import {sendNotification} from "@tauri-apps/api/notification";
+// import {useLocation} from "react-router-dom";
+// import {once} from "@tauri-apps/api/event";
+// import {sendNotification} from "@tauri-apps/api/notification";
 import axios from "axios";
 
 let average: number;
 
 export default function ComputationPermMultiple(): JSX.Element {
-	const location = useLocation();
+	// const location = useLocation();
 	// eslint-disable-next-line @typescript-eslint/no-unused-vars
 	const [done, setDone] = useState<boolean>(false);
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Whether or not the loading overlay should be shown (used when not showing computation) */
-	const [showOverlay, setShowOverlay] = useState<boolean>(false);
+	// const [showOverlay, setShowOverlay] = useState<boolean>(false);
 	const [data, setData] = useState<{measurements: number[]; finishedRuns: boolean[]}>({
 		measurements: [0],
 		finishedRuns: []
@@ -86,7 +86,7 @@ export default function ComputationPermMultiple(): JSX.Element {
 
 	/* After the initial render, start requesting data from the backend */
 	useEffect(() => {
-		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
+		/* const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
 		if (turnOffComputationPage) {
 			setShowOverlay(true);
 			once("computationDone", (e) => {
@@ -97,7 +97,7 @@ export default function ComputationPermMultiple(): JSX.Element {
 				console.log("Didn't receive signal", e);
 			});
 			return;
-		}
+		} */
 		intervalId = setInterval(() => {
 			fetchFromBackend();
 		}, 30);
@@ -112,7 +112,7 @@ export default function ComputationPermMultiple(): JSX.Element {
 			<TextAverage measurements={data.measurements} />
 			<PlotGensPerRun measurements={data.measurements} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			{/* <LoadingOverlay visible={showOverlay} overlayBlur={2} /> */}
 		</div>
 	);
 }

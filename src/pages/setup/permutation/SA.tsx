@@ -2,7 +2,7 @@ import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 // import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
-import FilePicker from "../../../components/FilePicker";
+// import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
@@ -38,7 +38,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	// const [JSON, setJSON] = useState<JSON>();
 	const preComputed = setupObj.problemType === "json";
 
 	appShellPropsSetter({
@@ -101,18 +101,6 @@ export default function SetupPermutationSA(): JSX.Element {
 
 	return (
 		<Stack>
-			<FilePicker
-				buttonText="Choose Problem"
-				setFilePath={(val: string) => {
-					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
-				}}
-				setProblem={(val: string) => {
-					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
-				}}
-				defaultFilePath={defaultFilePath}
-				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
-			/>
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"

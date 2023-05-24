@@ -2,7 +2,7 @@ import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/co
 import {useEffect, useState} from "react";
 // import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
-import FilePicker from "../../../components/FilePicker";
+// import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
@@ -35,10 +35,8 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	// const [JSON, setJSON] = useState<JSON>();
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
@@ -83,7 +81,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
+			state: {fileDataIn: JSON},
 			problem: setupObj.problemType
 		},
 		footer: {message: [{text: validityLabel}]}
@@ -168,7 +166,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<FilePicker
+			{/* <FilePicker
 				buttonText="Choose Problem"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
@@ -179,7 +177,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
 				setJSON={setJSON}
-			/>
+			/> */}
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"
@@ -487,16 +485,6 @@ export default function SetupPermutationACO(): JSX.Element {
 								...setupObj,
 								clusterComputation: event.currentTarget.checked
 							});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>
