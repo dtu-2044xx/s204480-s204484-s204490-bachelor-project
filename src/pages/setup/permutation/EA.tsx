@@ -1,4 +1,4 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -12,6 +12,7 @@ import {
 	premadeFiles
 } from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import {type FileData} from "../../computation/TSP";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -41,7 +42,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	const [fileDataIn, setJSON] = useState<JSON>();
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -86,8 +87,8 @@ export default function SetupPermutationEA(): JSX.Element {
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
+					: "/Computation" + String(setupObj.problemType.toUpperCase()),
+			state: {fileDataIn, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
 	});
@@ -462,6 +463,28 @@ export default function SetupPermutationEA(): JSX.Element {
 							});
 						}}
 					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								// eslint-disable-next-line @typescript-eslint/quotes
+								ws.send('{"EAPermSetup":' + JSON.stringify(setupObj) + "}");
+								console.log("Sent setup");
+							};
+
+							ws.onmessage = (event) => {
+								try {
+									const json: FileData = JSON.parse(event.data);
+									console.log(json);
+								} catch (err) {}
+							};
+						}}
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
 		</Stack>

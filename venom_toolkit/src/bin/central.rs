@@ -1,10 +1,13 @@
 use clap::Parser;
+use serde::{Deserialize, Serialize};
 use std::{
+    collections::VecDeque,
     net::IpAddr,
     sync::{Arc, Mutex},
 };
 use venom_toolkit::{
-    communication::cluster::MessageContent, searchspace::perm_solution::PermSolution,
+    algorithms::ea::computation_ea_perm::EAPermSetup, communication::cluster::MessageContent,
+    searchspace::perm_solution::PermSolution,
 };
 use ws::{listen, Handler, Message, Sender};
 
@@ -18,12 +21,19 @@ struct Cli {
     port: Option<u16>,
 }
 
+#[derive(Serialize, Deserialize)]
+struct T {
+    hello: String,
+    there: String,
+}
+
 #[derive(Debug)]
 struct Central {
     out: Sender,
     sols: Arc<Mutex<Vec<PermSolution>>>,
     workers: Arc<Mutex<usize>>,
     request_amount: Arc<Mutex<usize>>,
+    ea_perm_queue: Arc<Mutex<VecDeque<EAPermSetup>>>,
 }
 
 impl Handler for Central {
@@ -88,6 +98,17 @@ impl Handler for Central {
                         *workers_lock += 1;
                         println!("Workers connected: {}", *workers_lock);
                         drop(workers_lock);
+                        let t = T {
+                            hello: "Hello".to_string(),
+                            there: "there".to_string(),
+                        };
+                        let s = T {
+                            hello: "Hello".to_string(),
+                            there: "again".to_string(),
+                        };
+                        let r = vec![t, s];
+                        let _json = serde_json::to_string(&r).unwrap();
+                        // let _ = self.out.broadcast(json);
                     }
                     MessageContent::CheckStatus => {
                         let workers_lock = self.workers.lock().unwrap();
@@ -98,6 +119,32 @@ impl Handler for Central {
                         }
                         drop(workers_lock);
                     }
+                    MessageContent::EAPermSetup(setup) => {
+                        // Receive push setup object into queue
+                        let mut ea_perm_lock = self.ea_perm_queue.lock().unwrap();
+                        ea_perm_lock.push_back(setup);
+                        // Notify workers
+                        let state = MessageContent::NotifyWorkers;
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
+                        drop(ea_perm_lock);
+                    }
+                    MessageContent::TSPFileData(file) => {
+                        // Receives file from a worker, and sends it to user
+                        let state = MessageContent::TSPFileData(file);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
+                    }
+                    MessageContent::AskedForWork => {
+                        // Asked by worker to receive a setup object
+                        let mut ea_perm_lock = self.ea_perm_queue.lock().unwrap();
+                        let setup = ea_perm_lock.pop_front().unwrap();
+                        drop(ea_perm_lock);
+                        let state = MessageContent::EAPermSetup(setup);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.send(json);
+                    }
+                    MessageContent::NotifyWorkers => {}
                 },
                 Err(e) => {
                     println!("Could not parse the incoming state: {}\n", e);
@@ -136,11 +183,13 @@ fn main() {
     let request_amount = Arc::new(Mutex::new(0));
     let sols = Arc::new(Mutex::new(vec![]));
     let workers = Arc::new(Mutex::new(0));
+    let ea_perm_queue = Arc::new(Mutex::new(VecDeque::new()));
     listen(addr, |out| Central {
         out,
         sols: Arc::clone(&sols),
         request_amount: Arc::clone(&request_amount),
         workers: Arc::clone(&workers),
+        ea_perm_queue: Arc::clone(&ea_perm_queue),
     })
     .unwrap()
 }

@@ -115,11 +115,43 @@ pub struct BitState {
 }
 
 pub mod cluster {
-    use crate::algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
+    use crate::algorithms::{
+        aco::mmas::pheromones_perm::PheromonesPerm, ea::computation_ea_perm::EAPermSetup,
+    };
     use crate::enumerators::CrossOverFunction;
     use crate::problems::ProblemInstances;
+    use crate::searchspace::graph::Node;
     use crate::searchspace::perm_solution::PermSolution;
     use serde::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub struct DataPoint {
+        pub gen_s: String,
+        pub fitness: f64,
+    }
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub struct StateData {
+        pub done: bool,
+        pub fitnesses: Vec<f64>,
+        pub generations: Vec<usize>,
+        pub solution: Vec<f64>,
+    }
+
+    #[derive(Serialize, Deserialize, Debug)]
+    pub struct FileData {
+        pub best_fitness: f64,
+        pub generation: usize,
+        pub optimal_fitness: f64,
+        pub absolute_difference: f64,
+        pub percentage_difference: f64,
+        pub fitness_data: Vec<DataPoint>,
+        pub genes: Vec<Node>,
+        pub time_spent: usize,
+        pub state_data: StateData,
+        pub start_drawing: bool,
+        pub solution_history: Vec<Vec<f64>>,
+    }
 
     #[derive(Serialize, Deserialize, Debug)]
     pub enum MessageContent {
@@ -140,5 +172,9 @@ pub mod cluster {
         },
         WorkerConnected,
         CheckStatus,
+        EAPermSetup(EAPermSetup),
+        NotifyWorkers,
+        AskedForWork,
+        TSPFileData(FileData),
     }
 }

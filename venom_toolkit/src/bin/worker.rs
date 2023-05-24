@@ -1,11 +1,19 @@
 use clap::Parser;
-use std::net::IpAddr;
+use std::{
+    collections::VecDeque,
+    net::IpAddr,
+    sync::{Arc, Mutex},
+};
 use venom_toolkit::{
     algorithms::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
         ea::computation_ea_perm::ComputationEAPerm,
     },
-    communication::cluster::MessageContent,
+    communication::{
+        cluster::{DataPoint, FileData, MessageContent, StateData},
+        PermMultiData, PermState,
+    },
+    computations::PermComputation,
     searchspace::perm_solution::PermSolution,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
@@ -75,7 +83,88 @@ impl Handler for Worker {
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
                     }
-                    _ => {}
+                    MessageContent::NotifyWorkers => {
+                        let state = MessageContent::AskedForWork;
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.send(json);
+                    }
+                    MessageContent::EAPermSetup(mut setup) => {
+                        // Run the algorithm
+                        let init_perm_multi_data = PermMultiData {
+                            measurements: vec![0.; 1],
+                            solutions: vec![vec![]; 1],
+                            begun_runs: vec![false; 1],
+                            finished_runs: vec![false; 1],
+                            done: false,
+                            time_spent: 0,
+                        };
+                        let state = PermState {
+                            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                            tsp_instance: Arc::new(Mutex::new(vec![])),
+                            next: Arc::new(Mutex::new(0)),
+                            stop: Arc::new(Mutex::new(false)),
+                            multi: Arc::new(Mutex::new(init_perm_multi_data)),
+                            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+                        };
+                        setup.cluster_computation = false;
+                        setup.file_path = format!("src-tauri/{}", setup.file_path);
+                        let mut ea = ComputationEAPerm::new(setup);
+                        ea.set_index(0);
+                        ea.run(&state);
+
+                        // Create data file
+                        let gen_data_lock = state.gen_data.lock().unwrap();
+
+                        let last_gen = gen_data_lock.back().unwrap();
+
+                        let mut fitnesses = vec![];
+                        let mut generations = vec![];
+                        let mut solution_history = vec![];
+                        let mut fitness_data = vec![];
+
+                        for gen in gen_data_lock.iter() {
+                            fitnesses.push(gen.fitness);
+                            generations.push(gen.generation);
+                            solution_history.push(gen.solution.clone());
+                            fitness_data.push(DataPoint {
+                                gen_s: gen.generation.to_string(),
+                                fitness: gen.fitness,
+                            });
+                        }
+
+                        let state_data = StateData {
+                            done: true,
+                            fitnesses,
+                            generations,
+                            solution: last_gen.solution.clone(),
+                        };
+
+                        let genes_lock = state.tsp_instance.lock().unwrap();
+
+                        let filedata = FileData {
+                            absolute_difference: last_gen.absolute_difference,
+                            percentage_difference: last_gen.percentage_difference,
+                            time_spent: last_gen.time_spent,
+                            optimal_fitness: last_gen.optimal_fitness,
+                            best_fitness: last_gen.fitness,
+                            generation: last_gen.generation,
+                            start_drawing: true,
+                            fitness_data,
+                            solution_history,
+                            state_data,
+                            genes: genes_lock.clone(),
+                        };
+
+                        // Send data file to central
+                        let state = MessageContent::TSPFileData(filedata);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.send(json);
+                    }
+                    MessageContent::AskedForWork => {}
+                    MessageContent::CheckStatus => {}
+                    MessageContent::PermSols { sols: _ } => {}
+                    MessageContent::TSPFileData(_) => {}
+                    MessageContent::WorkerConnected => {}
                 },
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);
