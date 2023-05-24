@@ -162,8 +162,7 @@ export const mutationMethods: SelectItem[] = [
 export const crossoverMethods: SelectItem[] = [
 	{value: "none", label: "None (clone an individual)"},
 	{value: "onepoint", label: "One-point crossover"},
-	{value: "order", label: "Order crossover"},
-	{value: "position", label: "Position based crossover"}
+	{value: "order", label: "Order crossover"}
 ];
 
 export const fitnessFunctions: SelectItem[] = [

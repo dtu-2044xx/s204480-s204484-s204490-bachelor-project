@@ -136,11 +136,6 @@ export default function SetupPermutationEA(): JSX.Element {
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
-		} else if (setupObj.crossMethod === "position") {
-			setValidInput(false);
-			setValidityLabel(
-				"Position based crossover has not been implemented yet, so please choose another crossover method."
-			);
 		} else if (setupObj.clusterComputation) {
 			invoke<boolean>("check_cluster_status")
 				.then((clusterReady) => {
@@ -361,7 +356,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[2], crossoverMethods[3]]}
+						data={[crossoverMethods[0], crossoverMethods[2]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
