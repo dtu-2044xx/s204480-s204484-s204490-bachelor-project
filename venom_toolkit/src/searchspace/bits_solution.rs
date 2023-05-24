@@ -16,7 +16,7 @@ pub struct BitsSolution {
     fitness_func: FitnessFunction,
     mutate_func: MutateFunction,
     mutation_probability: f64,
-    l: f64,
+    mutation_site_constant: f64,
     problem_instance: ProblemInstances,
 }
 
@@ -89,14 +89,14 @@ impl Solution<BitVec> for BitsSolution {
             }
             MutateFunction::EqualDistFlipImproved => {
                 let mut start: isize = 0;
-                let n: isize = self.solution.len() as isize;
-                let mut next: isize = self.get_calc_next_pos(n - 1);
+                let bitstring_size: isize = self.solution.len() as isize;
+                let mut next: isize = self.get_calc_next_pos(bitstring_size - 1);
                 // Keep computing mutation sites and flip this boolean value while still inside the bitstring
                 while next != -1 {
                     let index: usize = (start + next) as usize;
                     self.solution.set(index, !self.solution[index]);
                     start += next + 1;
-                    next = self.get_calc_next_pos(n - start - 1);
+                    next = self.get_calc_next_pos(bitstring_size - start - 1);
                 }
                 self.calculate_fitness();
             }
@@ -114,9 +114,8 @@ impl BitsSolution {
     /// Computes the position of the next mutation site.
     /// Returns -1 if the position is outside of the bitstring. Otherwise returns the position.
     pub fn get_calc_next_pos(&mut self, length: isize) -> isize {
-        let r: f64 = thread_rng().gen_range(0.0..1.0);
-        let num: f64 = (r.ln() / self.l).floor();
-        let mut pos: isize = num as isize;
+        let random_number: f64 = thread_rng().gen_range(0.0..1.0);
+        let mut pos: isize = (random_number.ln() / self.mutation_site_constant).floor() as isize;
         if pos > length {
             pos = -1;
         }
@@ -145,7 +144,7 @@ impl BitsSolution {
             fitness_func,
             mutate_func,
             mutation_probability,
-            l: (1. - mutation_probability).ln(),
+            mutation_site_constant: (1. - mutation_probability).ln(),
             problem_instance,
         }
     }
@@ -164,7 +163,7 @@ impl BitsSolution {
             fitness_func,
             mutate_func,
             mutation_probability,
-            l: (1. - mutation_probability).ln(),
+            mutation_site_constant: (1. - mutation_probability).ln(),
             problem_instance: ProblemInstances::Benchmark,
         }
     }
@@ -188,7 +187,7 @@ impl BitsSolution {
             fitness_func,
             mutate_func,
             mutation_probability: 0.,
-            l: 5.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         }
     }
@@ -216,7 +215,7 @@ mod tests {
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             mutation_probability: 1. / solution.len() as f64,
-            l: 5.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         assert!(tsp_sol_2
@@ -245,7 +244,7 @@ mod tests {
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             mutation_probability: 1. / solution.len() as f64,
-            l: 5.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         assert_eq!(tsp_sol.get_solution(), &solution);
@@ -260,7 +259,7 @@ mod tests {
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             mutation_probability: 1. / solution.len() as f64,
-            l: 5.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         assert_eq!(tsp_sol.get_fitness(), 0.);
@@ -275,7 +274,7 @@ mod tests {
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
             mutation_probability: 1. / solution.len() as f64,
-            l: 5.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_1.calculate_fitness();
@@ -286,7 +285,7 @@ mod tests {
             fitness_func: FitnessFunction::LeadingOnes,
             mutate_func: MutateFunction::EqualDistFlip,
             mutation_probability: 1. / solution.len() as f64,
-            l: 5.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_2.calculate_fitness();
