@@ -1,7 +1,4 @@
-use std::sync::{Arc, Mutex};
-
 use bit_vec::BitVec;
-use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
@@ -106,7 +103,7 @@ impl ComputationMMASBits {
 }
 
 impl BitComputation for ComputationMMASBits {
-    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>) {
+    fn run(&mut self, state: &BitState) {
         let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         let mut best_fitness: f64 = self.solution.get_fitness();
@@ -200,14 +197,6 @@ impl BitComputation for ComputationMMASBits {
             gen_data_lock.push(data);
 
             drop(gen_data_lock);
-            // Tell frontend that the backend is done (used when computation page is turned off)
-            if done {
-                window
-                    .lock()
-                    .unwrap()
-                    .emit("computationDone", "Backend is done")
-                    .unwrap();
-            }
         }
     }
 }

@@ -6,7 +6,7 @@
 		"distDir": "../dist"
 	},
 	"package": {
-		"productName": "venom",
+		"productName": "venom_tauri",
 		"version": "../package.json"
 	},
 	"tauri": {
