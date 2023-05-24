@@ -66,23 +66,22 @@ impl Population<BitsSolution> for BitsPopulation {
 impl BitsPopulation {
     /// Creates a new Population object with a given size. The bitstring size, fitness- and mutation function is also given.
     pub fn new(
-        pop_size: usize,
+        population_size: usize,
         bits_size: usize,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        mutation_probability: f64,
         problem_instance: ProblemInstances,
     ) -> Self {
         let mut population: Vec<BitsSolution> = vec![];
-        for i in 0..pop_size {
-            population.insert(
-                i,
-                BitsSolution::new(
-                    bits_size,
-                    fitness_func.clone(),
-                    mutate_func.clone(),
-                    problem_instance.clone(),
-                ),
-            );
+        for _ in 0..population_size {
+            population.push(BitsSolution::new(
+                bits_size,
+                fitness_func.clone(),
+                mutate_func.clone(),
+                mutation_probability,
+                problem_instance.clone(),
+            ));
         }
         let mut res = Self {
             fittest: population.clone()[0].clone(),
@@ -123,6 +122,7 @@ mod test {
             8,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            0.2,
             ProblemInstances::Benchmark,
         );
         assert_eq!(population.population.len(), 5);
@@ -136,24 +136,27 @@ mod test {
     fn test_get_population() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
-            solution_1,
+            solution_1.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_1.len() as f64,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
-            solution_2,
+            solution_2.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_2.len() as f64,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
-            solution_3,
+            solution_3.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_3.len() as f64,
         );
         let population: BitsPopulation = BitsPopulation::new_raw(
             vec![tsp_sol_1.clone(), tsp_sol_2.clone(), tsp_sol_3.clone()],
@@ -171,24 +174,27 @@ mod test {
     fn test_get_fitness() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
-            solution_1,
+            solution_1.clone(),
             5.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_1.len() as f64,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
-            solution_2,
+            solution_2.clone(),
             5.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_2.len() as f64,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
-            solution_3,
+            solution_3.clone(),
             3.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_3.len() as f64,
         );
         let population: BitsPopulation = BitsPopulation::new_raw(
             vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
@@ -203,24 +209,27 @@ mod test {
     fn test_calculate_fitness() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
-            solution_1,
+            solution_1.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_1.len() as f64,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
-            solution_2,
+            solution_2.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_2.len() as f64,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
-            solution_3,
+            solution_3.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_3.len() as f64,
         );
         let mut population: BitsPopulation = BitsPopulation {
             population: vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
@@ -242,24 +251,27 @@ mod test {
     fn test_select() {
         let solution_1: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_1: BitsSolution = BitsSolution::new_raw(
-            solution_1,
+            solution_1.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_1.len() as f64,
         );
         let solution_2: BitVec = BitVec::from_bytes(&[0b01110110]);
         let tsp_sol_2: BitsSolution = BitsSolution::new_raw(
-            solution_2,
+            solution_2.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_2.len() as f64,
         );
         let solution_3: BitVec = BitVec::from_bytes(&[0b00010110]);
         let tsp_sol_3: BitsSolution = BitsSolution::new_raw(
-            solution_3,
+            solution_3.clone(),
             0.,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            1. / solution_3.len() as f64,
         );
         let population: BitsPopulation = BitsPopulation {
             population: vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
@@ -278,24 +290,28 @@ mod test {
             10.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
+            0.,
         );
         let solution_2: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             5.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
+            0.,
         );
         let solution_3: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             6.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
+            0.,
         );
         let solution_4: BitsSolution = BitsSolution::new_raw(
             BitVec::from_elem(5, false),
             6.,
             FitnessFunction::LeadingOnes,
             MutateFunction::None,
+            0.,
         );
         let mut population_1: BitsPopulation = BitsPopulation::new_raw(
             vec![solution_1.clone(), solution_2, solution_3, solution_4],

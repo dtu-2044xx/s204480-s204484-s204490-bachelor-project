@@ -17,6 +17,7 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultMutationProbability = 0;
 	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultAmountOfRuns = 1;
 	const defaultFilePath = "test.ks";
@@ -33,6 +34,7 @@ export default function SetupBitstringEA(): JSX.Element {
 		bitstrSize: 0,
 		fitnessFunc: "",
 		mutationFunc: defaultMutationFunc,
+		mutationProbability: defaultMutationProbability,
 		amountOfRuns: defaultAmountOfRuns,
 		path: dirBitLib + defaultFilePath,
 		problemType: defaultProblem,
@@ -229,7 +231,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value."
+								text="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -247,7 +249,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change."
+								text="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -301,6 +303,40 @@ export default function SetupBitstringEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationMethods[0].value &&
+							setupObj.mutationFunc !== mutationMethods[1].value
+						}
+						label={
+							<TextWithTooltip
+								text="Mutation Probability"
+								info={`Probability of flipping each bit. Only used with "${
+									mutationMethods[0].label === undefined
+										? mutationMethods[0].value
+										: mutationMethods[0].label
+								}" and "${
+									mutationMethods[1].label === undefined
+										? mutationMethods[1].value
+										: mutationMethods[1].label
+								}"`}
+								important="0 sets it to default."
+							/>
+						}
+						placeholder={String(defaultMutationProbability)}
+						min={0}
+						max={1}
+						precision={3}
+						onChange={(val: number) => {
+							setSetupObj({
+								...setupObj,
+								mutationProbability: val ?? defaultMutationProbability
+							});
+						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

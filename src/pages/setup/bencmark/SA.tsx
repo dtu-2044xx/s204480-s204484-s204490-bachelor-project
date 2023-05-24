@@ -13,7 +13,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultFitnessFunction = fitnessFunctions[0].value;
 	const defaultMutationFunction = mutationMethods[2].value;
 	const defaultAmountOfRuns = 1;
-	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
+	const defaultMutationProbability = 0;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
@@ -165,16 +165,30 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="mutateProb"
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationMethods[0].value &&
+							setupObj.mutationFunc !== mutationMethods[1].value
+						}
 						label={
 							<TextWithTooltip
 								text="Mutation Probability"
-								info="Probability of flipping each bit."
+								info={`Probability of flipping each bit. Only used with "${
+									mutationMethods[0].label === undefined
+										? mutationMethods[0].value
+										: mutationMethods[0].label
+								}" and "${
+									mutationMethods[1].label === undefined
+										? mutationMethods[1].value
+										: mutationMethods[1].label
+								}"`}
 								important="0 sets it to default."
 							/>
 						}
 						placeholder={String(defaultMutationProbability)}
 						min={0}
+						max={1}
+						precision={3}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,

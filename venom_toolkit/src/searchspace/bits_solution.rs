@@ -15,6 +15,7 @@ pub struct BitsSolution {
     fitness: f64,
     fitness_func: FitnessFunction,
     mutate_func: MutateFunction,
+    mutation_probability: f64,
     l: f64,
     problem_instance: ProblemInstances,
 }
@@ -80,7 +81,7 @@ impl Solution<BitVec> for BitsSolution {
             MutateFunction::EqualDistFlip => {
                 for i in 0..self.solution.len() {
                     let r: f64 = thread_rng().gen_range(0.0..1.0);
-                    if r <= (1.0 / self.solution.len() as f64) {
+                    if r <= self.mutation_probability {
                         let val = !self.solution[i];
                         self.solution.set(i, val);
                     }
@@ -127,6 +128,7 @@ impl BitsSolution {
         size: usize,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        mutation_probability: f64,
         problem_instance: ProblemInstances,
     ) -> Self {
         let mut solution = BitVec::from_elem(size, false);
@@ -142,7 +144,8 @@ impl BitsSolution {
             fitness: 0.,
             fitness_func,
             mutate_func,
-            l: (1. - 1. / size as f64).log10(), // which logarithm should be used here or does it not matter?
+            mutation_probability,
+            l: (1. - mutation_probability).log10(),
             problem_instance,
         }
     }
@@ -153,14 +156,15 @@ impl BitsSolution {
         fitness: f64,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        mutation_probability: f64,
     ) -> Self {
-        let solution_clone = solution.clone();
         Self {
             solution,
             fitness,
             fitness_func,
             mutate_func,
-            l: (1. - 1. / solution_clone.len() as f64).log10(),
+            mutation_probability,
+            l: (1. - mutation_probability).log10(),
             problem_instance: ProblemInstances::Benchmark,
         }
     }
@@ -183,6 +187,7 @@ impl BitsSolution {
             fitness: 0.,
             fitness_func,
             mutate_func,
+            mutation_probability: 0.,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         }
@@ -199,16 +204,18 @@ mod tests {
             8,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            0.125,
             ProblemInstances::Benchmark,
         );
         assert_eq!(tsp_sol_1.solution.len(), 8);
 
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_2: BitsSolution = BitsSolution {
-            solution,
+            solution: solution.clone(),
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            mutation_probability: 1. / solution.len() as f64,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
@@ -237,6 +244,7 @@ mod tests {
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            mutation_probability: 1. / solution.len() as f64,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
@@ -247,10 +255,11 @@ mod tests {
     fn test_get_fitness() {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol: BitsSolution = BitsSolution {
-            solution,
+            solution: solution.clone(),
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            mutation_probability: 1. / solution.len() as f64,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
@@ -265,16 +274,18 @@ mod tests {
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
+            mutation_probability: 1. / solution.len() as f64,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_1.calculate_fitness();
         assert_eq!(tsp_sol_1.fitness, 5.);
         let mut tsp_sol_2: BitsSolution = BitsSolution {
-            solution,
+            solution: solution.clone(),
             fitness: 0.,
             fitness_func: FitnessFunction::LeadingOnes,
             mutate_func: MutateFunction::EqualDistFlip,
+            mutation_probability: 1. / solution.len() as f64,
             l: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };

@@ -31,7 +31,7 @@ pub struct SABitsSetup {
     pub fitness_func: String,
     /// Which mutation method to use
     pub mutation_func: String,
-    /// Probability of being mutated
+    /// Probability of each bit being mutated
     pub mutation_probability: f64,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
@@ -57,7 +57,7 @@ pub struct ComputationSABits {
     cooling_schedule: CoolingSchedule,
     fitness_function: FitnessFunction,
     mutate_function: MutateFunction,
-    mut_prob: f64,
+    mutation_probability: f64,
     optimal_fitness: f64,
     optimal_solution: BitVec,
     alpha: f64,
@@ -83,6 +83,7 @@ impl BitComputation for ComputationSABits {
                     self.optimal_solution.len(),
                     self.fitness_function.clone(),
                     self.mutate_function.clone(),
+                    self.mutation_probability,
                     self.problem_instance.clone(),
                 );
                 end = solution.get_fitness() < self.optimal_fitness;
@@ -92,6 +93,7 @@ impl BitComputation for ComputationSABits {
                     ks_instance.get_item_amount(),
                     FitnessFunction::KS,
                     self.mutate_function.clone(),
+                    self.mutation_probability,
                     self.problem_instance.clone(),
                 );
                 end = temperature > end_temperature;
@@ -208,18 +210,16 @@ impl ComputationSABits {
     pub fn new(mut setup: SABitsSetup) -> Self {
         let fitness_func: FitnessFunction;
         let problem_instance: ProblemInstances;
-        let mut_prob: f64;
+        let mut mutation_probability: f64 = setup.mutation_probability;
         let alpha: f64;
 
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
                 fitness_func = string_to_fitness_enum(setup.fitness_func);
-                mut_prob = if setup.mutation_probability == 0. {
-                    1. / setup.bitstr_size as f64
-                } else {
-                    setup.mutation_probability
-                };
+                if setup.mutation_probability == 0. {
+                    mutation_probability = 1. / setup.bitstr_size as f64;
+                }
                 if setup.start_temperature == 0. {
                     setup.start_temperature = setup.bitstr_size.pow(2) as f64;
                 }
@@ -227,7 +227,9 @@ impl ComputationSABits {
             }
             "ks" => {
                 let ks_instance = KSInstance::parse(&setup.path);
-                mut_prob = 1. / ks_instance.get_item_amount() as f64;
+                if mutation_probability == 0. {
+                    mutation_probability = 1. / ks_instance.get_item_amount() as f64;
+                }
                 problem_instance = ProblemInstances::KS(ks_instance.clone());
                 fitness_func = FitnessFunction::KS;
                 if setup.start_temperature == 0. {
@@ -242,7 +244,7 @@ impl ComputationSABits {
             start_temperature: setup.start_temperature,
             cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
             mutate_function: string_to_mutate_enum(setup.mutation_func),
-            mut_prob,
+            mutation_probability,
             fitness_function: fitness_func,
             optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
@@ -286,7 +288,7 @@ mod test {
         assert_eq!(sa.start_temperature, 500.);
         assert_eq!(sa.cooling_schedule, CoolingSchedule::Linear);
         assert_eq!(sa.mutate_function, MutateFunction::EqualDistFlip);
-        assert_eq!(sa.mut_prob, 0.5);
+        assert_eq!(sa.mutation_probability, 0.5);
         assert_eq!(sa.fitness_function, FitnessFunction::OneMax);
         assert_eq!(sa.optimal_fitness, 8.);
         assert_eq!(sa.optimal_solution, BitVec::from_elem(8, true));
@@ -298,7 +300,7 @@ mod test {
             start_temperature: 2000.,
             cooling_schedule: CoolingSchedule::Linear,
             mutate_function: MutateFunction::EqualDistFlip,
-            mut_prob: 0.0,
+            mutation_probability: 0.0,
             fitness_function: FitnessFunction::LeadingOnes,
             optimal_fitness: 8.,
             optimal_solution: BitVec::from_elem(8, true),

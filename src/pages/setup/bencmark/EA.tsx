@@ -12,6 +12,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
 	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultMutationProbability = 0;
 	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
@@ -23,6 +24,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		bitstrSize: defaultBitstrSize,
 		fitnessFunc: defaultFitnessFunc,
 		mutationFunc: defaultMutationFunc,
+		mutationProbability: defaultMutationProbability,
 		amountOfRuns: defaultAmountOfRuns,
 		path: "",
 		problemType: "benchmark",
@@ -160,6 +162,40 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="That method was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationMethods[0].value &&
+							setupObj.mutationFunc !== mutationMethods[1].value
+						}
+						label={
+							<TextWithTooltip
+								text="Mutation Probability"
+								info={`Probability of flipping each bit. Only used with "${
+									mutationMethods[0].label === undefined
+										? mutationMethods[0].value
+										: mutationMethods[0].label
+								}" and "${
+									mutationMethods[1].label === undefined
+										? mutationMethods[1].value
+										: mutationMethods[1].label
+								}"`}
+								important="0 sets it to default."
+							/>
+						}
+						placeholder={String(defaultMutationProbability)}
+						min={0}
+						max={1}
+						precision={3}
+						onChange={(val: number) => {
+							setSetupObj({
+								...setupObj,
+								mutationProbability: val ?? defaultMutationProbability
+							});
+						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
