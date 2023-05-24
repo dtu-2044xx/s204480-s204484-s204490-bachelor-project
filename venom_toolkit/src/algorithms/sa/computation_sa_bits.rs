@@ -130,8 +130,7 @@ impl BitComputation for ComputationSABits {
 
             match self.problem_instance.clone() {
                 ProblemInstances::Benchmark => {
-                    end = solution.get_fitness() < self.optimal_fitness
-                        && temperature > end_temperature;
+                    end = solution.get_fitness() < self.optimal_fitness;
                 }
                 ProblemInstances::KS(_) => end = temperature > end_temperature,
                 ProblemInstances::TSP(_) => {
@@ -256,7 +255,12 @@ impl ComputationSABits {
 
     pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => temperature - 1.,
+            CoolingSchedule::Linear => {
+                if temperature < 1. {
+                    return 0.;
+                }
+                temperature - 1.
+            }
             CoolingSchedule::Exponential => temperature * self.alpha,
         }
     }

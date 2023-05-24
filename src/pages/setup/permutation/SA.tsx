@@ -146,7 +146,7 @@ export default function SetupPermutationSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="StartTemperature"
+						id="startTemperature"
 						disabled={preComputed}
 						className="test"
 						label={
@@ -157,6 +157,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						}
 						placeholder={String(defaultStartTemperature)}
 						min={0}
+						precision={2}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,

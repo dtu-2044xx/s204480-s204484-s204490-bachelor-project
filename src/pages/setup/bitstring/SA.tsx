@@ -143,7 +143,7 @@ export default function SetupBitstringSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="temp"
+						id="startTemperature"
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
@@ -153,6 +153,7 @@ export default function SetupBitstringSA(): JSX.Element {
 						}
 						placeholder={String(defaultStartTemperature)}
 						min={0}
+						precision={2}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,
