@@ -124,13 +124,15 @@ pub mod cluster {
     use crate::searchspace::perm_solution::PermSolution;
     use serde::{Deserialize, Serialize};
 
-    #[derive(Serialize, Deserialize, Debug)]
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
     pub struct DataPoint {
         pub gen_s: String,
         pub fitness: f64,
     }
 
-    #[derive(Serialize, Deserialize, Debug)]
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
     pub struct StateData {
         pub done: bool,
         pub fitnesses: Vec<f64>,
@@ -138,8 +140,10 @@ pub mod cluster {
         pub solution: Vec<f64>,
     }
 
-    #[derive(Serialize, Deserialize, Debug)]
-    pub struct FileData {
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct TSPFileData {
+        pub problem_type: String,
         pub best_fitness: f64,
         pub generation: usize,
         pub optimal_fitness: f64,
@@ -175,6 +179,8 @@ pub mod cluster {
         EAPermSetup(EAPermSetup),
         NotifyWorkers,
         AskedForWork,
-        TSPFileData(FileData),
+        TSPFileData(TSPFileData),
+        AskedForTSP,
+        TSPFiles(Vec<TSPFileData>),
     }
 }

@@ -10,7 +10,7 @@ use venom_toolkit::{
         ea::computation_ea_perm::ComputationEAPerm,
     },
     communication::{
-        cluster::{DataPoint, FileData, MessageContent, StateData},
+        cluster::{DataPoint, MessageContent, StateData, TSPFileData},
         PermMultiData, PermState,
     },
     computations::PermComputation,
@@ -141,7 +141,8 @@ impl Handler for Worker {
 
                         let genes_lock = state.tsp_instance.lock().unwrap();
 
-                        let filedata = FileData {
+                        let filedata = TSPFileData {
+                            problem_type: "tsp".to_string(),
                             absolute_difference: last_gen.absolute_difference,
                             percentage_difference: last_gen.percentage_difference,
                             time_spent: last_gen.time_spent,
@@ -165,6 +166,8 @@ impl Handler for Worker {
                     MessageContent::PermSols { sols: _ } => {}
                     MessageContent::TSPFileData(_) => {}
                     MessageContent::WorkerConnected => {}
+                    MessageContent::AskedForTSP => {}
+                    MessageContent::TSPFiles(_) => {}
                 },
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);

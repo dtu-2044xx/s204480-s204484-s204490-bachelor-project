@@ -1,4 +1,4 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -429,6 +429,20 @@ export default function SetupPermutationEA(): JSX.Element {
 							}
 						}}
 					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								// eslint-disable-next-line @typescript-eslint/quotes
+								ws.send('{"EAPermSetup":' + JSON.stringify(setupObj) + "}");
+							};
+						}}
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
 			<Stack>
