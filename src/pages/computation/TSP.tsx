@@ -62,7 +62,7 @@ export default function ComputationTSP(): JSX.Element {
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
 	const fileDataOut: TSPFileData = {
-		problemType: "ks",
+		problemType: "tsp",
 		absoluteDifference,
 		bestFitness,
 		fitnessData,

@@ -7,6 +7,7 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -35,7 +36,8 @@ export default function SetupPermutationACO(): JSX.Element {
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
@@ -57,8 +59,6 @@ export default function SetupPermutationACO(): JSX.Element {
 		problemType: defaultProblem
 	});
 
-	const preComputed = setupObj.problemType === "json";
-
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
 		backTo: "/SetupPermutationACO",
@@ -75,12 +75,19 @@ export default function SetupPermutationACO(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startPermACO,
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startPermACO,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+			state: {fileDataIn},
 			problem: setupObj.problemType
 		},
 		footer: {message: [{text: validityLabel}]}
@@ -170,7 +177,8 @@ export default function SetupPermutationACO(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -188,7 +196,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
-
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -419,6 +427,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="deterministicSearch"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Local Search"

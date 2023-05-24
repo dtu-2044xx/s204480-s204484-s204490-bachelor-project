@@ -11,7 +11,8 @@ interface FilePickerProps {
 	setProblem?: (val: string) => void;
 	defaultFilePath?: string;
 	SetRessourceFileSelect?: (val: null) => void;
-	setJSON?: (val: TSPFileData | undefined) => void;
+	setJSON?: (val: TSPFileData) => void;
+	setFileIsPreComputed?: (val: boolean) => void;
 }
 
 export default function FilePicker({
@@ -20,7 +21,8 @@ export default function FilePicker({
 	setProblem = () => {},
 	defaultFilePath = "",
 	SetRessourceFileSelect = () => {},
-	setJSON = () => {}
+	setJSON = () => {},
+	setFileIsPreComputed = () => {}
 }: FilePickerProps): JSX.Element {
 	const [text, setText] = useState<string>(buttonText);
 	const [AlertObj, setAlertObj] = useState<JSX.Element>(<></>);
@@ -51,7 +53,12 @@ export default function FilePicker({
 		(async () => {
 			const fileExists = await exists(path, {dir: BaseDirectory.LocalData});
 			if (!fileExists) return;
-			setJSON(JSON.parse(await readTextFile(path, {dir: BaseDirectory.LocalData})));
+			const parsedJSON: TSPFileData = JSON.parse(
+				await readTextFile(path, {dir: BaseDirectory.LocalData})
+			);
+			setJSON(parsedJSON);
+			setProblem(parsedJSON.problemType);
+			setFileIsPreComputed(true);
 		})().catch((error) => {
 			console.log(error);
 		});
@@ -61,6 +68,7 @@ export default function FilePicker({
 		const extension = fileName.replace(/^.*\./, "");
 		console.log(extension);
 		setAlertObj(<></>);
+		setFileIsPreComputed(false);
 		switch (extension.toLowerCase()) {
 			case "tsp":
 				setProblem("tsp");
@@ -69,7 +77,6 @@ export default function FilePicker({
 				setProblem("ks");
 				return fileName + " (Knapsack Problem)";
 			case "json":
-				setProblem("json");
 				parseJSON(path);
 				return fileName + " (Pre-computed problem)";
 			default:

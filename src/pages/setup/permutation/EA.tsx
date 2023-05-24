@@ -36,6 +36,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		useState<boolean>(defaultClusterComputation);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -54,10 +55,6 @@ export default function SetupPermutationEA(): JSX.Element {
 		amountOfRuns: defaultAmountOfRuns,
 		problemType: defaultProblem
 	});
-
-	const preComputed = setupObj.problemType === "json";
-	// let computationPage = "/ComputationTP";
-	const [computationPage, setComputationPage] = useState<string>("/ComputationTSP");
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -80,13 +77,16 @@ export default function SetupPermutationEA(): JSX.Element {
 			validInput,
 			start: preComputed
 				? () => {
-						console.log(computationPage); // FileDataIn is still undefined right after uploading, so this variable is not updated either
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
 				  }
 				: startPermEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
-					: computationPage,
+					: "/Computation" + setupObj.problemType.toUpperCase(),
 			state: {fileDataIn},
 			problem: setupObj.problemType
 		}
@@ -163,12 +163,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Checks the input everytime the user changes it */
 	useEffect(() => {
 		checkInput();
-		if (preComputed) {
-			setFileDataIn(fileDataIn);
-			console.log(fileDataIn?.problemType);
-			setComputationPage("/Computation" + (fileDataIn?.problemType.toUpperCase() ?? "TSP"));
-			console.log(computationPage);
-		}
 	}, [setupObj]);
 
 	/* The HTML for the page */
@@ -185,6 +179,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
 				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -202,6 +197,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -409,6 +405,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="deterministicSearch"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Local Search"

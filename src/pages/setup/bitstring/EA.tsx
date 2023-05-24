@@ -7,6 +7,7 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {convertTimeLimit, premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
 
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
@@ -43,8 +44,8 @@ export default function SetupBitstringEA(): JSX.Element {
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
 		headerText: "EA Bitstring Setup",
@@ -65,9 +66,16 @@ export default function SetupBitstringEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startEA,
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startEA,
 			link: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+			state: {fileDataIn},
 			problem: setupObj.problemType
 		}
 	});
@@ -138,7 +146,8 @@ export default function SetupBitstringEA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -153,6 +162,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				data={premadeBitstringFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						path: dirBitLib + val ?? defaultFilePath,
