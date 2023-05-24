@@ -215,30 +215,6 @@ export default function SetupPermutationSA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
 						disabled={preComputed}
@@ -253,6 +229,24 @@ export default function SetupPermutationSA(): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAmountOfRuns;
 							setSetupObj({...setupObj, amountOfRuns: val});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						id="deterministicSearch"
+						label={
+							<TextWithTooltip
+								text="Local Search"
+								info="Whether or not deterministic, local search should be done after reaching an end condition."
+							/>
+						}
+						checked={setupObj.deterministicSearch}
+						onChange={(event) => {
+							setSetupObj({
+								...setupObj,
+								deterministicSearch: event.currentTarget.checked
+							});
 						}}
 					/>
 				</Grid.Col>

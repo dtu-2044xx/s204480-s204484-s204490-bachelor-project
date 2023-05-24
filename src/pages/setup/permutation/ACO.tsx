@@ -419,30 +419,6 @@ export default function SetupPermutationACO(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
 						disabled={preComputed}
@@ -471,15 +447,18 @@ export default function SetupPermutationACO(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Checkbox
-						disabled={preComputed || setupObj.amountOfRuns > 1}
-						id="clusterComputation"
-						label="Use cluster computation"
-						checked={clusterComputation}
+						id="deterministicSearch"
+						label={
+							<TextWithTooltip
+								text="Local Search"
+								info="Whether or not deterministic, local search should be done after reaching an end condition."
+							/>
+						}
+						checked={setupObj.deterministicSearch}
 						onChange={(event) => {
-							setClusterComputation(event.currentTarget.checked);
 							setSetupObj({
 								...setupObj,
-								clusterComputation: event.currentTarget.checked
+								deterministicSearch: event.currentTarget.checked
 							});
 						}}
 					/>
@@ -491,6 +470,21 @@ export default function SetupPermutationACO(): JSX.Element {
 						checked={turnOffComputationPage}
 						onChange={(event) => {
 							setTurnOffComputationPage(event.currentTarget.checked);
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Checkbox
+						disabled={preComputed || setupObj.amountOfRuns > 1}
+						id="clusterComputation"
+						label="Use cluster computation"
+						checked={clusterComputation}
+						onChange={(event) => {
+							setClusterComputation(event.currentTarget.checked);
+							setSetupObj({
+								...setupObj,
+								clusterComputation: event.currentTarget.checked
+							});
 						}}
 					/>
 				</Grid.Col>
