@@ -115,7 +115,7 @@ impl BitsSolution {
     /// Returns -1 if the position is outside of the bitstring. Otherwise returns the position.
     pub fn get_calc_next_pos(&mut self, length: isize) -> isize {
         let r: f64 = thread_rng().gen_range(0.0..1.0);
-        let num: f64 = (r.log10() / self.l).floor();
+        let num: f64 = (r.ln() / self.l).floor();
         let mut pos: isize = num as isize;
         if pos > length {
             pos = -1;
@@ -145,7 +145,7 @@ impl BitsSolution {
             fitness_func,
             mutate_func,
             mutation_probability,
-            l: (1. - mutation_probability).log10(),
+            l: (1. - mutation_probability).ln(),
             problem_instance,
         }
     }
@@ -164,7 +164,7 @@ impl BitsSolution {
             fitness_func,
             mutate_func,
             mutation_probability,
-            l: (1. - mutation_probability).log10(),
+            l: (1. - mutation_probability).ln(),
             problem_instance: ProblemInstances::Benchmark,
         }
     }
