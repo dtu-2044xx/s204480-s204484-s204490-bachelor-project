@@ -1,5 +1,5 @@
 [package]
-name = "venom"
+name = "venom_tauri"
 version = "1.0.0"
 description = "This crate is for building the Tauri desktop application for Venom"
 authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
@@ -28,5 +28,5 @@ default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
 
 [[bin]]
-name = "venom"
+name = "venom_tauri"
 path = "src/main.rs"
