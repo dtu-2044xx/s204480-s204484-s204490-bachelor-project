@@ -235,6 +235,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
@@ -253,6 +254,7 @@ export default function SetupBitstringSA(): JSX.Element {
 			<Stack>
 				<Checkbox
 					id="turnOffComputationPage"
+					disabled={preComputed}
 					label="Turn off computation page"
 					checked={turnOffComputationPage}
 					onChange={(event) => {

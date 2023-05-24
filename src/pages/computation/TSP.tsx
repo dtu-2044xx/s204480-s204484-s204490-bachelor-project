@@ -99,7 +99,7 @@ export default function ComputationTSP(): JSX.Element {
 		headerText: "TSP Permutation",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false,
@@ -227,7 +227,7 @@ export default function ComputationTSP(): JSX.Element {
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

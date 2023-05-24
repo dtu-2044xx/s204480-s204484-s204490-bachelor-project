@@ -30,7 +30,7 @@ export default function ComputationKnapsack(): JSX.Element {
 		headerText: "Benchmark",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false
@@ -110,10 +110,12 @@ export default function ComputationKnapsack(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<>
+		<div style={{height: "100%", width: "100%"}}>
 			<p>{sol}</p>
-			<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
-		</>
+			<div className="test-container">
+				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
+			</div>
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
+		</div>
 	);
 }
