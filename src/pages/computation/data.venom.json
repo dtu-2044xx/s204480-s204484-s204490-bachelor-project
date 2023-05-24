@@ -1,4 +1,5 @@
 {
+	"problemType": "tsp",
 	"absoluteDifference": 459,
 	"bestFitness": 885,
 	"fitnessData": [

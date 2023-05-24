@@ -12,6 +12,7 @@ import {
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
 
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
@@ -50,8 +51,8 @@ export default function SetupBitstringEA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
 		headerText: "EA Bitstring Setup",
@@ -72,12 +73,16 @@ export default function SetupBitstringEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startEA,
-			link:
-				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationBitMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startEA,
+			link: "/Computation" + setupObj.problemType.toUpperCase(),
+			state: {fileDataIn, turnOffComputationPage},
 			problem: setupObj.problemType
 		}
 	});
@@ -148,7 +153,8 @@ export default function SetupBitstringEA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -163,6 +169,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				data={premadeBitstringFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						path: dirBitLib + val ?? defaultFilePath,
