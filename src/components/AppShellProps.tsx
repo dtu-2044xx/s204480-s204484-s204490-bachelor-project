@@ -22,7 +22,14 @@ export interface AppShellProps {
 		download?: boolean;
 	};
 	backTo?: string;
-	computation?: {validInput: boolean; start: any; link: string; state?: any; problem?: string};
+	computation?: {
+		validInput: boolean;
+		start: any;
+		link: string;
+		state?: any;
+		problem?: string;
+		preComputed?: boolean;
+	};
 	stopBackendFunc?: () => void;
 }
 

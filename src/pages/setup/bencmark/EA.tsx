@@ -237,17 +237,17 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
-						}}
-					/>
-				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

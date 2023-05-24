@@ -1,4 +1,4 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -12,7 +12,7 @@ import {
 	premadeFiles
 } from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
-import {type FileData} from "../../computation/TSP";
+import {type TSPFileData} from "../../computation/TSP";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -42,7 +42,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setJSON] = useState<JSON>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	// Object for containing all of the user's parameters
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
@@ -61,8 +62,6 @@ export default function SetupPermutationEA(): JSX.Element {
 		amountOfRuns: defaultAmountOfRuns,
 		problemType: defaultProblem
 	});
-
-	const preComputed = setupObj.problemType === "json";
 
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
@@ -83,13 +82,21 @@ export default function SetupPermutationEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startPermEA,
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + String(setupObj.problemType.toUpperCase())
+						);
+				  }
+				: startPermEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + String(setupObj.problemType.toUpperCase()),
 			state: {fileDataIn, turnOffComputationPage},
-			problem: setupObj.problemType
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 
@@ -179,7 +186,8 @@ export default function SetupPermutationEA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -197,6 +205,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -421,72 +430,31 @@ export default function SetupPermutationEA(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching an end condition."
-							/>
-						}
-						checked={setupObj.deterministicSearch}
-						onChange={(event) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: event.currentTarget.checked
-							});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						disabled={preComputed || setupObj.amountOfRuns > 1}
-						id="clusterComputation"
-						label="Use cluster computation"
-						checked={clusterComputation}
-						onChange={(event) => {
-							setClusterComputation(event.currentTarget.checked);
-							setSetupObj({
-								...setupObj,
-								clusterComputation: event.currentTarget.checked
-							});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Button
-						onClick={() => {
-							const ws = new WebSocket("ws://127.0.0.1:5556");
-
-							ws.onopen = () => {
-								// eslint-disable-next-line @typescript-eslint/quotes
-								ws.send('{"EAPermSetup":' + JSON.stringify(setupObj) + "}");
-								console.log("Sent setup");
-							};
-
-							ws.onmessage = (event) => {
-								try {
-									const json: FileData = JSON.parse(event.data);
-									console.log(json);
-								} catch (err) {}
-							};
-						}}
-					>
-						Send to cluster
-					</Button>
-				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="clusterComputation"
+					label="Use cluster computation"
+					checked={clusterComputation}
+					onChange={(event) => {
+						setClusterComputation(event.currentTarget.checked);
+						setSetupObj({
+							...setupObj,
+							clusterComputation: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Checkbox
+					id="turnOffComputationPage"
+					label="Turn off computation page"
+					disabled={preComputed}
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

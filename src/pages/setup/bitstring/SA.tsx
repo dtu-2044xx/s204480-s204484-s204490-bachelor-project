@@ -7,6 +7,7 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
 
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -35,8 +36,8 @@ export default function SetupBitstringSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
 		headerText: "SA Bitstring Setup",
@@ -57,13 +58,18 @@ export default function SetupBitstringSA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startSA,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBitMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
-			problem: setupObj.problemType
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startSA,
+			link: "/Computation" + setupObj.problemType.toUpperCase(),
+			state: {fileDataIn, turnOffComputationPage},
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 
@@ -108,8 +114,8 @@ export default function SetupBitstringSA(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={defaultFilePath}
-				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -124,6 +130,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				data={premadeBitstringFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						path: dirBitLib + val ?? defaultFilePath,
@@ -229,6 +236,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
@@ -243,17 +251,18 @@ export default function SetupBitstringSA(): JSX.Element {
 						}}
 					/>
 				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
-						}}
-					/>
-				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					disabled={preComputed}
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

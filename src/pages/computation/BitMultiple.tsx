@@ -44,14 +44,15 @@ export default function ComputationBitMultiple(): JSX.Element {
 		headerText: "Multiple bitstring",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false
 		},
 		stopBackendFunc: stopBit,
 		footer: {
-			data: [{description: "CPU time [ms]", value: timeSpent}]
+			data: [{description: "CPU time [ms]", value: timeSpent}],
+			loading: !done
 		}
 	});
 
@@ -108,7 +109,7 @@ export default function ComputationBitMultiple(): JSX.Element {
 			<TextAverage measurements={data.measurements} />
 			<PlotGensPerRun measurements={data.measurements} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

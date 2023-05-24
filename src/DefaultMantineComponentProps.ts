@@ -7,7 +7,8 @@ import type {
 	NavLinkProps,
 	AppShellProps,
 	HeaderProps,
-	FooterProps
+	FooterProps,
+	CheckboxProps
 } from "@mantine/core";
 
 const NumberInputDefaultProps: Partial<NumberInputProps> = {
@@ -46,6 +47,10 @@ const FooterDefaultProps: Partial<FooterProps> = {
 	display: "flex",
 	style: {alignItems: "center", justifyContent: "space-between"}
 };
+const CheckboxDefaultProps: Partial<CheckboxProps> = {
+	className: "Checkbox",
+	radius: 0
+};
 
 export const DefaultMantineComponentProps = {
 	NumberInput: {
@@ -74,5 +79,8 @@ export const DefaultMantineComponentProps = {
 	},
 	Footer: {
 		defaultProps: FooterDefaultProps
+	},
+	Checkbox: {
+		defaultProps: CheckboxDefaultProps
 	}
 };
