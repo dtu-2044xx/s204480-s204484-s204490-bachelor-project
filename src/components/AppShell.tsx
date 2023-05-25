@@ -240,56 +240,33 @@ export default function AppShellMain(): JSX.Element {
 						<FootBuilder footer={appShellProps.footer} />
 					</Group>
 					<Group className="footer-right">
-						<Flex>
-							<Button<typeof Link>
-								style={{backgroundColor: "transparent"}}
-								size="md"
-								mr="lg"
-								compact
-								px={0}
-								variant="subtle"
-								color="green"
-								fw="bold"
-								disabled={!(appShellProps.computation?.validInput ?? false)}
-								hidden={appShellProps.hide?.startComputation}
-								onClick={() => {
-									console.log("TODO");
-								}}
-								component={Link}
-								to={appShellProps.computation?.link ?? "/"}
-								state={appShellProps.computation?.state}
-							>
-								Send to Cluster
-							</Button>
-							<Button<typeof Link>
-								style={{backgroundColor: "transparent"}}
-								size="md"
-								compact
-								px={0}
-								id="startBtn"
-								variant="subtle"
-								color="green"
-								fw="bold"
-								disabled={!(appShellProps.computation?.validInput ?? false)}
-								hidden={appShellProps.hide?.startComputation}
-								onClick={() => {
-									appShellProps.computation?.start();
-								}}
-								component={Link}
-								to={appShellProps.computation?.link ?? "/"}
-								state={appShellProps.computation?.state}
-							>
-								{appShellProps.computation?.preComputed ?? false
-									? "View Computed Data"
-									: "Start Computation"}
-							</Button>
-						</Flex>
+						<Button<typeof Link>
+							style={{backgroundColor: "transparent"}}
+							size="md"
+							compact
+							px={0}
+							id="startBtn"
+							variant="subtle"
+							color="green"
+							fw="bold"
+							disabled={!(appShellProps.computation?.validInput ?? false)}
+							hidden={appShellProps.hide?.startComputation}
+							onClick={() => {
+								appShellProps.computation?.start();
+							}}
+							component={Link}
+							to={appShellProps.computation?.link ?? "/"}
+							state={appShellProps.computation?.state}
+						>
+							{appShellProps.computation?.preComputed ?? false
+								? "View Computed Data"
+								: "Start Computation"}
+						</Button>
 						<Group
 							display={
 								appShellProps.hide?.startComputation ?? false ? "flex" : "none"
 							}
 						>
-							{/* <Text>Computing:</Text> */}
 							<Loader
 								size="sm"
 								display={appShellProps.footer?.loading ?? false ? "block" : "none"}
@@ -308,7 +285,6 @@ export default function AppShellMain(): JSX.Element {
 				}
 			})}
 		>
-			{/* Your application here */}
 			<Outlet context={setAppShellProps} />
 		</AppShell>
 	);

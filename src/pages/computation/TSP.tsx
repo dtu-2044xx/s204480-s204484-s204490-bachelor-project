@@ -9,7 +9,7 @@ import {stopPerm} from "../../services";
 import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
-import {LoadingOverlay} from "@mantine/core";
+import {LoadingOverlay, Stack} from "@mantine/core";
 
 export interface StateData {
 	done: boolean;
