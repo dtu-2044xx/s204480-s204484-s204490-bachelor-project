@@ -1,4 +1,4 @@
-import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
+import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
@@ -7,6 +7,9 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -37,8 +40,8 @@ export default function SetupPermutationSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
@@ -59,13 +62,21 @@ export default function SetupPermutationSA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startSA,
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startSA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
-			problem: setupObj.problemType
+			state: {fileDataIn, turnOffComputationPage},
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 
@@ -99,7 +110,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -108,7 +119,8 @@ export default function SetupPermutationSA(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -126,7 +138,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
-
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -234,34 +246,31 @@ export default function SetupPermutationSA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Checkbox
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching an end condition."
-							/>
-						}
-						checked={setupObj.deterministicSearch}
-						onChange={(event) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: event.currentTarget.checked
-							});
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								// eslint-disable-next-line @typescript-eslint/quotes
+								ws.send('{"SetupObj":{"SAPerm":' + JSON.stringify(setupObj) + "}}");
+							};
 						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
-						}}
-					/>
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					label="Turn off computation page"
+					disabled={preComputed}
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

@@ -103,7 +103,7 @@ pub struct BitMultiData {
 /// A state struct for sharing data about a benchmark run
 pub struct BitState {
     /// A vector containing `BitGenData` objects. It is used like a FIFO queue.
-    pub gen_data: Arc<Mutex<Vec<BitGenData>>>,
+    pub gen_data: Arc<Mutex<VecDeque<BitGenData>>>,
     /// A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
     pub next: Arc<Mutex<u8>>,
     /// A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
@@ -116,10 +116,67 @@ pub struct BitState {
 
 pub mod cluster {
     use crate::algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
-    use crate::enumerators::CrossOverFunction;
+    use crate::enumerators::{CrossOverFunction, SetupObjs};
     use crate::problems::ProblemInstances;
+    use crate::searchspace::graph::Node;
     use crate::searchspace::perm_solution::PermSolution;
     use serde::{Deserialize, Serialize};
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct DataPoint {
+        pub gen_s: String,
+        pub fitness: f64,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct StateData {
+        pub done: bool,
+        pub fitnesses: Vec<f64>,
+        pub generations: Vec<usize>,
+        pub solution: Vec<f64>,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct TSPFileData {
+        pub problem_type: String,
+        pub best_fitness: f64,
+        pub generation: usize,
+        pub optimal_fitness: f64,
+        pub absolute_difference: f64,
+        pub percentage_difference: f64,
+        pub fitness_data: Vec<DataPoint>,
+        pub genes: Vec<Node>,
+        pub time_spent: usize,
+        pub state_data: StateData,
+        pub start_drawing: bool,
+        pub solution_history: Vec<Vec<f64>>,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct KSFileData {
+        pub problem_type: String,
+        pub best_fitness: f64,
+        pub current_generation: usize,
+        pub solutions: Vec<String>,
+        pub fitnesses: Vec<DataPoint>,
+        pub time_spent: usize,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct BenchFileData {
+        pub problem_type: String,
+        pub bitstr_size: usize,
+        pub solutions: Vec<Vec<usize>>,
+        pub optimal_sol: Vec<usize>,
+        pub fitnesses: Vec<DataPoint>,
+        pub time_spent: usize,
+        pub best_fitness: f64,
+    }
 
     #[derive(Serialize, Deserialize, Debug)]
     pub enum MessageContent {
@@ -140,5 +197,17 @@ pub mod cluster {
         },
         WorkerConnected,
         CheckStatus,
+        SetupObj(SetupObjs),
+        NotifyWorkers,
+        AskedForWork,
+        TSPFileData(TSPFileData),
+        AskedForTSP,
+        TSPFiles(Vec<TSPFileData>),
+        BenchFileData(BenchFileData),
+        BenchFiles(Vec<BenchFileData>),
+        AskedForBench,
+        KSFileData(KSFileData),
+        KSFiles(Vec<KSFileData>),
+        AskedForKS,
     }
 }

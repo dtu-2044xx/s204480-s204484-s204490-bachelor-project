@@ -2,7 +2,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
-import {strToBits} from "../../functions";
+import {exportData, strToBits} from "../../functions";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
@@ -11,6 +11,16 @@ import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
 import {LoadingOverlay} from "@mantine/core";
+
+export interface BenchFileData {
+	problemType: string;
+	bitstrSize: number;
+	solutions: number[][];
+	optimalSol: number[];
+	fitnesses: data_point[];
+	timeSpent: number;
+	bestFitness: number;
+}
 
 export default function ComputationBenchmark(): JSX.Element {
 	const location = useLocation();
@@ -31,14 +41,30 @@ export default function ComputationBenchmark(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
+	const fileDataOut: BenchFileData = {
+		problemType: "benchmark",
+		bitstrSize,
+		solutions,
+		optimalSol,
+		fitnesses,
+		timeSpent,
+		bestFitness
+	};
+
 	appShellPropsSetter({
 		headerText: "Benchmark",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
-			BackToSetup: false
+			BackToSetup: false,
+			download: !done
+		},
+		asideExstra: {
+			download: () => {
+				exportData(fileDataOut);
+			}
 		},
 		footer: {
 			data: [
@@ -109,12 +135,23 @@ export default function ComputationBenchmark(): JSX.Element {
 			});
 			return;
 		}
-		intervalId = setInterval(() => {
-			fetchFromBackend();
-		}, 30);
-		return () => {
-			clearInterval(intervalId);
-		};
+		const fileDataIn: BenchFileData = location.state?.fileDataIn;
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
+		} else {
+			setBitstrSize(fileDataIn.bitstrSize);
+			setSolutions(fileDataIn.solutions);
+			setOptimalSol(fileDataIn.optimalSol);
+			setFitnesses(fileDataIn.fitnesses);
+			setTimeSpent(fileDataIn.timeSpent);
+			setBestFitness(fileDataIn.bestFitness);
+			setDone(true);
+		}
 	}, []);
 
 	const sol = hisGen < 0 ? solutions : solutions.slice(0, Number(hisGen) + 1);
@@ -133,7 +170,7 @@ export default function ComputationBenchmark(): JSX.Element {
 			<div className="benchmark-bot">
 				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
 			</div>
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

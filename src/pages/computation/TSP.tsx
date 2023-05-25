@@ -10,6 +10,7 @@ import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {LoadingOverlay} from "@mantine/core";
+import {exportData} from "../../functions";
 
 export interface StateData {
 	done: boolean;
@@ -18,7 +19,8 @@ export interface StateData {
 	solution: number[];
 }
 
-export interface FileData {
+export interface TSPFileData {
+	problemType: string;
 	bestFitness: number;
 	generation: number;
 	optimalFitness: number;
@@ -65,7 +67,8 @@ export default function ComputationTSP(): JSX.Element {
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
 	const [solutionHistory, setSolutionHistory] = useState<number[][]>([]);
-	const fileDataOut: FileData = {
+	const fileDataOut: TSPFileData = {
+		problemType: "tsp",
 		absoluteDifference,
 		bestFitness,
 		fitnessData,
@@ -82,28 +85,22 @@ export default function ComputationTSP(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
-	const exportData = (): void => {
-		const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
-			JSON.stringify(fileDataOut)
-		)}`;
-		const link = document.createElement("a");
-		link.href = jsonString;
-		link.download = "data.venom.json";
-		link.click();
-	};
-
 	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false,
-			download: false
+			download: !stateData.done
 		},
-		asideExstra: {download: exportData},
+		asideExstra: {
+			download: () => {
+				exportData(fileDataOut);
+			}
+		},
 		footer: {
 			data: [
 				{description: "Curr. fitness", value: bestFitness},
@@ -190,7 +187,7 @@ export default function ComputationTSP(): JSX.Element {
 			});
 			return;
 		}
-		const fileDataIn = location.state?.fileDataIn;
+		const fileDataIn: TSPFileData = location.state?.fileDataIn;
 		if (fileDataIn === undefined) {
 			intervalId = setInterval(() => {
 				fetchFromBackend();
@@ -225,7 +222,7 @@ export default function ComputationTSP(): JSX.Element {
 			<div className="TSP-split">
 				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

@@ -1,10 +1,14 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {type MMASBitsSetup} from "../../../rustTypes";
 import {fitnessFunctions} from "../../../functions";
+import {type BenchFileData} from "../../computation/Benchmark";
+import {type KSFileData} from "../../computation/KS";
+import {type TSPFileData} from "../../computation/TSP";
+import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBencmarkACO(): JSX.Element {
 	const defaultEvaporation = 0.5;
@@ -21,6 +25,10 @@ export default function SetupBencmarkACO(): JSX.Element {
 		fitnessFuncStr: defaultFitnessFunc,
 		amountOfRuns: defaultAmountOfRuns
 	});
+	const [, setPremadeFile] = useState<string | null>(null);
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+
 	appShellPropsSetter({
 		headerText: "ACO Benchmark Setup",
 		backTo: "SetupBenchmarkACO",
@@ -37,12 +45,18 @@ export default function SetupBencmarkACO(): JSX.Element {
 		},
 		computation: {
 			validInput: true,
-			start: startACO,
+			start: preComputed
+				? () => {
+						console.log("Going to page: /ComputationBenchmark");
+				  }
+				: startACO,
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
 					: "/ComputationBenchmark",
-			state: {turnOffComputationPage}
+			state: {fileDataIn, turnOffComputationPage},
+			problem: "benchmark",
+			preComputed
 		}
 	});
 
@@ -60,10 +74,24 @@ export default function SetupBencmarkACO(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<FilePicker
+				buttonText="Upload precomputed file"
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
+				defaultFilePath={""}
+				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
+			/>
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="bitStrSize"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Bitstring size"
@@ -80,6 +108,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="evaporation"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Evaporation factor"
@@ -98,6 +127,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="fitnessFunc"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Fitness function"
@@ -116,6 +146,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
+						disabled={preComputed}
 						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
 						placeholder={defaultMMASTypeStr}
 						data={[
@@ -130,6 +161,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Amount of Runs"
@@ -144,16 +176,33 @@ export default function SetupBencmarkACO(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								ws.send(
+									// eslint-disable-next-line @typescript-eslint/quotes
+									'{"SetupObj":{"MMASBits":' + JSON.stringify(setupObj) + "}}"
+								);
+							};
 						}}
-					/>
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					disabled={preComputed}
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

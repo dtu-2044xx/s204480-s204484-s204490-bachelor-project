@@ -46,14 +46,15 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 		headerText: "Multiple Benchmark",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false
 		},
 		stopBackendFunc: stopBit,
 		footer: {
-			data: [{description: "CPU time [ms]", value: timeSpent}]
+			data: [{description: "CPU time [ms]", value: timeSpent}],
+			loading: !done
 		}
 	});
 
@@ -109,7 +110,7 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 			<TextAverage generations={data.generations} />
 			<PlotGensPerRun generations={data.generations} />
 			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

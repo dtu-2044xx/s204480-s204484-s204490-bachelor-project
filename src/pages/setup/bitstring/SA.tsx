@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
@@ -7,6 +7,9 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
+import {type KSFileData} from "../../computation/KS";
+import {type TSPFileData} from "../../computation/TSP";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -35,8 +38,8 @@ export default function SetupBitstringSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
 		headerText: "SA Bitstring Setup",
@@ -57,13 +60,18 @@ export default function SetupBitstringSA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startSA,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBitMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
-			problem: setupObj.problemType
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startSA,
+			link: "/Computation" + setupObj.problemType.toUpperCase(),
+			state: {fileDataIn, turnOffComputationPage},
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 
@@ -100,7 +108,7 @@ export default function SetupBitstringSA(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -108,8 +116,8 @@ export default function SetupBitstringSA(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={defaultFilePath}
-				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -124,6 +132,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				data={premadeBitstringFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						path: dirBitLib + val ?? defaultFilePath,
@@ -243,6 +252,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
@@ -258,16 +268,31 @@ export default function SetupBitstringSA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								// eslint-disable-next-line @typescript-eslint/quotes
+								ws.send('{"SetupObj":{"SABits":' + JSON.stringify(setupObj) + "}}");
+							};
 						}}
-					/>
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					disabled={preComputed}
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

@@ -173,7 +173,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
     let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
     let mut stop_lock = arc.stop.lock().unwrap();
     let mut multi_lock = arc.multi.lock().unwrap();
-    *gen_data_lock = vec![];
+    *gen_data_lock = VecDeque::new();
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
     let init: BitMultiData = BitMultiData {
@@ -291,8 +291,9 @@ fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
     drop(next_lock);
     let mut res: Vec<BitGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
-        res.push(gen_data_lock.remove(0));
+        res.push(gen_data_lock.pop_front().unwrap())
     }
+    drop(gen_data_lock);
     res
 }
 
@@ -428,7 +429,7 @@ fn main() {
             ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         })
         .manage(BitState {
-            gen_data: Arc::new(Mutex::new(vec![])),
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
             bitstr_size: Arc::new(Mutex::new(0)),
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),

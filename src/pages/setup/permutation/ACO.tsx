@@ -1,4 +1,4 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
@@ -7,6 +7,9 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
+import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -37,7 +40,8 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	/* Object for containing all of the user's parameters */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
@@ -59,8 +63,6 @@ export default function SetupPermutationACO(): JSX.Element {
 		problemType: defaultProblem
 	});
 
-	const preComputed = setupObj.problemType === "json";
-
 	appShellPropsSetter({
 		headerText: "ACO Permutation Setup",
 		backTo: "/SetupPermutationACO",
@@ -77,13 +79,21 @@ export default function SetupPermutationACO(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startPermACO,
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startPermACO,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
-			problem: setupObj.problemType
+			state: {fileDataIn, turnOffComputationPage},
+			problem: setupObj.problemType,
+			preComputed
 		},
 		footer: {message: [{text: validityLabel}]}
 	});
@@ -140,6 +150,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
+
 	/**
 	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
 	 * Example inputs: '5s', '1h1m5s'.
@@ -163,7 +174,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -172,7 +183,8 @@ export default function SetupPermutationACO(): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
@@ -190,7 +202,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
-
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -446,49 +458,46 @@ export default function SetupPermutationACO(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Checkbox
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching an end condition."
-							/>
-						}
-						checked={setupObj.deterministicSearch}
-						onChange={(event) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: event.currentTarget.checked
-							});
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								ws.send(
+									// eslint-disable-next-line @typescript-eslint/quotes
+									'{"SetupObj":{"MMASPerm":' + JSON.stringify(setupObj) + "}}"
+								);
+							};
 						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						disabled={preComputed || setupObj.amountOfRuns > 1}
-						id="clusterComputation"
-						label="Use cluster computation"
-						checked={clusterComputation}
-						onChange={(event) => {
-							setClusterComputation(event.currentTarget.checked);
-							setSetupObj({
-								...setupObj,
-								clusterComputation: event.currentTarget.checked
-							});
-						}}
-					/>
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
+			<Stack>
+				<Checkbox
+					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="clusterComputation"
+					label="Use cluster computation"
+					checked={clusterComputation}
+					onChange={(event) => {
+						setClusterComputation(event.currentTarget.checked);
+						setSetupObj({
+							...setupObj,
+							clusterComputation: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Checkbox
+					id="turnOffComputationPage"
+					label="Turn off computation page"
+					disabled={preComputed}
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
 		</Stack>
 	);
 }

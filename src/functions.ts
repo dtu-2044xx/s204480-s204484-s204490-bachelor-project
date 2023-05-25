@@ -1,4 +1,7 @@
 import {type SelectItem} from "@mantine/core";
+import {type KSFileData} from "./pages/computation/KS";
+import {type TSPFileData} from "./pages/computation/TSP";
+import {type BenchFileData} from "./pages/computation/Benchmark";
 
 /** Convert string containing a binary number into an array of integers, with a given size. */
 export function strToBits(str: string, size: number): number[] {
@@ -174,3 +177,13 @@ export const coolingSchedules: SelectItem[] = [
 	{value: "exponential", label: "Exponential"},
 	{value: "linear", label: "Linear"}
 ];
+
+export const exportData = (fileDataOut: KSFileData | TSPFileData | BenchFileData): void => {
+	const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+		JSON.stringify(fileDataOut)
+	)}`;
+	const link = document.createElement("a");
+	link.href = jsonString;
+	link.download = "data.venom.json";
+	link.click();
+};

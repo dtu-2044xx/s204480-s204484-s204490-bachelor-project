@@ -4,10 +4,10 @@ import type {data_point} from "../interfaces";
 /* A method for updating the computation statistics is passed as a prop */
 interface props {
 	data: data_point[];
-	setHisGen: React.Dispatch<React.SetStateAction<number>> | null;
+	setHisGen?: React.Dispatch<React.SetStateAction<number>>;
 }
 
-function FitnessPlot({data, setHisGen}: props): JSX.Element {
+function FitnessPlot({data, setHisGen = () => {}}: props): JSX.Element {
 	/* ReChart component */
 	const renderLineChart = (
 		<ResponsiveContainer width="100%" height="95%">
