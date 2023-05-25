@@ -52,11 +52,12 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
     *gen_data_lock = VecDeque::new();
     *genes_data_lock = vec![];
     *stop_lock = false;
+    let amount_of_runs: usize = setup.clone().get_amount_of_runs();
     let init = PermMultiData {
-        measurements: vec![0.; setup.clone().get_amount_of_runs()],
-        solutions: vec![vec![]; setup.clone().get_amount_of_runs()],
-        begun_runs: vec![false; setup.clone().get_amount_of_runs()],
-        finished_runs: vec![false; setup.clone().get_amount_of_runs()],
+        measurements: vec![0.; amount_of_runs],
+        solutions: vec![vec![]; amount_of_runs],
+        begun_runs: vec![false; amount_of_runs],
+        finished_runs: vec![false; amount_of_runs],
         done: false,
         time_spent: 0,
     };
@@ -87,28 +88,26 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
         let setup_clone = setup.clone();
         let window_arc_clone = window_arc.clone();
         array_of_runs.push(spawn(move || loop {
-            let mut found_unstarted_run: bool = false;
-            let mut index: usize;
-
             let next_lock = state.next.lock().unwrap();
             let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
-            index = multi_lock.begun_runs.len();
-            for i in 0..multi_lock.begun_runs.len() {
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
                 if !multi_lock.begun_runs[i] {
-                    found_unstarted_run = true;
                     index = i;
                     break;
                 }
             }
-            if found_unstarted_run {
-                multi_lock.begun_runs[index] = true;
-            } else {
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
                 break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
             }
             drop(multi_lock);
 
-            // Start the appropiate algorithm
+            // Start the unstarted run with the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
@@ -211,28 +210,26 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
         let setup_clone = setup.clone();
         let window_arc_clone = window_arc.clone();
         array_of_runs.push(std::thread::spawn(move || loop {
-            let mut found_unstarted_run: bool = false;
-            let mut index: usize;
-
             let next_lock = state.next.lock().unwrap();
             let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
-            index = multi_lock.begun_runs.len();
-            for i in 0..multi_lock.begun_runs.len() {
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
                 if !multi_lock.begun_runs[i] {
-                    found_unstarted_run = true;
                     index = i;
                     break;
                 }
             }
-            if found_unstarted_run {
-                multi_lock.begun_runs[index] = true;
-            } else {
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
                 break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
             }
             drop(multi_lock);
 
-            // Start the appropiate algorithm
+            // Start the unstarted run with the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
