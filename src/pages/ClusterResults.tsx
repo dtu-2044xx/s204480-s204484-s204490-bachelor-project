@@ -1,6 +1,7 @@
 import {useState, useEffect} from "react";
 import {type TSPFileData} from "./computation/TSP";
 import {type BenchFileData} from "./computation/Benchmark";
+import {type KSFileData} from "./computation/KS";
 
 interface tsp {
 	TSPFiles: TSPFileData[];
@@ -10,9 +11,14 @@ interface bench {
 	BenchFiles: BenchFileData[];
 }
 
+interface ks {
+	KSFiles: KSFileData[];
+}
+
 export default function ClusterResults(): JSX.Element {
 	const [tspFiles, setTspFiles] = useState<TSPFileData[]>([]);
 	const [benchFiles, setBenchFiles] = useState<BenchFileData[]>([]);
+	const [ksFiles, setKsFiles] = useState<KSFileData[]>([]);
 
 	const ws = new WebSocket("ws://127.0.0.1:5556");
 
@@ -22,6 +28,8 @@ export default function ClusterResults(): JSX.Element {
 			ws.send('"AskedForTSP"');
 			// eslint-disable-next-line @typescript-eslint/quotes
 			ws.send('"AskedForBench"');
+			// eslint-disable-next-line @typescript-eslint/quotes
+			ws.send('"AskedForKS"');
 			console.log("Asked for files");
 		};
 
@@ -31,6 +39,9 @@ export default function ClusterResults(): JSX.Element {
 
 			const benchJSON: bench = JSON.parse(event.data);
 			if ("BenchFiles" in benchJSON) setBenchFiles(benchJSON.BenchFiles);
+
+			const ksJSON: ks = JSON.parse(event.data);
+			if ("KSFiles" in benchJSON) setKsFiles(ksJSON.KSFiles);
 		};
 	}, []);
 
@@ -52,6 +63,21 @@ export default function ClusterResults(): JSX.Element {
 	);
 	fileList.push(
 		tspFiles.map((item, index) => {
+			const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+				JSON.stringify(item)
+			)}`;
+			console.log(item.bestFitness);
+			return (
+				<div key={index}>
+					<a href={jsonString} download={String(item.bestFitness) + ".json"}>
+						{item.bestFitness}
+					</a>
+				</div>
+			);
+		})
+	);
+	fileList.push(
+		ksFiles.map((item, index) => {
 			const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
 				JSON.stringify(item)
 			)}`;

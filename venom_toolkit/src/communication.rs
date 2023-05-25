@@ -206,5 +206,8 @@ pub mod cluster {
         BenchFileData(BenchFileData),
         BenchFiles(Vec<BenchFileData>),
         AskedForBench,
+        KSFileData(KSFileData),
+        KSFiles(Vec<KSFileData>),
+        AskedForKS,
     }
 }

@@ -13,7 +13,7 @@ use venom_toolkit::{
         sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
     },
     communication::{
-        cluster::{BenchFileData, DataPoint, MessageContent, StateData, TSPFileData},
+        cluster::{BenchFileData, DataPoint, KSFileData, MessageContent, StateData, TSPFileData},
         BitMultiData, BitState, PermMultiData, PermState,
     },
     computations::{BitComputation, PermComputation},
@@ -156,8 +156,9 @@ impl Handler for Worker {
                                 sa.set_index(0);
                                 sa.run(&perm_state);
                             }
-                            venom_toolkit::enumerators::SetupObjs::EABits(setup) => {
+                            venom_toolkit::enumerators::SetupObjs::EABits(mut setup) => {
                                 is_perm_run = false;
+                                setup.path = format!("src-tauri/{}", setup.path);
                                 match setup.problem_type.as_str() {
                                     "benchmark" => {
                                         problem_type = "benchmark".to_string();
@@ -173,8 +174,9 @@ impl Handler for Worker {
                                 ea.set_index(0);
                                 ea.run(&bit_state);
                             }
-                            venom_toolkit::enumerators::SetupObjs::SABits(setup) => {
+                            venom_toolkit::enumerators::SetupObjs::SABits(mut setup) => {
                                 is_perm_run = false;
+                                setup.path = format!("src-tauri/{}", setup.path);
                                 match setup.problem_type.as_str() {
                                     "benchmark" => {
                                         problem_type = "benchmark".to_string();
@@ -301,7 +303,52 @@ impl Handler for Worker {
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
                         } else {
-                            todo!()
+                            // Bitstring problem
+                            match problem_type.as_str() {
+                                "ks" => {
+                                    // Create data file
+                                    let gen_data_lock = bit_state.gen_data.lock().unwrap();
+                                    let last_gen = gen_data_lock.back().unwrap();
+
+                                    let mut fitnesses = vec![];
+                                    let mut solutions = vec![];
+
+                                    for gen in gen_data_lock.iter() {
+                                        fitnesses.push(DataPoint {
+                                            gen_s: gen.generation.to_string(),
+                                            fitness: gen.fitness,
+                                        });
+                                        // Convert vector of bytes into bitstring
+                                        let mut bitstring = String::new();
+                                        for byte in gen.solution.iter() {
+                                            bitstring = format!("{bitstring}{:08b}", byte);
+                                        }
+                                        // Convert bitstring to vector of usize
+                                        let mut solution = String::new();
+                                        for (i, c) in bitstring.chars().enumerate() {
+                                            if c == '1' {
+                                                solution = format!("{solution} Item nr. {i}");
+                                            }
+                                        }
+                                        solutions.push(solution);
+                                    }
+
+                                    let filedata = KSFileData {
+                                        problem_type: "ks".to_string(),
+                                        best_fitness: last_gen.fitness,
+                                        current_generation: last_gen.generation,
+                                        time_spent: last_gen.time_spent,
+                                        fitnesses,
+                                        solutions,
+                                    };
+
+                                    // Send data file to central
+                                    let state = MessageContent::KSFileData(filedata);
+                                    let json = serde_json::to_string(&state).unwrap();
+                                    let _ = self.out.send(json);
+                                }
+                                _ => panic!("Unknown problem for the bitstring searchspace"),
+                            }
                         }
                     }
                     MessageContent::AskedForWork => {}
@@ -314,6 +361,9 @@ impl Handler for Worker {
                     MessageContent::BenchFileData(_) => {}
                     MessageContent::BenchFiles(_) => {}
                     MessageContent::AskedForBench => {}
+                    MessageContent::AskedForKS => {}
+                    MessageContent::KSFileData(_) => {}
+                    MessageContent::KSFiles(_) => {}
                 },
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);

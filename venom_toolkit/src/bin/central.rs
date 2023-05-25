@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use venom_toolkit::{
-    communication::cluster::{BenchFileData, MessageContent, TSPFileData},
+    communication::cluster::{BenchFileData, KSFileData, MessageContent, TSPFileData},
     enumerators::SetupObjs,
     searchspace::perm_solution::PermSolution,
 };
@@ -30,6 +30,7 @@ struct Central {
     work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
     tsp_files: Arc<Mutex<Vec<TSPFileData>>>,
     bench_files: Arc<Mutex<Vec<BenchFileData>>>,
+    ks_files: Arc<Mutex<Vec<KSFileData>>>,
 }
 
 impl Handler for Central {
@@ -153,6 +154,15 @@ impl Handler for Central {
 
                         println!("Sent bench files");
                     }
+                    MessageContent::AskedForKS => {
+                        let ks_files_lock = self.ks_files.lock().unwrap();
+                        let state = MessageContent::KSFiles(ks_files_lock.to_vec());
+                        drop(ks_files_lock);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.send(json);
+
+                        println!("Sent ks files");
+                    }
                     MessageContent::BenchFileData(file) => {
                         // Receives file from a worker, and stores it
                         println!("Received bench file");
@@ -163,6 +173,17 @@ impl Handler for Central {
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.broadcast(json);
                     }
+                    MessageContent::KSFileData(file) => {
+                        // Receives file from a worker, and stores it
+                        println!("Received ks file");
+                        let mut ks_files_lock = self.ks_files.lock().unwrap();
+                        ks_files_lock.push(file);
+                        let state = MessageContent::KSFiles(ks_files_lock.to_vec());
+                        drop(ks_files_lock);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
+                    }
+                    MessageContent::KSFiles(_) => {}
                     MessageContent::BenchFiles(_) => {}
                     MessageContent::TSPFiles(_) => {}
                     MessageContent::NotifyWorkers => {}
@@ -207,6 +228,7 @@ fn main() {
     let ea_perm_queue = Arc::new(Mutex::new(VecDeque::new()));
     let tsp_files = Arc::new(Mutex::new(vec![]));
     let bench_files = Arc::new(Mutex::new(vec![]));
+    let ks_files = Arc::new(Mutex::new(vec![]));
     listen(addr, |out| Central {
         out,
         sols: Arc::clone(&sols),
@@ -215,6 +237,7 @@ fn main() {
         work_queue: Arc::clone(&ea_perm_queue),
         tsp_files: Arc::clone(&tsp_files),
         bench_files: Arc::clone(&bench_files),
+        ks_files: Arc::clone(&ks_files),
     })
     .unwrap()
 }
