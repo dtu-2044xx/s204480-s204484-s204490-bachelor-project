@@ -7,6 +7,7 @@ use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
     thread::spawn,
+    time::Instant,
 };
 
 use tauri::State;
@@ -51,11 +52,12 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
     *gen_data_lock = VecDeque::new();
     *genes_data_lock = vec![];
     *stop_lock = false;
+    let amount_of_runs: usize = setup.clone().get_amount_of_runs();
     let init = PermMultiData {
-        measurements: vec![0.; setup.clone().get_amount_of_runs()],
-        solutions: vec![vec![]; setup.clone().get_amount_of_runs()],
-        begun_runs: vec![false; setup.clone().get_amount_of_runs()],
-        finished_runs: vec![false; setup.clone().get_amount_of_runs()],
+        measurements: vec![0.; amount_of_runs],
+        solutions: vec![vec![]; amount_of_runs],
+        begun_runs: vec![false; amount_of_runs],
+        finished_runs: vec![false; amount_of_runs],
         done: false,
         time_spent: 0,
     };
@@ -73,6 +75,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
     }
     let mut array_of_runs = vec![];
     let window_arc = Arc::new(Mutex::new(window));
+    let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = PermState {
             gen_data: arc.gen_data.clone(),
@@ -85,43 +88,92 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
         let setup_clone = setup.clone();
         let window_arc_clone = window_arc.clone();
         array_of_runs.push(spawn(move || loop {
-            let mut found_unstarted_run: bool = false;
-            let mut index: usize;
-
             let next_lock = state.next.lock().unwrap();
             let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
-            index = multi_lock.begun_runs.len();
-            for i in 0..multi_lock.begun_runs.len() {
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
                 if !multi_lock.begun_runs[i] {
-                    found_unstarted_run = true;
                     index = i;
                     break;
                 }
             }
-            if found_unstarted_run {
-                multi_lock.begun_runs[index] = true;
-            } else {
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
                 break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
             }
             drop(multi_lock);
 
-            // Start the appropiate algorithm
+            // Start the unstarted run with the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&state, &window_arc_clone);
+                    ea.set_start_time(start_time);
+                    ea.run(&state);
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&state, &window_arc_clone);
+                    mmas.set_start_time(start_time);
+                    mmas.run(&state);
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&state, &window_arc_clone);
+                    sa.set_start_time(start_time);
+                    sa.run(&state);
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
             }
         }))
@@ -154,7 +206,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
     let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
     let mut stop_lock = arc.stop.lock().unwrap();
     let mut multi_lock = arc.multi.lock().unwrap();
-    *gen_data_lock = vec![];
+    *gen_data_lock = VecDeque::new();
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
     let init: BitMultiData = BitMultiData {
@@ -179,6 +231,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
     }
     let mut array_of_runs = vec![];
     let window_arc = Arc::new(Mutex::new(window));
+    let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = BitState {
             gen_data: arc.gen_data.clone(),
@@ -190,43 +243,92 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
         let setup_clone = setup.clone();
         let window_arc_clone = window_arc.clone();
         array_of_runs.push(std::thread::spawn(move || loop {
-            let mut found_unstarted_run: bool = false;
-            let mut index: usize;
-
             let next_lock = state.next.lock().unwrap();
             let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
-            index = multi_lock.begun_runs.len();
-            for i in 0..multi_lock.begun_runs.len() {
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
                 if !multi_lock.begun_runs[i] {
-                    found_unstarted_run = true;
                     index = i;
                     break;
                 }
             }
-            if found_unstarted_run {
-                multi_lock.begun_runs[index] = true;
-            } else {
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
                 break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
             }
             drop(multi_lock);
 
-            // Start the appropiate algorithm
+            // Start the unstarted run with the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
-                    ea.run(&state, &window_arc_clone);
+                    ea.set_start_time(start_time);
+                    ea.run(&state);
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
-                    mmas.run(&state, &window_arc_clone);
+                    mmas.set_start_time(start_time);
+                    mmas.run(&state);
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
-                    sa.run(&state, &window_arc_clone);
+                    sa.set_start_time(start_time);
+                    sa.run(&state);
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
             }
         }));
@@ -255,8 +357,9 @@ fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
     drop(next_lock);
     let mut res: Vec<BitGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
-        res.push(gen_data_lock.remove(0));
+        res.push(gen_data_lock.pop_front().unwrap())
     }
+    drop(gen_data_lock);
     res
 }
 
@@ -392,7 +495,7 @@ fn main() {
             ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         })
         .manage(BitState {
-            gen_data: Arc::new(Mutex::new(vec![])),
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
             bitstr_size: Arc::new(Mutex::new(0)),
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),

@@ -5,6 +5,8 @@ import {useState} from "react";
 import {Link} from "react-router-dom";
 import {type TSPFileData} from "./computation/TSP";
 import {permutationProblems} from "../interfaces";
+import {type KSFileData} from "./computation/KS";
+import {type BenchFileData} from "./computation/Benchmark";
 
 export default function Start(): JSX.Element {
 	appShellPropsSetter({
@@ -20,7 +22,7 @@ export default function Start(): JSX.Element {
 
 	const [problemType, setProblemType] = useState<string>(permutationProblems.tsp);
 	const [preComputed, setPreComputed] = useState<boolean>(false);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 
 	return (
 		<Stack>

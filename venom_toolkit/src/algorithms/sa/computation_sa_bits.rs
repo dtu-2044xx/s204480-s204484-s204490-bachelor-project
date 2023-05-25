@@ -1,8 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use bit_vec::BitVec;
 use rand::Rng;
-use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
@@ -34,7 +33,7 @@ pub struct SABitsSetup {
     pub fitness_func: String,
     /// Which mutation method to use
     pub mutation_func: String,
-    /// Probability of being mutated
+    /// Probability of each bit being mutated
     pub mutation_probability: f64,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
@@ -60,17 +59,18 @@ pub struct ComputationSABits {
     cooling_schedule: CoolingSchedule,
     fitness_function: FitnessFunction,
     mutate_function: MutateFunction,
-    mut_prob: f64,
+    mutation_probability: f64,
     optimal_fitness: f64,
     optimal_solution: BitVec,
     alpha: f64,
     index: usize,
     problem_instance: ProblemInstances,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 impl BitComputation for ComputationSABits {
-    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>) {
-        let start_time = std::time::Instant::now();
+    fn run(&mut self, state: &BitState) {
         let mut sent_immutable_data = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature;
@@ -86,6 +86,7 @@ impl BitComputation for ComputationSABits {
                     self.optimal_solution.len(),
                     self.fitness_function.clone(),
                     self.mutate_function.clone(),
+                    self.mutation_probability,
                     self.problem_instance.clone(),
                 );
                 end = solution.get_fitness() < self.optimal_fitness;
@@ -95,6 +96,7 @@ impl BitComputation for ComputationSABits {
                     ks_instance.get_item_amount(),
                     FitnessFunction::KS,
                     self.mutate_function.clone(),
+                    self.mutation_probability,
                     self.problem_instance.clone(),
                 );
                 end = temperature > end_temperature;
@@ -131,8 +133,7 @@ impl BitComputation for ComputationSABits {
 
             match self.problem_instance.clone() {
                 ProblemInstances::Benchmark => {
-                    end = solution.get_fitness() < self.optimal_fitness
-                        && temperature > end_temperature;
+                    end = solution.get_fitness() < self.optimal_fitness;
                 }
                 ProblemInstances::KS(_) => end = temperature > end_temperature,
                 ProblemInstances::TSP(_) => {
@@ -165,7 +166,7 @@ impl BitComputation for ComputationSABits {
                 }
             }
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let solution_front = solution.get_solution().to_bytes();
@@ -176,7 +177,7 @@ impl BitComputation for ComputationSABits {
                 fitness,
                 generation,
                 done,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -199,17 +200,9 @@ impl BitComputation for ComputationSABits {
 
             drop(next_lock);
 
-            gen_data_lock.push(data);
+            gen_data_lock.push_back(data);
 
             drop(gen_data_lock);
-            // Tell frontend that the backend is done (used when computation page is turned off)
-            if done {
-                window
-                    .lock()
-                    .unwrap()
-                    .emit("computationDone", "Backend is done")
-                    .unwrap();
-            }
         }
     }
 }
@@ -219,18 +212,16 @@ impl ComputationSABits {
     pub fn new(mut setup: SABitsSetup) -> Self {
         let fitness_func: FitnessFunction;
         let problem_instance: ProblemInstances;
-        let mut_prob: f64;
+        let mut mutation_probability: f64 = setup.mutation_probability;
         let alpha: f64;
 
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
                 fitness_func = string_to_fitness_enum(setup.fitness_func);
-                mut_prob = if setup.mutation_probability == 0. {
-                    1. / setup.bitstr_size as f64
-                } else {
-                    setup.mutation_probability
-                };
+                if setup.mutation_probability == 0. {
+                    mutation_probability = 1. / setup.bitstr_size as f64;
+                }
                 if setup.start_temperature == 0. {
                     setup.start_temperature = setup.bitstr_size.pow(2) as f64;
                 }
@@ -238,7 +229,9 @@ impl ComputationSABits {
             }
             "ks" => {
                 let ks_instance = KSInstance::parse(&setup.path);
-                mut_prob = 1. / ks_instance.get_item_amount() as f64;
+                if mutation_probability == 0. {
+                    mutation_probability = 1. / ks_instance.get_item_amount() as f64;
+                }
                 problem_instance = ProblemInstances::KS(ks_instance.clone());
                 fitness_func = FitnessFunction::KS;
                 if setup.start_temperature == 0. {
@@ -253,19 +246,29 @@ impl ComputationSABits {
             start_temperature: setup.start_temperature,
             cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
             mutate_function: string_to_mutate_enum(setup.mutation_func),
-            mut_prob,
+            mutation_probability,
             fitness_function: fitness_func,
             optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             alpha,
             index: 0,
             problem_instance,
+            start_time: Instant::now(),
         }
+    }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
     }
 
     pub fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
-            CoolingSchedule::Linear => temperature - 1.,
+            CoolingSchedule::Linear => {
+                if temperature < 1. {
+                    return 0.;
+                }
+                temperature - 1.
+            }
             CoolingSchedule::Exponential => temperature * self.alpha,
         }
     }
@@ -297,7 +300,7 @@ mod test {
         assert_eq!(sa.start_temperature, 500.);
         assert_eq!(sa.cooling_schedule, CoolingSchedule::Linear);
         assert_eq!(sa.mutate_function, MutateFunction::EqualDistFlip);
-        assert_eq!(sa.mut_prob, 0.5);
+        assert_eq!(sa.mutation_probability, 0.5);
         assert_eq!(sa.fitness_function, FitnessFunction::OneMax);
         assert_eq!(sa.optimal_fitness, 8.);
         assert_eq!(sa.optimal_solution, BitVec::from_elem(8, true));
@@ -309,13 +312,14 @@ mod test {
             start_temperature: 2000.,
             cooling_schedule: CoolingSchedule::Linear,
             mutate_function: MutateFunction::EqualDistFlip,
-            mut_prob: 0.0,
+            mutation_probability: 0.0,
             fitness_function: FitnessFunction::LeadingOnes,
             optimal_fitness: 8.,
             optimal_solution: BitVec::from_elem(8, true),
             alpha: 0.,
             index: 0,
             problem_instance: ProblemInstances::Benchmark,
+            start_time: Instant::now(),
         };
         let temperature_1: f64 = sa.cool(sa.start_temperature);
         assert_eq!(temperature_1, 1999.);

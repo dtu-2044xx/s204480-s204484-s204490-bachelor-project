@@ -1,8 +1,7 @@
-use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use bit_vec::BitVec;
 use rand::{thread_rng, Rng};
-use tauri::Window;
 use ts_rs::TS;
 
 use crate::{
@@ -33,6 +32,9 @@ pub struct EABitsSetup {
     /// Which mutation method to use
     pub mutation_func: String,
     /// Which crossover method to use
+    /// Probability of each bit being mutated
+    pub mutation_probability: f64,
+    /// Which crossover function to use
     pub crossover_func: String,
     /// If plus EA should be used. Alternative is comma EA
     pub is_plus_ea: bool,
@@ -69,7 +71,7 @@ pub struct ComputationEABits {
     mu: usize,
     lambda: usize,
     mutate_func: MutateFunction,
-    mut_prob: f64,
+    mutation_probability: f64,
     population: BitsPopulation,
     fitness_func: FitnessFunction,
     crossover_func: CrossOverFunction,
@@ -79,12 +81,13 @@ pub struct ComputationEABits {
     index: usize,
     problem_instance: ProblemInstances,
     end_conditions: Option<EndConditions>,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 /// ComputationEABits derives from the Computation interface
 impl BitComputation for ComputationEABits {
-    fn run(&mut self, state: &BitState, window: &Arc<Mutex<Window>>) {
-        let start_time = std::time::Instant::now();
+    fn run(&mut self, state: &BitState) {
         let mut sent_immutable_data = false;
         self.population.calculate_fitness();
         let mut best_fitness: f64 = self.population.get_fittest().get_fitness();
@@ -177,7 +180,7 @@ impl BitComputation for ComputationEABits {
                 }
             }
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let solution = self.population.get_fittest().get_solution().to_bytes();
@@ -188,7 +191,7 @@ impl BitComputation for ComputationEABits {
                 fitness,
                 generation,
                 done,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -212,17 +215,9 @@ impl BitComputation for ComputationEABits {
 
             drop(next_lock);
 
-            gen_data_lock.push(data);
+            gen_data_lock.push_back(data);
 
             drop(gen_data_lock);
-            // Tell frontend that the backend is done (used when computation page is turned off)
-            if done {
-                window
-                    .lock()
-                    .unwrap()
-                    .emit("computationDone", "Backend is done")
-                    .unwrap();
-            }
         }
     }
 }
@@ -234,31 +229,37 @@ impl ComputationEABits {
         let mutate_func: MutateFunction = string_to_mutate_enum(setup.mutation_func);
         let population: BitsPopulation;
         let problem_instance: ProblemInstances;
-        let mut_prob: f64;
+        let mut mutation_probability: f64 = setup.mutation_probability;
         let mut end_conditions = None;
 
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
                 fitness_func = string_to_fitness_enum(setup.fitness_func);
+                if mutation_probability == 0. {
+                    mutation_probability = 1. / setup.bitstr_size as f64;
+                }
                 population = BitsPopulation::new(
                     setup.mu,
                     setup.bitstr_size,
                     fitness_func.clone(),
                     mutate_func.clone(),
+                    mutation_probability,
                     problem_instance.clone(),
                 );
-                mut_prob = 1. / setup.bitstr_size as f64;
             }
             "ks" => {
                 let ks_instance = KSInstance::parse(&setup.path);
-                mut_prob = 1. / ks_instance.get_item_amount() as f64;
+                if mutation_probability == 0. {
+                    mutation_probability = 1. / ks_instance.get_item_amount() as f64;
+                }
                 problem_instance = ProblemInstances::KS(ks_instance.clone());
                 population = BitsPopulation::new(
                     setup.mu,
                     ks_instance.get_item_amount(),
                     FitnessFunction::KS,
                     mutate_func.clone(),
+                    mutation_probability,
                     problem_instance.clone(),
                 );
                 fitness_func = FitnessFunction::KS;
@@ -292,9 +293,9 @@ impl ComputationEABits {
             mu: setup.mu,
             lambda: setup.lambda,
             mutate_func,
-            fitness_func,
-            mut_prob,
+            mutation_probability,
             population,
+            fitness_func,
             is_plus_ea: setup.is_plus_ea,
             optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
@@ -302,8 +303,14 @@ impl ComputationEABits {
             problem_instance,
             end_conditions,
             crossover_func: string_to_crossover_enum(setup.crossover_func),
+            start_time: Instant::now(),
         }
     }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
     pub fn set_index(&mut self, index: usize) {
         self.index = index;
     }
@@ -351,6 +358,7 @@ mod test {
             bitstr_size: 8,
             fitness_func: "OneMax".to_string(),
             mutation_func: "EqualDistFlip".to_string(),
+            mutation_probability: 0.125,
             path: "".to_string(),
             problem_type: "benchmark".to_string(),
             change_limit: 0,
@@ -367,7 +375,7 @@ mod test {
         assert_eq!(ea.mu, 1);
         assert_eq!(ea.lambda, 1);
         assert_eq!(ea.mutate_func, MutateFunction::EqualDistFlip);
-        assert_eq!(ea.mut_prob, 0.125);
+        assert_eq!(ea.mutation_probability, 0.125);
         assert!(ea.is_plus_ea);
         assert_eq!(ea.population.get_population().len(), 1);
         assert_eq!(ea.fitness_func, FitnessFunction::OneMax);

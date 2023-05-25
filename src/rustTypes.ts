@@ -22,6 +22,7 @@ export interface EABitsSetup {
 	bitstrSize: number;
 	fitnessFunc: string;
 	mutationFunc: string;
+	mutationProbability: number;
 	crossoverFunc: string;
 	isPlusEa: boolean;
 	amountOfRuns: number;

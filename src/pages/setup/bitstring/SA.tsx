@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
@@ -7,14 +7,16 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeBitstringFiles} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {bitstringProblems} from "../../../interfaces";
+import {type KSFileData} from "../../computation/KS";
 import {type TSPFileData} from "../../computation/TSP";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
 	const defaultMutationFunction = mutationMethods[2].value;
+	const defaultMutationProbability = 0;
 	const defaultAmountOfRuns = 1;
-	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
 	const defaultFilePath = "test.ks";
 	const defaultProblem = bitstringProblems.ks;
 	const dirBitLib = "BitLib/";
@@ -36,7 +38,7 @@ export default function SetupBitstringSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
@@ -61,6 +63,18 @@ export default function SetupBitstringSA(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Button
+					onClick={() => {
+						const ws = new WebSocket("ws://127.0.0.1:5556");
+
+						ws.onopen = () => {
+							// eslint-disable-next-line @typescript-eslint/quotes
+							ws.send('{"SetupObj":{"SABits":' + JSON.stringify(setupObj) + "}}");
+						};
+					}}
+				>
+					Send to cluster
+				</Button>
 			</Stack>
 		),
 		hide: {
@@ -121,7 +135,7 @@ export default function SetupBitstringSA(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -165,7 +179,7 @@ export default function SetupBitstringSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="temp"
+						id="startTemperature"
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
@@ -175,6 +189,7 @@ export default function SetupBitstringSA(): JSX.Element {
 						}
 						placeholder={String(defaultStartTemperature)}
 						min={0}
+						precision={2}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,
@@ -229,17 +244,30 @@ export default function SetupBitstringSA(): JSX.Element {
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="mutateProb"
-						disabled={preComputed}
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationMethods[0].value &&
+							setupObj.mutationFunc !== mutationMethods[1].value
+						}
 						label={
 							<TextWithTooltip
 								text="Mutation Probability"
-								info="Probability of flipping each bit."
+								info={`Probability of flipping each bit. Only used with "${
+									mutationMethods[0].label === undefined
+										? mutationMethods[0].value
+										: mutationMethods[0].label
+								}" and "${
+									mutationMethods[1].label === undefined
+										? mutationMethods[1].value
+										: mutationMethods[1].label
+								}"`}
 								important="0 sets it to default."
 							/>
 						}
 						placeholder={String(defaultMutationProbability)}
 						min={0}
+						max={1}
+						precision={3}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,

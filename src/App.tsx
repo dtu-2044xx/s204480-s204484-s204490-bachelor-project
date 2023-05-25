@@ -21,6 +21,7 @@ import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
 import ComputationKnapsack from "./pages/computation/KS";
 import ComputationBitMultiple from "./pages/computation/BitMultiple";
+import ClusterResults from "./pages/ClusterResults";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue", centralIp: "127.0.0.1:5556"};
@@ -105,6 +106,7 @@ export default function App(): JSX.Element {
 									path="/ComputationBitMultiple"
 									element={<ComputationBitMultiple />}
 								/>
+								<Route path="/ClusterResults" element={<ClusterResults />} />
 							</Route>
 						</Routes>
 					</MemoryRouter>

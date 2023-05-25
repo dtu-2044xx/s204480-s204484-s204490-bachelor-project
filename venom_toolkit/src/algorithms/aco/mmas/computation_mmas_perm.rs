@@ -1,10 +1,10 @@
 use std::{
     sync::{mpsc::channel, Arc, Mutex},
     thread::{available_parallelism, spawn},
+    time::Instant,
 };
 
 use bit_vec::BitVec;
-use tauri::Window;
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
@@ -83,6 +83,8 @@ pub struct ComputationMMASPerm {
     cluster_computation: bool,
     deterministic_search: bool,
     index: usize,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 impl ComputationMMASPerm {
@@ -159,7 +161,12 @@ impl ComputationMMASPerm {
             deterministic_search: setup.deterministic_search,
             problem_instance: Arc::new(problem_instance),
             index: 0,
+            start_time: Instant::now(),
         }
+    }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
     }
 
     pub fn set_index(&mut self, index: usize) {
@@ -181,8 +188,7 @@ impl ComputationMMASPerm {
 }
 
 impl PermComputation for ComputationMMASPerm {
-    fn run(&mut self, state: &PermState, window: &Arc<Mutex<Window>>) {
-        let start_time = std::time::Instant::now();
+    fn run(&mut self, state: &PermState) {
         let mut sent_immutable_data = false;
         let cur_gen_lock = self.current_generation.lock().unwrap();
         let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
@@ -414,7 +420,7 @@ impl PermComputation for ComputationMMASPerm {
             multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let optimal_fitness: f64;
@@ -442,7 +448,7 @@ impl PermComputation for ComputationMMASPerm {
                 optimal_fitness,
                 absolute_difference,
                 percentage_difference,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -474,14 +480,6 @@ impl PermComputation for ComputationMMASPerm {
             drop(gen_lock);
             drop(sol_lock);
             drop(gen_data_lock);
-            // Tell frontend that the backend is done (used when computation page is turned off)
-            if done {
-                window
-                    .lock()
-                    .unwrap()
-                    .emit("computationDone", "Backend is done")
-                    .unwrap();
-            }
         }
     }
 }

@@ -47,6 +47,10 @@ const navbarData: INavbar = {
 				{label: "EA Bitstring", linkTo: "/SetupBitstringEA", id: "SetupBitstringEA"},
 				{label: "SA Bitstring", linkTo: "/SetupBitstringSA", id: "SetupBitstringSA"}
 			]
+		},
+		{
+			topic: "Cluster results",
+			pages: [{label: "results", linkTo: "/ClusterResults", id: "ClusterResults"}]
 		}
 	]
 };

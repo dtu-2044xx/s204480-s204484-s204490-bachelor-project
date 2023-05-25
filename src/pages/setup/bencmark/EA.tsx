@@ -1,10 +1,14 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {crossoverMethods, fitnessFunctions, mutationMethods} from "../../../functions";
+import {type BenchFileData} from "../../computation/Benchmark";
+import {type KSFileData} from "../../computation/KS";
+import {type TSPFileData} from "../../computation/TSP";
+import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultMu = 1;
@@ -12,6 +16,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
 	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultMutationProbability = 0;
 	const defaultCrossoverMethod = crossoverMethods[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
@@ -23,6 +28,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		bitstrSize: defaultBitstrSize,
 		fitnessFunc: defaultFitnessFunc,
 		mutationFunc: defaultMutationFunc,
+		mutationProbability: defaultMutationProbability,
 		amountOfRuns: defaultAmountOfRuns,
 		path: "",
 		problemType: "benchmark",
@@ -37,6 +43,10 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
+	const [, setPremadeFile] = useState<string | null>(null);
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+
 	appShellPropsSetter({
 		headerText: "EA Benchmark Setup",
 		footer: {
@@ -52,12 +62,25 @@ export default function SetupBenchmarkEA(): JSX.Element {
 			<Stack>
 				<Checkbox
 					id="turnOffComputationPage"
+					disabled={preComputed}
 					label="Turn off computation page"
 					checked={turnOffComputationPage}
 					onChange={(event) => {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Button
+					onClick={() => {
+						const ws = new WebSocket("ws://127.0.0.1:5556");
+
+						ws.onopen = () => {
+							// eslint-disable-next-line @typescript-eslint/quotes
+							ws.send('{"SetupObj":{"EABits":' + JSON.stringify(setupObj) + "}}");
+						};
+					}}
+				>
+					Send to cluster
+				</Button>
 			</Stack>
 		),
 		hide: {
@@ -70,12 +93,18 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		},
 		computation: {
 			validInput,
-			start: startEA,
+			start: preComputed
+				? () => {
+						console.log("Going to page: /ComputationBenchmark");
+				  }
+				: startEA,
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
 					: "/ComputationBenchmark",
-			state: {turnOffComputationPage}
+			state: {fileDataIn, turnOffComputationPage},
+			problem: "benchmark",
+			preComputed
 		}
 	});
 
@@ -118,6 +147,19 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<FilePicker
+				buttonText="Upload precomputed file"
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
+				defaultFilePath={""}
+				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
+			/>
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
@@ -145,6 +187,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="bitStrSize"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Bitstring size"
@@ -161,6 +204,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation method"
@@ -177,8 +221,43 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
+					<NumberInput
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationMethods[0].value &&
+							setupObj.mutationFunc !== mutationMethods[1].value
+						}
+						label={
+							<TextWithTooltip
+								text="Mutation Probability"
+								info={`Probability of flipping each bit. Only used with "${
+									mutationMethods[0].label === undefined
+										? mutationMethods[0].value
+										: mutationMethods[0].label
+								}" and "${
+									mutationMethods[1].label === undefined
+										? mutationMethods[1].value
+										: mutationMethods[1].label
+								}"`}
+								important="0 sets it to default."
+							/>
+						}
+						placeholder={String(defaultMutationProbability)}
+						min={0}
+						max={1}
+						precision={3}
+						onChange={(val: number) => {
+							setSetupObj({
+								...setupObj,
+								mutationProbability: val ?? defaultMutationProbability
+							});
+						}}
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Crossover method"
@@ -200,6 +279,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="fitnessFunc"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Fitness function"
@@ -218,6 +298,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="EA type"
@@ -237,6 +318,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip

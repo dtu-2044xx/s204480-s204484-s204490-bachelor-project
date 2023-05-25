@@ -1,4 +1,4 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
@@ -13,6 +13,8 @@ import {
 } from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -42,7 +44,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<BenchFileData | TSPFileData | KSFileData>();
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	// Object for containing all of the user's parameters
@@ -97,7 +99,18 @@ export default function SetupPermutationEA(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
-				<Checkbox label="Send to cluster" />
+				<Button
+					onClick={() => {
+						const ws = new WebSocket("ws://127.0.0.1:5556");
+
+						ws.onopen = () => {
+							// eslint-disable-next-line @typescript-eslint/quotes
+							ws.send('{"SetupObj":{"EAPerm":' + JSON.stringify(setupObj) + "}}");
+						};
+					}}
+				>
+					Send to cluster
+				</Button>
 			</Stack>
 		),
 		backTo: "/SetupPermutationEA",
@@ -115,14 +128,14 @@ export default function SetupPermutationEA(): JSX.Element {
 				? () => {
 						console.log(
 							"Going to page: ",
-							"/Computation" + setupObj.problemType.toUpperCase()
+							"/Computation" + String(setupObj.problemType.toUpperCase())
 						);
 				  }
 				: startPermEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationPermMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
+					: "/Computation" + String(setupObj.problemType.toUpperCase()),
 			state: {fileDataIn, turnOffComputationPage},
 			problem: setupObj.problemType,
 			preComputed
@@ -173,11 +186,6 @@ export default function SetupPermutationEA(): JSX.Element {
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
-		} else if (setupObj.crossMethod === "position") {
-			setValidInput(false);
-			setValidityLabel(
-				"Position based crossover has not been implemented yet, so please choose another crossover method."
-			);
 		} else if (setupObj.clusterComputation) {
 			invoke<boolean>("check_cluster_status")
 				.then((clusterReady) => {
@@ -206,7 +214,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	return (
 		<Stack className="page">
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -300,7 +308,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value."
+								text="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -318,7 +326,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change."
+								text="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -400,7 +408,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[2], crossoverMethods[3]]}
+						data={[crossoverMethods[0], crossoverMethods[2]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -430,31 +438,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, isPlusEa: val === "+" ?? defaultIsPlusEA});
 						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

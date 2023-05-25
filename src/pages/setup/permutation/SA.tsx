@@ -1,4 +1,4 @@
-import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
+import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
@@ -8,6 +8,8 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -38,7 +40,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
@@ -63,6 +65,18 @@ export default function SetupPermutationSA(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Button
+					onClick={() => {
+						const ws = new WebSocket("ws://127.0.0.1:5556");
+
+						ws.onopen = () => {
+							// eslint-disable-next-line @typescript-eslint/quotes
+							ws.send('{"SetupObj":{"SAPerm":' + JSON.stringify(setupObj) + "}}");
+						};
+					}}
+				>
+					Send to cluster
+				</Button>
 			</Stack>
 		),
 		hide: {
@@ -123,7 +137,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -171,7 +185,7 @@ export default function SetupPermutationSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="StartTemperature"
+						id="startTemperature"
 						disabled={preComputed}
 						className="test"
 						label={
@@ -182,6 +196,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						}
 						placeholder={String(defaultStartTemperature)}
 						min={0}
+						precision={2}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,
@@ -237,31 +252,6 @@ export default function SetupPermutationSA(): JSX.Element {
 						}}
 						searchable
 						nothingFound="Mutate Method not found"
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

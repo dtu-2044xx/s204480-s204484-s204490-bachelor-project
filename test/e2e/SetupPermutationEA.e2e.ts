@@ -147,16 +147,9 @@ describe("EA permutation setup page", () => {
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
-		it("Position based cross-over chosen", async () => {
-			await page.mu.setValue(2);
-			await changeSelect(page.crossoverMethod, "Position based crossover");
-			await expect(page.validity).toHaveText(
-				"Position based crossover has not been implemented yet, so please choose another crossover method."
-			);
-			await expect(page.startBtn).not.toBeClickable();
-		});
 		it("(mu,lambda) with an offspring size smaller than the population", async () => {
 			await changeSelect(page.crossoverMethod, "None");
+			await page.mu.setValue(2);
 			await changeSelect(page.eaType, "(µ,");
 			await expect(page.validity).toHaveText(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."

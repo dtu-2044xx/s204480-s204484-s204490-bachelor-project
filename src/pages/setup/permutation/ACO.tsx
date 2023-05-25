@@ -1,4 +1,4 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
@@ -8,6 +8,8 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -38,7 +40,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	/* Object for containing all of the user's parameters */
@@ -93,6 +95,20 @@ export default function SetupPermutationACO(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Button
+					onClick={() => {
+						const ws = new WebSocket("ws://127.0.0.1:5556");
+
+						ws.onopen = () => {
+							ws.send(
+								// eslint-disable-next-line @typescript-eslint/quotes
+								'{"SetupObj":{"MMASPerm":' + JSON.stringify(setupObj) + "}}"
+							);
+						};
+					}}
+				>
+					Send to cluster
+				</Button>
 			</Stack>
 		),
 		hide: {
@@ -176,6 +192,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
+
 	/**
 	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
 	 * Example inputs: '5s', '1h1m5s'.
@@ -199,7 +216,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -453,31 +470,6 @@ export default function SetupPermutationACO(): JSX.Element {
 							if (val === undefined) val = defaultMinPhero;
 							setSetupObj({...setupObj, minPhero: val});
 						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

@@ -2,8 +2,8 @@ import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
 class SetupPermutationEA {
-	get StartTemperature(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#StartTemperature");
+	get startTemperature(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#startTemperature");
 	}
 
 	get CoolingSchedule(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -59,8 +59,8 @@ describe("SA permutation setup page", () => {
 		await $("#backBtn").click();
 	});
 	it("Should not accept negative numbers as input", async () => {
-		await page.StartTemperature.setValue(-1);
+		await page.startTemperature.setValue(-1);
 		await browser.keys([Key.Tab]);
-		await expect(page.StartTemperature).toHaveValue("0");
+		await expect(page.startTemperature).toHaveValue("0.00");
 	});
 });

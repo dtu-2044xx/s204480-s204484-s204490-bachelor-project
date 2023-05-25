@@ -6,8 +6,8 @@ class SetupBenchmarkSA {
 		return $("#title");
 	}
 
-	get temp(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#temp");
+	get startTemperature(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#startTemperature");
 	}
 
 	get cooling(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -26,8 +26,8 @@ class SetupBenchmarkSA {
 		return $("#mutateMethod");
 	}
 
-	get mutateProb(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#mutateProb");
+	get mutatationProbability(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#mutatationProbability");
 	}
 
 	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -37,6 +37,16 @@ class SetupBenchmarkSA {
 	async open(): Promise<void> {
 		await $("#SetupBenchmarkSA").click();
 	}
+}
+
+async function changeSelect(
+	selectElem: ChainablePromiseElement<WebdriverIO.Element>,
+	value: string
+): Promise<void> {
+	await selectElem.setValue("a");
+	await browser.keys([Key.Ctrl, "a", Key.Backspace]);
+	await selectElem.setValue(value);
+	await browser.keys([Key.ArrowDown, Key.Enter]);
 }
 
 describe("SA benchmark setup page", () => {
@@ -61,19 +71,20 @@ describe("SA benchmark setup page", () => {
 		);
 		await $("#backBtn").click();
 	});
-	it("Should not allow temperatue and bitstring size to be 0 or less", async () => {
+	it("Should not allow startTemperatureeratue and bitstring size to be 0 or less", async () => {
 		await page.bitStrSize.setValue(0);
 		await browser.keys([Key.Tab]);
 		await expect(page.bitStrSize).toHaveValue("1");
-		await page.temp.setValue(-1);
+		await page.startTemperature.setValue(-1);
 		await page.bitStrSize.setValue(-1);
 		await browser.keys([Key.Tab]);
-		await expect(page.temp).toHaveValue("0");
+		await expect(page.startTemperature).toHaveValue("0.00");
 		await expect(page.bitStrSize).toHaveValue("1");
 	});
 	it("Should not allow mutation probability to be negative", async () => {
-		await page.mutateProb.setValue(-1);
+		await changeSelect(page.mutateMethod, "All");
+		await page.mutatationProbability.setValue(-1);
 		await browser.keys([Key.Tab]);
-		await expect(page.mutateProb).toHaveValue("0");
+		await expect(page.mutatationProbability).toHaveValue("0.000");
 	});
 });

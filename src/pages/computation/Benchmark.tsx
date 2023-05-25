@@ -2,7 +2,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import FitnessPlot from "../../components/FitnessPlot";
 import type {data_point} from "../../interfaces";
-import {strToBits} from "../../functions";
+import {exportData, strToBits} from "../../functions";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
@@ -10,7 +10,17 @@ import BenchmarkGraph from "../../components/BenchmarkGraph";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
-import {LoadingOverlay} from "@mantine/core";
+import {Button, LoadingOverlay} from "@mantine/core";
+
+export interface BenchFileData {
+	problemType: string;
+	bitstrSize: number;
+	solutions: number[][];
+	optimalSol: number[];
+	fitnesses: data_point[];
+	timeSpent: number;
+	bestFitness: number;
+}
 
 export default function ComputationBenchmark(): JSX.Element {
 	const location = useLocation();
@@ -31,6 +41,16 @@ export default function ComputationBenchmark(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
+	const fileDataOut: BenchFileData = {
+		problemType: "benchmark",
+		bitstrSize,
+		solutions,
+		optimalSol,
+		fitnesses,
+		timeSpent,
+		bestFitness
+	};
+
 	appShellPropsSetter({
 		headerText: "Benchmark",
 		hide: {
@@ -41,6 +61,17 @@ export default function ComputationBenchmark(): JSX.Element {
 			navBar: true,
 			BackToSetup: false
 		},
+		asideExtra: (
+			<Button
+				mb="lg"
+				disabled={!done}
+				onClick={() => {
+					exportData(fileDataOut);
+				}}
+			>
+				Download
+			</Button>
+		),
 		footer: {
 			data: [
 				{description: "Bit-string size", value: bitstrSize},
@@ -110,12 +141,23 @@ export default function ComputationBenchmark(): JSX.Element {
 			});
 			return;
 		}
-		intervalId = setInterval(() => {
-			fetchFromBackend();
-		}, 30);
-		return () => {
-			clearInterval(intervalId);
-		};
+		const fileDataIn: BenchFileData = location.state?.fileDataIn;
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
+		} else {
+			setBitstrSize(fileDataIn.bitstrSize);
+			setSolutions(fileDataIn.solutions);
+			setOptimalSol(fileDataIn.optimalSol);
+			setFitnesses(fileDataIn.fitnesses);
+			setTimeSpent(fileDataIn.timeSpent);
+			setBestFitness(fileDataIn.bestFitness);
+			setDone(true);
+		}
 	}, []);
 
 	const sol = hisGen < 0 ? solutions : solutions.slice(0, Number(hisGen) + 1);
