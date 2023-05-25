@@ -11,15 +11,15 @@ export interface AppShellProps {
 	aside?: {
 		data?: Array<{description: string; value: string | number}>;
 	};
-	asideExstra?: {download: any};
+	asideExtra?: JSX.Element;
 	hide?: {
 		navBar?: boolean;
 		aside?: boolean;
+		asideData?: boolean;
 		activeNav?: boolean;
 		startComputation?: boolean;
 		burger?: boolean;
 		BackToSetup?: boolean;
-		download?: boolean;
 	};
 	backTo?: string;
 	computation?: {

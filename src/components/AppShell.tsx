@@ -10,8 +10,7 @@ import {
 	Loader,
 	Aside,
 	Group,
-	ScrollArea,
-	Flex
+	ScrollArea
 } from "@mantine/core";
 import {Link, Outlet, useNavigate} from "react-router-dom";
 import {appShellPropsGetter} from "./AppShellProps";
@@ -158,14 +157,13 @@ export default function AppShellMain(): JSX.Element {
 					hiddenBreakpoint={width + 1}
 					width={{base: (appShellProps.hide?.aside ?? true) || !asideOpened ? 0 : 280}}
 				>
-					<Button
-						mb="lg"
-						hidden={appShellProps.hide?.download ?? true}
-						onClick={appShellProps?.asideExstra?.download}
+					{appShellProps.asideExtra}
+					<Aside.Section
+						hidden={appShellProps.hide?.asideData ?? true}
+						grow
+						component={ScrollArea}
+						type="never"
 					>
-						Download
-					</Button>
-					<Aside.Section grow component={ScrollArea} type="never">
 						<div
 							className="Aside-container"
 							style={{maxWidth: "100%", overflowX: "hidden"}}
@@ -229,7 +227,7 @@ export default function AppShellMain(): JSX.Element {
 								setAsideOpened((o) => !o);
 							}}
 						>
-							INFO
+							{appShellProps.hide?.asideData ?? true ? "Options" : "INFO"}
 						</Button>
 					</Group>
 				</Header>

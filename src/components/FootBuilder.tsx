@@ -1,4 +1,4 @@
-import {Divider, Flex, Grid, Group, SimpleGrid, Text} from "@mantine/core";
+import {Text} from "@mantine/core";
 import {type AppShellProps} from "./AppShellProps";
 
 export default function FootBuilder(input: AppShellProps): JSX.Element {

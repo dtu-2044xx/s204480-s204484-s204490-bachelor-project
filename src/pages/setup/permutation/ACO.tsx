@@ -69,11 +69,39 @@ export default function SetupPermutationACO(): JSX.Element {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="clusterComputation"
+					label="Use cluster computation"
+					checked={clusterComputation}
+					onChange={(event) => {
+						setClusterComputation(event.currentTarget.checked);
+						setSetupObj({
+							...setupObj,
+							clusterComputation: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Checkbox
+					id="turnOffComputationPage"
+					label="Turn off computation page"
+					disabled={preComputed}
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
@@ -480,30 +508,6 @@ export default function SetupPermutationACO(): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<Stack>
-				<Checkbox
-					disabled={preComputed || setupObj.amountOfRuns > 1}
-					id="clusterComputation"
-					label="Use cluster computation"
-					checked={clusterComputation}
-					onChange={(event) => {
-						setClusterComputation(event.currentTarget.checked);
-						setSetupObj({
-							...setupObj,
-							clusterComputation: event.currentTarget.checked
-						});
-					}}
-				/>
-				<Checkbox
-					id="turnOffComputationPage"
-					label="Turn off computation page"
-					disabled={preComputed}
-					checked={turnOffComputationPage}
-					onChange={(event) => {
-						setTurnOffComputationPage(event.currentTarget.checked);
-					}}
-				/>
-			</Stack>
 		</Stack>
 	);
 }

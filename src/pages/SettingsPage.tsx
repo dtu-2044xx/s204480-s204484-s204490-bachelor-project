@@ -68,7 +68,8 @@ export default function SettingsPage(settings: Settings): JSX.Element {
 				}}
 				error={validIp}
 				rightSection={
-					<Button className="input-right-section"
+					<Button
+						className="input-right-section"
 						onClick={() => {
 							const valid = ValidateIPaddress(settings.settingsParam.centralIp);
 							if (valid === "") {

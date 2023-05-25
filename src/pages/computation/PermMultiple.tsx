@@ -45,6 +45,7 @@ export default function ComputationPermMultiple(): JSX.Element {
 		hide: {
 			burger: true,
 			aside: showOverlay,
+			asideData: false,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false

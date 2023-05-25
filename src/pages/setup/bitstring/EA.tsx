@@ -65,11 +65,26 @@ export default function SetupBitstringEA(): JSX.Element {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					disabled={preComputed}
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
@@ -352,17 +367,6 @@ export default function SetupBitstringEA(): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<Stack>
-				<Checkbox
-					id="turnOffComputationPage"
-					disabled={preComputed}
-					label="Turn off computation page"
-					checked={turnOffComputationPage}
-					onChange={(event) => {
-						setTurnOffComputationPage(event.currentTarget.checked);
-					}}
-				/>
-			</Stack>
 		</Stack>
 	);
 }

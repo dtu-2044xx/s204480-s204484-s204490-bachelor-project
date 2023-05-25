@@ -36,6 +36,7 @@ export default function ComputationBenchmark(): JSX.Element {
 		hide: {
 			burger: true,
 			aside: showOverlay,
+			asideData: false,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false

@@ -130,7 +130,7 @@
 }
 
 .Loading-overlay {
-  height: 100%;
+  height: calc(100% - 30px);
   top: 30px;
 }
 
@@ -166,5 +166,5 @@
 .input-right-section {
   position: absolute;
   right: 0px;
-
 }
+

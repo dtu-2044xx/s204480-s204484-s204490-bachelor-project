@@ -9,7 +9,7 @@ import {stopPerm} from "../../services";
 import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
-import {LoadingOverlay, Stack} from "@mantine/core";
+import {Button, LoadingOverlay} from "@mantine/core";
 
 export interface StateData {
 	done: boolean;
@@ -100,12 +100,16 @@ export default function ComputationTSP(): JSX.Element {
 		hide: {
 			burger: true,
 			aside: showOverlay,
+			asideData: false,
 			startComputation: true,
 			navBar: true,
-			BackToSetup: false,
-			download: false
+			BackToSetup: false
 		},
-		asideExstra: {download: exportData},
+		asideExtra: (
+			<Button mb="lg" onClick={exportData}>
+				Download
+			</Button>
+		),
 		footer: {
 			data: [
 				{description: "Curr. fitness", value: bestFitness},
