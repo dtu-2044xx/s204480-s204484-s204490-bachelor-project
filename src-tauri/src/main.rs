@@ -114,33 +114,66 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
                     ea.set_index(index);
                     ea.set_start_time(start_time);
                     ea.run(&state);
-                    window_arc_clone
-                        .lock()
-                        .unwrap()
-                        .emit("computationDone", "Backend is done")
-                        .unwrap();
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
                     mmas.set_start_time(start_time);
                     mmas.run(&state);
-                    window_arc_clone
-                        .lock()
-                        .unwrap()
-                        .emit("computationDone", "Backend is done")
-                        .unwrap();
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
                     sa.set_start_time(start_time);
                     sa.run(&state);
-                    window_arc_clone
-                        .lock()
-                        .unwrap()
-                        .emit("computationDone", "Backend is done")
-                        .unwrap();
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
             }
         }))
@@ -236,33 +269,66 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
                     ea.set_index(index);
                     ea.set_start_time(start_time);
                     ea.run(&state);
-                    window_arc_clone
-                        .lock()
-                        .unwrap()
-                        .emit("computationDone", "Backend is done")
-                        .unwrap();
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
                     mmas.set_start_time(start_time);
                     mmas.run(&state);
-                    window_arc_clone
-                        .lock()
-                        .unwrap()
-                        .emit("computationDone", "Backend is done")
-                        .unwrap();
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
                     sa.set_start_time(start_time);
                     sa.run(&state);
-                    window_arc_clone
-                        .lock()
-                        .unwrap()
-                        .emit("computationDone", "Backend is done")
-                        .unwrap();
+                    let mut done: bool = true;
+                    let multi_lock = state.multi.lock().unwrap();
+                    for i in 0..multi_lock.finished_runs.len() {
+                        if !multi_lock.finished_runs[i] {
+                            done = false;
+                            break;
+                        }
+                    }
+                    drop(multi_lock);
+                    if done {
+                        window_arc_clone
+                            .lock()
+                            .unwrap()
+                            .emit("computationDone", "Backend is done")
+                            .unwrap();
+                    }
                 }
             }
         }));
