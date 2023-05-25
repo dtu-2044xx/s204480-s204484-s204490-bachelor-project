@@ -1,4 +1,7 @@
-use std::sync::{mpsc, Arc, Mutex};
+use std::{
+    sync::{mpsc, Arc, Mutex},
+    time::Instant,
+};
 
 use bit_vec::BitVec;
 use ts_rs::TS;
@@ -77,6 +80,8 @@ pub struct ComputationEAPerm {
     cluster_computation: bool,
     index: usize,
     problem_instance: ProblemInstances,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 impl PermComputation for ComputationEAPerm {
@@ -84,7 +89,6 @@ impl PermComputation for ComputationEAPerm {
     /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
     /// Finishes when an end condition is reached.
     fn run(&mut self, state: &PermState) {
-        let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let mut population: PermPopulation;
         match self.problem_instance.clone() {
@@ -273,7 +277,7 @@ impl PermComputation for ComputationEAPerm {
             multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution.clone();
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let optimal_fitness: f64;
@@ -301,7 +305,7 @@ impl PermComputation for ComputationEAPerm {
                 optimal_fitness,
                 absolute_difference,
                 percentage_difference,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -373,7 +377,12 @@ impl ComputationEAPerm {
             deterministic_search: setup.deterministic_search,
             index: 0,
             problem_instance,
+            start_time: Instant::now(),
         }
+    }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
     }
 
     pub fn set_index(&mut self, index: usize) {

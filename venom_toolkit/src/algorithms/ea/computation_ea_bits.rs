@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use bit_vec::BitVec;
 use rand::{thread_rng, Rng};
 use ts_rs::TS;
@@ -79,12 +81,13 @@ pub struct ComputationEABits {
     index: usize,
     problem_instance: ProblemInstances,
     end_conditions: Option<EndConditions>,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 /// ComputationEABits derives from the Computation interface
 impl BitComputation for ComputationEABits {
     fn run(&mut self, state: &BitState) {
-        let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         self.population.calculate_fitness();
         let mut best_fitness: f64 = self.population.get_fittest().get_fitness();
@@ -177,7 +180,7 @@ impl BitComputation for ComputationEABits {
                 }
             }
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let solution = self.population.get_fittest().get_solution().to_bytes();
@@ -188,7 +191,7 @@ impl BitComputation for ComputationEABits {
                 fitness,
                 generation,
                 done,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -300,8 +303,14 @@ impl ComputationEABits {
             problem_instance,
             end_conditions,
             crossover_func: string_to_crossover_enum(setup.crossover_func),
+            start_time: Instant::now(),
         }
     }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
     pub fn set_index(&mut self, index: usize) {
         self.index = index;
     }

@@ -7,6 +7,7 @@ use std::{
     collections::VecDeque,
     sync::{Arc, Mutex},
     thread::spawn,
+    time::Instant,
 };
 
 use tauri::State;
@@ -73,6 +74,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
     }
     let mut array_of_runs = vec![];
     let window_arc = Arc::new(Mutex::new(window));
+    let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = PermState {
             gen_data: arc.gen_data.clone(),
@@ -111,6 +113,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
+                    ea.set_start_time(start_time);
                     ea.run(&state);
                     window_arc_clone
                         .lock()
@@ -121,6 +124,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
+                    mmas.set_start_time(start_time);
                     mmas.run(&state);
                     window_arc_clone
                         .lock()
@@ -131,6 +135,7 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
+                    sa.set_start_time(start_time);
                     sa.run(&state);
                     window_arc_clone
                         .lock()
@@ -194,6 +199,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
     }
     let mut array_of_runs = vec![];
     let window_arc = Arc::new(Mutex::new(window));
+    let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = BitState {
             gen_data: arc.gen_data.clone(),
@@ -231,6 +237,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
+                    ea.set_start_time(start_time);
                     ea.run(&state);
                     window_arc_clone
                         .lock()
@@ -241,6 +248,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
+                    mmas.set_start_time(start_time);
                     mmas.run(&state);
                     window_arc_clone
                         .lock()
@@ -251,6 +259,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
+                    sa.set_start_time(start_time);
                     sa.run(&state);
                     window_arc_clone
                         .lock()

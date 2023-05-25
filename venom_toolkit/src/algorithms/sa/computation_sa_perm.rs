@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use rand::Rng;
 use ts_rs::TS;
 
@@ -52,6 +54,8 @@ pub struct ComputationSAPerm {
     alpha: f64,
     index: usize,
     problem_instance: ProblemInstances,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 impl PermComputation for ComputationSAPerm {
@@ -59,7 +63,6 @@ impl PermComputation for ComputationSAPerm {
     /// Starts the SA computation.
     /// Finishes when temperature reaches 0.
     fn run(&mut self, state: &PermState) {
-        let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let mut solution: PermSolution;
         match self.problem_instance.clone() {
@@ -157,7 +160,7 @@ impl PermComputation for ComputationSAPerm {
             multi_lock.measurements[self.index] = fitness;
             multi_lock.solutions[self.index] = solution_u8.clone();
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let optimal_fitness: f64;
@@ -185,7 +188,7 @@ impl PermComputation for ComputationSAPerm {
                 optimal_fitness,
                 absolute_difference,
                 percentage_difference,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -232,6 +235,7 @@ impl ComputationSAPerm {
             alpha: 0.,
             index: 0,
             problem_instance,
+            start_time: Instant::now(),
         }
     }
     pub fn cool(&self, temperature: f64) -> f64 {
@@ -239,6 +243,10 @@ impl ComputationSAPerm {
             CoolingSchedule::Linear => temperature - 1.,
             CoolingSchedule::Exponential => temperature * self.alpha,
         }
+    }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
     }
 
     pub fn set_index(&mut self, index: usize) {

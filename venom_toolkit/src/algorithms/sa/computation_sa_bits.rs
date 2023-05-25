@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use bit_vec::BitVec;
 use rand::Rng;
 use ts_rs::TS;
@@ -63,11 +65,12 @@ pub struct ComputationSABits {
     alpha: f64,
     index: usize,
     problem_instance: ProblemInstances,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 impl BitComputation for ComputationSABits {
     fn run(&mut self, state: &BitState) {
-        let start_time = std::time::Instant::now();
         let mut sent_immutable_data = false;
         let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature;
@@ -163,7 +166,7 @@ impl BitComputation for ComputationSABits {
                 }
             }
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let solution_front = solution.get_solution().to_bytes();
@@ -174,7 +177,7 @@ impl BitComputation for ComputationSABits {
                 fitness,
                 generation,
                 done,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
@@ -250,7 +253,12 @@ impl ComputationSABits {
             alpha,
             index: 0,
             problem_instance,
+            start_time: Instant::now(),
         }
+    }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
     }
 
     pub fn cool(&self, temperature: f64) -> f64 {
@@ -311,6 +319,7 @@ mod test {
             alpha: 0.,
             index: 0,
             problem_instance: ProblemInstances::Benchmark,
+            start_time: Instant::now(),
         };
         let temperature_1: f64 = sa.cool(sa.start_temperature);
         assert_eq!(temperature_1, 1999.);

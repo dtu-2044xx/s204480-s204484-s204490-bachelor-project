@@ -1,3 +1,5 @@
+use std::time::Instant;
+
 use bit_vec::BitVec;
 use ts_rs::TS;
 
@@ -51,6 +53,8 @@ pub struct ComputationMMASBits {
     fitness_func: FitnessFunction,
     bitstr_size: usize,
     index: usize,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    pub start_time: Instant,
 }
 
 impl ComputationMMASBits {
@@ -95,8 +99,14 @@ impl ComputationMMASBits {
             fitness_func,
             bitstr_size: setup.bitstr_size,
             index: 0,
+            start_time: Instant::now(),
         }
     }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
     pub fn set_index(&mut self, index: usize) {
         self.index = index;
     }
@@ -104,7 +114,6 @@ impl ComputationMMASBits {
 
 impl BitComputation for ComputationMMASBits {
     fn run(&mut self, state: &BitState) {
-        let start_time = std::time::Instant::now();
         let mut sent_bitstr_size = false;
         let mut best_fitness: f64 = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
@@ -167,7 +176,7 @@ impl BitComputation for ComputationMMASBits {
 
             multi_lock.measurements[self.index] = self.current_generation as f64;
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let fitness = self.solution.get_fitness();
@@ -179,7 +188,7 @@ impl BitComputation for ComputationMMASBits {
                 fitness,
                 generation,
                 done,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
