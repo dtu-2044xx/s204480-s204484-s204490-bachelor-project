@@ -103,7 +103,7 @@ pub struct BitMultiData {
 /// A state struct for sharing data about a benchmark run
 pub struct BitState {
     /// A vector containing `BitGenData` objects. It is used like a FIFO queue.
-    pub gen_data: Arc<Mutex<Vec<BitGenData>>>,
+    pub gen_data: Arc<Mutex<VecDeque<BitGenData>>>,
     /// A next-in-line mutex. Whoever holds it is guarenteed to gain access to the `PermGenData` vector once its mutex is unlocked.
     pub next: Arc<Mutex<u8>>,
     /// A boolean indicating if the current run should terminate ASAP, i.e. if the user went back to setup.
@@ -203,5 +203,8 @@ pub mod cluster {
         TSPFileData(TSPFileData),
         AskedForTSP,
         TSPFiles(Vec<TSPFileData>),
+        BenchFileData(BenchFileData),
+        BenchFiles(Vec<BenchFileData>),
+        AskedForBench,
     }
 }

@@ -1,4 +1,4 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
@@ -269,6 +269,20 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
 						}}
 					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								// eslint-disable-next-line @typescript-eslint/quotes
+								ws.send('{"SetupObj":{"EABits":' + JSON.stringify(setupObj) + "}}");
+							};
+						}}
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
 			<Stack>

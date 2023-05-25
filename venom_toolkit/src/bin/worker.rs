@@ -6,14 +6,17 @@ use std::{
 };
 use venom_toolkit::{
     algorithms::{
-        aco::mmas::computation_mmas_perm::ComputationMMASPerm,
-        ea::computation_ea_perm::ComputationEAPerm, sa::computation_sa_perm::ComputationSAPerm,
+        aco::mmas::{
+            computation_mmas_bits::ComputationMMASBits, computation_mmas_perm::ComputationMMASPerm,
+        },
+        ea::{computation_ea_bits::ComputationEABits, computation_ea_perm::ComputationEAPerm},
+        sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
     },
     communication::{
-        cluster::{DataPoint, MessageContent, StateData, TSPFileData},
-        PermMultiData, PermState,
+        cluster::{BenchFileData, DataPoint, MessageContent, StateData, TSPFileData},
+        BitMultiData, BitState, PermMultiData, PermState,
     },
-    computations::PermComputation,
+    computations::{BitComputation, PermComputation},
     searchspace::perm_solution::PermSolution,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
@@ -106,9 +109,28 @@ impl Handler for Worker {
                             multi: Arc::new(Mutex::new(init_perm_multi_data)),
                             ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
                         };
-                        let is_perm_run = true;
+
+                        let init_bit_multi_data = BitMultiData {
+                            measurements: vec![0.; 1],
+                            begun_runs: vec![false; 1],
+                            finished_runs: vec![false; 1],
+                            done: false,
+                            time_spent: 0,
+                        };
+
+                        let bit_state = BitState {
+                            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                            bitstr_size: Arc::new(Mutex::new(0)),
+                            next: Arc::new(Mutex::new(0)),
+                            stop: Arc::new(Mutex::new(false)),
+                            multi: Arc::new(Mutex::new(init_bit_multi_data)),
+                        };
+
+                        let is_perm_run: bool;
+                        let mut is_bench_run = true;
                         match setup {
                             venom_toolkit::enumerators::SetupObjs::EAPerm(mut setup) => {
+                                is_perm_run = true;
                                 setup.cluster_computation = false;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
                                 let mut ea = ComputationEAPerm::new(setup);
@@ -116,6 +138,7 @@ impl Handler for Worker {
                                 ea.run(&perm_state);
                             }
                             venom_toolkit::enumerators::SetupObjs::MMASPerm(mut setup) => {
+                                is_perm_run = true;
                                 setup.cluster_computation = false;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
                                 let mut mmas = ComputationMMASPerm::new(setup);
@@ -123,24 +146,51 @@ impl Handler for Worker {
                                 mmas.run(&perm_state);
                             }
                             venom_toolkit::enumerators::SetupObjs::SAPerm(mut setup) => {
+                                is_perm_run = true;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
                                 let mut sa = ComputationSAPerm::new(setup);
                                 sa.set_index(0);
                                 sa.run(&perm_state);
                             }
-                            _ => {}
+                            venom_toolkit::enumerators::SetupObjs::EABits(setup) => {
+                                is_perm_run = false;
+                                match setup.problem_type.as_str() {
+                                    "benchmark" => {
+                                        is_bench_run = true;
+                                    }
+                                    "ks" => {
+                                        is_bench_run = false;
+                                    }
+                                    _ => panic!("Unknown problem for the bitstring searchspace"),
+                                }
+                                let mut ea = ComputationEABits::new(setup);
+                                ea.set_index(0);
+                                ea.run(&bit_state);
+                            }
+                            venom_toolkit::enumerators::SetupObjs::SABits(setup) => {
+                                is_perm_run = false;
+                                let mut sa = ComputationSABits::new(setup);
+                                sa.set_index(0);
+                                sa.run(&bit_state);
+                            }
+                            venom_toolkit::enumerators::SetupObjs::MMASBits(setup) => {
+                                is_perm_run = false;
+                                let mut mmas = ComputationMMASBits::new(setup);
+                                mmas.set_index(0);
+                                mmas.run(&bit_state);
+                            }
                         }
                         if is_perm_run {
                             // Create data file
                             let gen_data_lock = perm_state.gen_data.lock().unwrap();
-    
+
                             let last_gen = gen_data_lock.back().unwrap();
-    
+
                             let mut fitnesses = vec![];
                             let mut generations = vec![];
                             let mut solution_history = vec![];
                             let mut fitness_data = vec![];
-    
+
                             for gen in gen_data_lock.iter() {
                                 fitnesses.push(gen.fitness);
                                 generations.push(gen.generation);
@@ -150,16 +200,16 @@ impl Handler for Worker {
                                     fitness: gen.fitness,
                                 });
                             }
-    
+
                             let state_data = StateData {
                                 done: true,
                                 fitnesses,
                                 generations,
                                 solution: last_gen.solution.clone(),
                             };
-    
+
                             let genes_lock = perm_state.tsp_instance.lock().unwrap();
-    
+
                             let filedata = TSPFileData {
                                 problem_type: "tsp".to_string(),
                                 absolute_difference: last_gen.absolute_difference,
@@ -174,11 +224,60 @@ impl Handler for Worker {
                                 state_data,
                                 genes: genes_lock.clone(),
                             };
-    
+
                             // Send data file to central
                             let state = MessageContent::TSPFileData(filedata);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
+                        } else if is_bench_run {
+                            // Create data file
+                            let gen_data_lock = bit_state.gen_data.lock().unwrap();
+                            let last_gen = gen_data_lock.back().unwrap();
+
+                            let bitstr_size = *bit_state.bitstr_size.lock().unwrap();
+                            let optimal_sol = vec![1; bitstr_size];
+
+                            let mut fitnesses = vec![];
+                            let mut solutions = vec![];
+
+                            for gen in gen_data_lock.iter() {
+                                fitnesses.push(DataPoint {
+                                    gen_s: gen.generation.to_string(),
+                                    fitness: gen.fitness,
+                                });
+                                // Convert vector of bytes into bitstring
+                                let mut bitstring = String::new();
+                                for byte in gen.solution.iter() {
+                                    bitstring = format!("{bitstring}{:08b}", byte);
+                                }
+                                // Convert bitstring to vector of usize
+                                let mut solution = vec![];
+                                for c in bitstring.chars() {
+                                    if c == '1' {
+                                        solution.push(1)
+                                    } else {
+                                        solution.push(0)
+                                    }
+                                }
+                                solutions.push(solution);
+                            }
+
+                            let filedata = BenchFileData {
+                                best_fitness: last_gen.fitness,
+                                bitstr_size,
+                                optimal_sol,
+                                time_spent: last_gen.time_spent,
+                                problem_type: "benchmark".to_string(),
+                                fitnesses,
+                                solutions,
+                            };
+
+                            // Send data file to central
+                            let state = MessageContent::BenchFileData(filedata);
+                            let json = serde_json::to_string(&state).unwrap();
+                            let _ = self.out.send(json);
+                        } else {
+                            todo!()
                         }
                     }
                     MessageContent::AskedForWork => {}
@@ -188,6 +287,9 @@ impl Handler for Worker {
                     MessageContent::WorkerConnected => {}
                     MessageContent::AskedForTSP => {}
                     MessageContent::TSPFiles(_) => {}
+                    MessageContent::BenchFileData(_) => {}
+                    MessageContent::BenchFiles(_) => {}
+                    MessageContent::AskedForBench => {}
                 },
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);

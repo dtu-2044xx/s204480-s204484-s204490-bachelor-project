@@ -5,7 +5,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 use venom_toolkit::{
-    communication::cluster::{MessageContent, TSPFileData},
+    communication::cluster::{BenchFileData, MessageContent, TSPFileData},
     enumerators::SetupObjs,
     searchspace::perm_solution::PermSolution,
 };
@@ -29,6 +29,7 @@ struct Central {
     request_amount: Arc<Mutex<usize>>,
     work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
     tsp_files: Arc<Mutex<Vec<TSPFileData>>>,
+    bench_files: Arc<Mutex<Vec<BenchFileData>>>,
 }
 
 impl Handler for Central {
@@ -140,8 +141,29 @@ impl Handler for Central {
                         drop(tsp_files_lock);
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
+                        
                         println!("Sent tsp files");
                     }
+                    MessageContent::AskedForBench => {
+                        let bench_files_lock = self.bench_files.lock().unwrap();
+                        let state = MessageContent::BenchFiles(bench_files_lock.to_vec());
+                        drop(bench_files_lock);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.send(json);
+    
+                        println!("Sent bench files");
+                    }
+                    MessageContent::BenchFileData(file) => {
+                        // Receives file from a worker, and stores it
+                        println!("Received bench file");
+                        let mut bench_files_lock = self.bench_files.lock().unwrap();
+                        bench_files_lock.push(file);
+                        let state = MessageContent::BenchFiles(bench_files_lock.to_vec());
+                        drop(bench_files_lock);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
+                    }
+                    MessageContent::BenchFiles(_) => {}
                     MessageContent::TSPFiles(_) => {}
                     MessageContent::NotifyWorkers => {}
                 },
@@ -184,6 +206,7 @@ fn main() {
     let workers = Arc::new(Mutex::new(0));
     let ea_perm_queue = Arc::new(Mutex::new(VecDeque::new()));
     let tsp_files = Arc::new(Mutex::new(vec![]));
+    let bench_files = Arc::new(Mutex::new(vec![]));
     listen(addr, |out| Central {
         out,
         sols: Arc::clone(&sols),
@@ -191,6 +214,7 @@ fn main() {
         workers: Arc::clone(&workers),
         work_queue: Arc::clone(&ea_perm_queue),
         tsp_files: Arc::clone(&tsp_files),
+        bench_files: Arc::clone(&bench_files),
     })
     .unwrap()
 }

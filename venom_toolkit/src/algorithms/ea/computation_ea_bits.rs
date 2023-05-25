@@ -209,7 +209,7 @@ impl BitComputation for ComputationEABits {
 
             drop(next_lock);
 
-            gen_data_lock.push(data);
+            gen_data_lock.push_back(data);
 
             drop(gen_data_lock);
         }
