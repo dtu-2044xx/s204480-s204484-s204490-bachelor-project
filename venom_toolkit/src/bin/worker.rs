@@ -92,7 +92,6 @@ impl Handler for Worker {
                         let _ = self.out.send(json);
                     }
                     MessageContent::SetupObj(setup) => {
-                        // Run the algorithm correct algorithm
                         let init_perm_multi_data = PermMultiData {
                             measurements: vec![0.; 1],
                             solutions: vec![vec![]; 1],
@@ -128,8 +127,11 @@ impl Handler for Worker {
 
                         let is_perm_run: bool;
                         let mut is_bench_run = true;
+                        let problem_type: String;
+                        // Run the correct algorithm
                         match setup {
                             venom_toolkit::enumerators::SetupObjs::EAPerm(mut setup) => {
+                                problem_type = setup.problem_type.clone();
                                 is_perm_run = true;
                                 setup.cluster_computation = false;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
@@ -138,6 +140,7 @@ impl Handler for Worker {
                                 ea.run(&perm_state);
                             }
                             venom_toolkit::enumerators::SetupObjs::MMASPerm(mut setup) => {
+                                problem_type = setup.problem_type.clone();
                                 is_perm_run = true;
                                 setup.cluster_computation = false;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
@@ -146,6 +149,7 @@ impl Handler for Worker {
                                 mmas.run(&perm_state);
                             }
                             venom_toolkit::enumerators::SetupObjs::SAPerm(mut setup) => {
+                                problem_type = setup.problem_type.clone();
                                 is_perm_run = true;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
                                 let mut sa = ComputationSAPerm::new(setup);
@@ -156,9 +160,11 @@ impl Handler for Worker {
                                 is_perm_run = false;
                                 match setup.problem_type.as_str() {
                                     "benchmark" => {
+                                        problem_type = "benchmark".to_string();
                                         is_bench_run = true;
                                     }
                                     "ks" => {
+                                        problem_type = "ks".to_string();
                                         is_bench_run = false;
                                     }
                                     _ => panic!("Unknown problem for the bitstring searchspace"),
@@ -169,66 +175,84 @@ impl Handler for Worker {
                             }
                             venom_toolkit::enumerators::SetupObjs::SABits(setup) => {
                                 is_perm_run = false;
+                                match setup.problem_type.as_str() {
+                                    "benchmark" => {
+                                        problem_type = "benchmark".to_string();
+                                        is_bench_run = true;
+                                    }
+                                    "ks" => {
+                                        problem_type = "ks".to_string();
+                                        is_bench_run = false;
+                                    }
+                                    _ => panic!("Unknown problem for the bitstring searchspace"),
+                                }
                                 let mut sa = ComputationSABits::new(setup);
                                 sa.set_index(0);
                                 sa.run(&bit_state);
                             }
                             venom_toolkit::enumerators::SetupObjs::MMASBits(setup) => {
                                 is_perm_run = false;
+                                is_bench_run = true;
+                                problem_type = "benchmark".to_string();
                                 let mut mmas = ComputationMMASBits::new(setup);
                                 mmas.set_index(0);
                                 mmas.run(&bit_state);
                             }
                         }
                         if is_perm_run {
-                            // Create data file
-                            let gen_data_lock = perm_state.gen_data.lock().unwrap();
+                            match problem_type.as_str() {
+                                "tsp" => {
+                                    // Create data file
+                                    let gen_data_lock = perm_state.gen_data.lock().unwrap();
 
-                            let last_gen = gen_data_lock.back().unwrap();
+                                    let last_gen = gen_data_lock.back().unwrap();
 
-                            let mut fitnesses = vec![];
-                            let mut generations = vec![];
-                            let mut solution_history = vec![];
-                            let mut fitness_data = vec![];
+                                    let mut fitnesses = vec![];
+                                    let mut generations = vec![];
+                                    let mut solution_history = vec![];
+                                    let mut fitness_data = vec![];
 
-                            for gen in gen_data_lock.iter() {
-                                fitnesses.push(gen.fitness);
-                                generations.push(gen.generation);
-                                solution_history.push(gen.solution.clone());
-                                fitness_data.push(DataPoint {
-                                    gen_s: gen.generation.to_string(),
-                                    fitness: gen.fitness,
-                                });
+                                    for gen in gen_data_lock.iter() {
+                                        fitnesses.push(gen.fitness);
+                                        generations.push(gen.generation);
+                                        solution_history.push(gen.solution.clone());
+                                        fitness_data.push(DataPoint {
+                                            gen_s: gen.generation.to_string(),
+                                            fitness: gen.fitness,
+                                        });
+                                    }
+
+                                    let state_data = StateData {
+                                        done: true,
+                                        fitnesses,
+                                        generations,
+                                        solution: last_gen.solution.clone(),
+                                    };
+
+                                    let genes_lock = perm_state.tsp_instance.lock().unwrap();
+
+                                    let filedata = TSPFileData {
+                                        problem_type: "tsp".to_string(),
+                                        absolute_difference: last_gen.absolute_difference,
+                                        percentage_difference: last_gen.percentage_difference,
+                                        time_spent: last_gen.time_spent,
+                                        optimal_fitness: last_gen.optimal_fitness,
+                                        best_fitness: last_gen.fitness,
+                                        generation: last_gen.generation,
+                                        start_drawing: true,
+                                        fitness_data,
+                                        solution_history,
+                                        state_data,
+                                        genes: genes_lock.clone(),
+                                    };
+
+                                    // Send data file to central
+                                    let state = MessageContent::TSPFileData(filedata);
+                                    let json = serde_json::to_string(&state).unwrap();
+                                    let _ = self.out.send(json);
+                                }
+                                _ => panic!("Unknown problem for the permutation searchspace"),
                             }
-
-                            let state_data = StateData {
-                                done: true,
-                                fitnesses,
-                                generations,
-                                solution: last_gen.solution.clone(),
-                            };
-
-                            let genes_lock = perm_state.tsp_instance.lock().unwrap();
-
-                            let filedata = TSPFileData {
-                                problem_type: "tsp".to_string(),
-                                absolute_difference: last_gen.absolute_difference,
-                                percentage_difference: last_gen.percentage_difference,
-                                time_spent: last_gen.time_spent,
-                                optimal_fitness: last_gen.optimal_fitness,
-                                best_fitness: last_gen.fitness,
-                                generation: last_gen.generation,
-                                start_drawing: true,
-                                fitness_data,
-                                solution_history,
-                                state_data,
-                                genes: genes_lock.clone(),
-                            };
-
-                            // Send data file to central
-                            let state = MessageContent::TSPFileData(filedata);
-                            let json = serde_json::to_string(&state).unwrap();
-                            let _ = self.out.send(json);
                         } else if is_bench_run {
                             // Create data file
                             let gen_data_lock = bit_state.gen_data.lock().unwrap();

@@ -141,7 +141,7 @@ impl Handler for Central {
                         drop(tsp_files_lock);
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
-                        
+
                         println!("Sent tsp files");
                     }
                     MessageContent::AskedForBench => {
@@ -150,7 +150,7 @@ impl Handler for Central {
                         drop(bench_files_lock);
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
-    
+
                         println!("Sent bench files");
                     }
                     MessageContent::BenchFileData(file) => {

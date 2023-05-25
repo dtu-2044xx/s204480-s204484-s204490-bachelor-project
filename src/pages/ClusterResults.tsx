@@ -22,13 +22,13 @@ export default function ClusterResults(): JSX.Element {
 			ws.send('"AskedForTSP"');
 			// eslint-disable-next-line @typescript-eslint/quotes
 			ws.send('"AskedForBench"');
-			console.log("Sent setup");
+			console.log("Asked for files");
 		};
 
 		ws.onmessage = function (event) {
 			const tspJSON: tsp = JSON.parse(event.data);
 			if ("TSPFiles" in tspJSON) setTspFiles(tspJSON.TSPFiles);
-			setTspFiles([]);
+
 			const benchJSON: bench = JSON.parse(event.data);
 			if ("BenchFiles" in benchJSON) setBenchFiles(benchJSON.BenchFiles);
 		};
@@ -55,6 +55,7 @@ export default function ClusterResults(): JSX.Element {
 			const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
 				JSON.stringify(item)
 			)}`;
+			console.log(item.bestFitness);
 			return (
 				<div key={index}>
 					<a href={jsonString} download={String(item.bestFitness) + ".json"}>
