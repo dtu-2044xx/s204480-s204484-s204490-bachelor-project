@@ -439,7 +439,7 @@ export default function SetupPermutationEA(): JSX.Element {
 
 							ws.onopen = () => {
 								// eslint-disable-next-line @typescript-eslint/quotes
-								ws.send('{"EAPermSetup":' + JSON.stringify(setupObj) + "}");
+								ws.send('{"SetupObj":{"EAPerm":' + JSON.stringify(setupObj) + "}}");
 							};
 						}}
 					>

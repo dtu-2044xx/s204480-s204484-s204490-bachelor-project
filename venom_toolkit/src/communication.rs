@@ -116,9 +116,9 @@ pub struct BitState {
 
 pub mod cluster {
     use crate::algorithms::{
-        aco::mmas::pheromones_perm::PheromonesPerm, ea::computation_ea_perm::EAPermSetup,
+        aco::mmas::pheromones_perm::PheromonesPerm,
     };
-    use crate::enumerators::CrossOverFunction;
+    use crate::enumerators::{CrossOverFunction, SetupObjs};
     use crate::problems::ProblemInstances;
     use crate::searchspace::graph::Node;
     use crate::searchspace::perm_solution::PermSolution;
@@ -199,7 +199,7 @@ pub mod cluster {
         },
         WorkerConnected,
         CheckStatus,
-        EAPermSetup(EAPermSetup),
+        SetupObj(SetupObjs),
         NotifyWorkers,
         AskedForWork,
         TSPFileData(TSPFileData),

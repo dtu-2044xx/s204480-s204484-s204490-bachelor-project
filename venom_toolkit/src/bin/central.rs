@@ -5,9 +5,8 @@ use std::{
     sync::{Arc, Mutex},
 };
 use venom_toolkit::{
-    algorithms::ea::computation_ea_perm::EAPermSetup,
     communication::cluster::{MessageContent, TSPFileData},
-    searchspace::perm_solution::PermSolution,
+    searchspace::perm_solution::PermSolution, enumerators::SetupObjs,
 };
 use ws::{listen, Handler, Message, Sender};
 
@@ -27,7 +26,7 @@ struct Central {
     sols: Arc<Mutex<Vec<PermSolution>>>,
     workers: Arc<Mutex<usize>>,
     request_amount: Arc<Mutex<usize>>,
-    ea_perm_queue: Arc<Mutex<VecDeque<EAPermSetup>>>,
+    work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
     tsp_files: Arc<Mutex<Vec<TSPFileData>>>,
 }
 
@@ -103,9 +102,9 @@ impl Handler for Central {
                         }
                         drop(workers_lock);
                     }
-                    MessageContent::EAPermSetup(setup) => {
-                        // Receive push setup object into queue
-                        let mut ea_perm_lock = self.ea_perm_queue.lock().unwrap();
+                    MessageContent::SetupObj(setup) => {
+                        // Receive EA perm setup object, which is pushed into queue
+                        let mut ea_perm_lock = self.work_queue.lock().unwrap();
                         ea_perm_lock.push_back(setup);
                         // Notify workers
                         let state = MessageContent::NotifyWorkers;
@@ -121,10 +120,10 @@ impl Handler for Central {
                     }
                     MessageContent::AskedForWork => {
                         // Asked by worker to receive a setup object
-                        let mut ea_perm_lock = self.ea_perm_queue.lock().unwrap();
+                        let mut ea_perm_lock = self.work_queue.lock().unwrap();
                         let setup = ea_perm_lock.pop_front().unwrap();
                         drop(ea_perm_lock);
-                        let state = MessageContent::EAPermSetup(setup);
+                        let state = MessageContent::SetupObj(setup);
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
                     }
@@ -182,7 +181,7 @@ fn main() {
         sols: Arc::clone(&sols),
         request_amount: Arc::clone(&request_amount),
         workers: Arc::clone(&workers),
-        ea_perm_queue: Arc::clone(&ea_perm_queue),
+        work_queue: Arc::clone(&ea_perm_queue),
         tsp_files: Arc::clone(&tsp_files),
     })
     .unwrap()
