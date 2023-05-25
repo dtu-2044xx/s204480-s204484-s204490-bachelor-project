@@ -9,6 +9,16 @@ import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
 import {LoadingOverlay} from "@mantine/core";
+import {exportData} from "../../functions";
+
+export interface KSFileData {
+	problemType: string;
+	bestFitness: number;
+	currentGeneration: number;
+	solutions: string[];
+	fitnesses: data_point[];
+	timeSpent: number;
+}
 
 export default function ComputationKnapsack(): JSX.Element {
 	const location = useLocation();
@@ -26,6 +36,15 @@ export default function ComputationKnapsack(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 
+	const fileDataOut: KSFileData = {
+		problemType: "ks",
+		bestFitness,
+		fitnesses,
+		currentGeneration,
+		solutions,
+		timeSpent
+	};
+
 	appShellPropsSetter({
 		headerText: "Benchmark",
 		hide: {
@@ -33,7 +52,13 @@ export default function ComputationKnapsack(): JSX.Element {
 			aside: showOverlay,
 			startComputation: true,
 			navBar: true,
-			BackToSetup: false
+			BackToSetup: false,
+			download: !done
+		},
+		asideExstra: {
+			download: () => {
+				exportData(fileDataOut);
+			}
 		},
 		footer: {
 			data: [
@@ -75,8 +100,8 @@ export default function ComputationKnapsack(): JSX.Element {
 						]);
 						setBestFitness(gen.fitness);
 						setCurrentGeneration(gen.generation);
+						setSolutions(solutionHistory);
 					});
-					setSolutions(solutionHistory);
 				})
 				.catch(() => {
 					console.log("Failed to send request to backend.");
@@ -98,12 +123,22 @@ export default function ComputationKnapsack(): JSX.Element {
 			});
 			return;
 		}
-		intervalId = setInterval(() => {
-			fetchFromBackend();
-		}, 30);
-		return () => {
-			clearInterval(intervalId);
-		};
+		const fileDataIn: KSFileData = location.state?.fileDataIn;
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
+		} else {
+			setBestFitness(fileDataIn.bestFitness);
+			setCurrentGeneration(fileDataIn.currentGeneration);
+			setSolutions(fileDataIn.solutions);
+			setFitnesses(fileDataIn.fitnesses);
+			setTimeSpent(fileDataIn.timeSpent);
+			setDone(true);
+		}
 	}, []);
 
 	const sol = hisGen < 0 ? solutions[solutions.length - 1] : solutions[hisGen];

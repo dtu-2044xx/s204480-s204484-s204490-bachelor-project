@@ -8,6 +8,8 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values
@@ -38,7 +40,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
@@ -108,7 +110,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}

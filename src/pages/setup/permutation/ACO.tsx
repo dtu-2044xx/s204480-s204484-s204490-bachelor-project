@@ -8,6 +8,8 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles} from "../../../functions";
 import {permutationProblems} from "../../../interfaces";
 import {type TSPFileData} from "../../computation/TSP";
+import {type KSFileData} from "../../computation/KS";
+import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationACO(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -38,7 +40,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData>();
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	/* Object for containing all of the user's parameters */
@@ -148,6 +150,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
+
 	/**
 	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
 	 * Example inputs: '5s', '1h1m5s'.
@@ -171,7 +174,7 @@ export default function SetupPermutationACO(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}

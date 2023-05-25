@@ -4,6 +4,8 @@ import {open} from "@tauri-apps/api/dialog";
 import {IconAlertCircle} from "@tabler/icons-react";
 import {BaseDirectory, exists, readTextFile} from "@tauri-apps/api/fs";
 import {type TSPFileData} from "../pages/computation/TSP";
+import {type KSFileData} from "../pages/computation/KS";
+import {type BenchFileData} from "../pages/computation/Benchmark";
 
 interface FilePickerProps {
 	buttonText?: string;
@@ -11,7 +13,7 @@ interface FilePickerProps {
 	setProblem?: (val: string) => void;
 	defaultFilePath?: string;
 	SetRessourceFileSelect?: (val: null) => void;
-	setJSON?: (val: TSPFileData) => void;
+	setJSON?: (val: TSPFileData | KSFileData | BenchFileData) => void;
 	setFileIsPreComputed?: (val: boolean) => void;
 }
 

@@ -5,6 +5,10 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, fitnessFunctions, mutationMethods} from "../../../functions";
+import {type BenchFileData} from "../../computation/Benchmark";
+import {type KSFileData} from "../../computation/KS";
+import {type TSPFileData} from "../../computation/TSP";
+import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultStartTemperature = 0;
@@ -27,6 +31,9 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		path: "",
 		problemType: "benchmark"
 	});
+	const [, setPremadeFile] = useState<string | null>(null);
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [preComputed, setPreComputed] = useState<boolean>(false);
 
 	appShellPropsSetter({
 		headerText: "SA Benchmark Setup",
@@ -44,12 +51,18 @@ export default function SetupBenchmarkSA(): JSX.Element {
 		},
 		computation: {
 			validInput: true,
-			start: startSA,
+			start: preComputed
+				? () => {
+						console.log("Going to page: /ComputationBenchmark");
+				  }
+				: startSA,
 			link:
 				setupObj.amountOfRuns > 1
 					? "/ComputationBenchmarkMultiple"
 					: "/ComputationBenchmark",
-			state: {turnOffComputationPage}
+			state: {fileDataIn, turnOffComputationPage},
+			problem: "benchmark",
+			preComputed
 		}
 	});
 
@@ -67,10 +80,24 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<FilePicker
+				buttonText="Upload precomputed file"
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
+				defaultFilePath={""}
+				SetRessourceFileSelect={setPremadeFile}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
+			/>
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="temp"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Start Temperature"
@@ -90,6 +117,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="cooling"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Cooling Schedule"
@@ -111,6 +139,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="bitStrSize"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Bitstring size"
@@ -127,6 +156,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="fitnessFunc"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Fitness function"
@@ -145,6 +175,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation method"
@@ -166,6 +197,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mutateProb"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
 								text="Mutation Probability"
@@ -186,6 +218,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
@@ -204,6 +237,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 			<Stack>
 				<Checkbox
 					id="turnOffComputationPage"
+					disabled={preComputed}
 					label="Turn off computation page"
 					checked={turnOffComputationPage}
 					onChange={(event) => {

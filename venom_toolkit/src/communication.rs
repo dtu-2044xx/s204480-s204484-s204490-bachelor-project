@@ -157,6 +157,29 @@ pub mod cluster {
         pub solution_history: Vec<Vec<f64>>,
     }
 
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct KSFileData {
+        pub problem_type: String,
+        pub best_fitness: f64,
+        pub current_generation: usize,
+        pub solutions: Vec<String>,
+        pub fitnesses: Vec<DataPoint>,
+        pub time_spent: usize,
+    }
+
+    #[derive(Serialize, Deserialize, Debug, Clone)]
+    #[serde(rename_all = "camelCase")]
+    pub struct BenchFileData {
+        pub problem_type: String,
+        pub bitstr_size: usize,
+        pub solutions: Vec<Vec<usize>>,
+        pub optimal_sol: Vec<usize>,
+        pub fitnesses: Vec<DataPoint>,
+        pub time_spent: usize,
+        pub best_fitness: f64,
+    }
+
     #[derive(Serialize, Deserialize, Debug)]
     pub enum MessageContent {
         MMASPermReq {
