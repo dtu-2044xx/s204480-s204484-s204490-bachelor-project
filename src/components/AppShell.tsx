@@ -50,7 +50,7 @@ const navbarData: INavbar = {
 		},
 		{
 			topic: "Cluster results",
-			pages: [{label: "results", linkTo: "/ClusterResults", id: "ClusterResults"}]
+			pages: [{label: "Results", linkTo: "/ClusterResults", id: "ClusterResults"}]
 		}
 	]
 };

@@ -2,6 +2,7 @@ import {useState, useEffect} from "react";
 import {type TSPFileData} from "./computation/TSP";
 import {type BenchFileData} from "./computation/Benchmark";
 import {type KSFileData} from "./computation/KS";
+import {appShellPropsSetter} from "../components/AppShellProps";
 
 interface tsp {
 	TSPFiles: TSPFileData[];
@@ -21,6 +22,15 @@ export default function ClusterResults(): JSX.Element {
 	const [ksFiles, setKsFiles] = useState<KSFileData[]>([]);
 
 	const ws = new WebSocket("ws://127.0.0.1:5556");
+
+	appShellPropsSetter({
+		headerText: "Results",
+		hide: {
+			burger: true,
+			aside: true,
+			startComputation: true
+		}
+	});
 
 	useEffect(() => {
 		ws.onopen = () => {
