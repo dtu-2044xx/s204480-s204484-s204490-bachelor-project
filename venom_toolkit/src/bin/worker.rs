@@ -7,7 +7,7 @@ use std::{
 use venom_toolkit::{
     algorithms::{
         aco::mmas::computation_mmas_perm::ComputationMMASPerm,
-        ea::computation_ea_perm::ComputationEAPerm,
+        ea::computation_ea_perm::ComputationEAPerm, sa::computation_sa_perm::ComputationSAPerm,
     },
     communication::{
         cluster::{DataPoint, MessageContent, StateData, TSPFileData},
@@ -90,82 +90,95 @@ impl Handler for Worker {
                     }
                     MessageContent::SetupObj(setup) => {
                         // Run the algorithm correct algorithm
+                        let init_perm_multi_data = PermMultiData {
+                            measurements: vec![0.; 1],
+                            solutions: vec![vec![]; 1],
+                            begun_runs: vec![false; 1],
+                            finished_runs: vec![false; 1],
+                            done: false,
+                            time_spent: 0,
+                        };
+                        let perm_state = PermState {
+                            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                            tsp_instance: Arc::new(Mutex::new(vec![])),
+                            next: Arc::new(Mutex::new(0)),
+                            stop: Arc::new(Mutex::new(false)),
+                            multi: Arc::new(Mutex::new(init_perm_multi_data)),
+                            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+                        };
+                        let is_perm_run = true;
                         match setup {
                             venom_toolkit::enumerators::SetupObjs::EAPerm(mut setup) => {
-                                let init_perm_multi_data = PermMultiData {
-                                    measurements: vec![0.; 1],
-                                    solutions: vec![vec![]; 1],
-                                    begun_runs: vec![false; 1],
-                                    finished_runs: vec![false; 1],
-                                    done: false,
-                                    time_spent: 0,
-                                };
-                                let state = PermState {
-                                    gen_data: Arc::new(Mutex::new(VecDeque::new())),
-                                    tsp_instance: Arc::new(Mutex::new(vec![])),
-                                    next: Arc::new(Mutex::new(0)),
-                                    stop: Arc::new(Mutex::new(false)),
-                                    multi: Arc::new(Mutex::new(init_perm_multi_data)),
-                                    ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
-                                };
                                 setup.cluster_computation = false;
                                 setup.file_path = format!("src-tauri/{}", setup.file_path);
                                 let mut ea = ComputationEAPerm::new(setup);
                                 ea.set_index(0);
-                                ea.run(&state);
-        
-                                // Create data file
-                                let gen_data_lock = state.gen_data.lock().unwrap();
-        
-                                let last_gen = gen_data_lock.back().unwrap();
-        
-                                let mut fitnesses = vec![];
-                                let mut generations = vec![];
-                                let mut solution_history = vec![];
-                                let mut fitness_data = vec![];
-        
-                                for gen in gen_data_lock.iter() {
-                                    fitnesses.push(gen.fitness);
-                                    generations.push(gen.generation);
-                                    solution_history.push(gen.solution.clone());
-                                    fitness_data.push(DataPoint {
-                                        gen_s: gen.generation.to_string(),
-                                        fitness: gen.fitness,
-                                    });
-                                }
-        
-                                let state_data = StateData {
-                                    done: true,
-                                    fitnesses,
-                                    generations,
-                                    solution: last_gen.solution.clone(),
-                                };
-        
-                                let genes_lock = state.tsp_instance.lock().unwrap();
-        
-                                let filedata = TSPFileData {
-                                    problem_type: "tsp".to_string(),
-                                    absolute_difference: last_gen.absolute_difference,
-                                    percentage_difference: last_gen.percentage_difference,
-                                    time_spent: last_gen.time_spent,
-                                    optimal_fitness: last_gen.optimal_fitness,
-                                    best_fitness: last_gen.fitness,
-                                    generation: last_gen.generation,
-                                    start_drawing: true,
-                                    fitness_data,
-                                    solution_history,
-                                    state_data,
-                                    genes: genes_lock.clone(),
-                                };
-        
-                                // Send data file to central
-                                let state = MessageContent::TSPFileData(filedata);
-                                let json = serde_json::to_string(&state).unwrap();
-                                let _ = self.out.send(json);
-
+                                ea.run(&perm_state);
                             }
-                            venom_toolkit::enumerators::SetupObjs::MMASPerm(_) => {}
+                            venom_toolkit::enumerators::SetupObjs::MMASPerm(mut setup) => {
+                                setup.cluster_computation = false;
+                                setup.file_path = format!("src-tauri/{}", setup.file_path);
+                                let mut mmas = ComputationMMASPerm::new(setup);
+                                mmas.set_index(0);
+                                mmas.run(&perm_state);
+                            }
+                            venom_toolkit::enumerators::SetupObjs::SAPerm(mut setup) => {
+                                setup.file_path = format!("src-tauri/{}", setup.file_path);
+                                let mut sa = ComputationSAPerm::new(setup);
+                                sa.set_index(0);
+                                sa.run(&perm_state);
+                            }
                             _ => {}
+                        }
+                        if is_perm_run {
+                            // Create data file
+                            let gen_data_lock = perm_state.gen_data.lock().unwrap();
+    
+                            let last_gen = gen_data_lock.back().unwrap();
+    
+                            let mut fitnesses = vec![];
+                            let mut generations = vec![];
+                            let mut solution_history = vec![];
+                            let mut fitness_data = vec![];
+    
+                            for gen in gen_data_lock.iter() {
+                                fitnesses.push(gen.fitness);
+                                generations.push(gen.generation);
+                                solution_history.push(gen.solution.clone());
+                                fitness_data.push(DataPoint {
+                                    gen_s: gen.generation.to_string(),
+                                    fitness: gen.fitness,
+                                });
+                            }
+    
+                            let state_data = StateData {
+                                done: true,
+                                fitnesses,
+                                generations,
+                                solution: last_gen.solution.clone(),
+                            };
+    
+                            let genes_lock = perm_state.tsp_instance.lock().unwrap();
+    
+                            let filedata = TSPFileData {
+                                problem_type: "tsp".to_string(),
+                                absolute_difference: last_gen.absolute_difference,
+                                percentage_difference: last_gen.percentage_difference,
+                                time_spent: last_gen.time_spent,
+                                optimal_fitness: last_gen.optimal_fitness,
+                                best_fitness: last_gen.fitness,
+                                generation: last_gen.generation,
+                                start_drawing: true,
+                                fitness_data,
+                                solution_history,
+                                state_data,
+                                genes: genes_lock.clone(),
+                            };
+    
+                            // Send data file to central
+                            let state = MessageContent::TSPFileData(filedata);
+                            let json = serde_json::to_string(&state).unwrap();
+                            let _ = self.out.send(json);
                         }
                     }
                     MessageContent::AskedForWork => {}

@@ -1,4 +1,4 @@
-import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
+import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
@@ -243,6 +243,20 @@ export default function SetupPermutationSA(): JSX.Element {
 							setSetupObj({...setupObj, amountOfRuns: val});
 						}}
 					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<Button
+						onClick={() => {
+							const ws = new WebSocket("ws://127.0.0.1:5556");
+
+							ws.onopen = () => {
+								// eslint-disable-next-line @typescript-eslint/quotes
+								ws.send('{"SetupObj":{"SAPerm":' + JSON.stringify(setupObj) + "}}");
+							};
+						}}
+					>
+						Send to cluster
+					</Button>
 				</Grid.Col>
 			</Grid>
 			<Stack>

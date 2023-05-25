@@ -6,7 +6,8 @@ use std::{
 };
 use venom_toolkit::{
     communication::cluster::{MessageContent, TSPFileData},
-    searchspace::perm_solution::PermSolution, enumerators::SetupObjs,
+    enumerators::SetupObjs,
+    searchspace::perm_solution::PermSolution,
 };
 use ws::{listen, Handler, Message, Sender};
 
@@ -114,25 +115,32 @@ impl Handler for Central {
                     }
                     MessageContent::TSPFileData(file) => {
                         // Receives file from a worker, and stores it
+                        println!("Received tsp file");
                         let mut tsp_files_lock = self.tsp_files.lock().unwrap();
                         tsp_files_lock.push(file);
+                        let state = MessageContent::TSPFiles(tsp_files_lock.to_vec());
                         drop(tsp_files_lock);
+                        let json = serde_json::to_string(&state).unwrap();
+                        let _ = self.out.broadcast(json);
                     }
                     MessageContent::AskedForWork => {
                         // Asked by worker to receive a setup object
                         let mut ea_perm_lock = self.work_queue.lock().unwrap();
-                        let setup = ea_perm_lock.pop_front().unwrap();
-                        drop(ea_perm_lock);
-                        let state = MessageContent::SetupObj(setup);
-                        let json = serde_json::to_string(&state).unwrap();
-                        let _ = self.out.send(json);
+                        if let Some(setup) = ea_perm_lock.pop_front() {
+                            drop(ea_perm_lock);
+                            let state = MessageContent::SetupObj(setup);
+                            let json = serde_json::to_string(&state).unwrap();
+                            let _ = self.out.send(json);
+                        }
                     }
                     MessageContent::AskedForTSP => {
                         // User asked for tsp files
                         let tsp_files_lock = self.tsp_files.lock().unwrap();
                         let state = MessageContent::TSPFiles(tsp_files_lock.to_vec());
+                        drop(tsp_files_lock);
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.send(json);
+                        println!("Sent tsp files");
                     }
                     MessageContent::TSPFiles(_) => {}
                     MessageContent::NotifyWorkers => {}

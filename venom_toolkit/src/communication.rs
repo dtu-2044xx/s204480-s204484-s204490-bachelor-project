@@ -115,9 +115,7 @@ pub struct BitState {
 }
 
 pub mod cluster {
-    use crate::algorithms::{
-        aco::mmas::pheromones_perm::PheromonesPerm,
-    };
+    use crate::algorithms::aco::mmas::pheromones_perm::PheromonesPerm;
     use crate::enumerators::{CrossOverFunction, SetupObjs};
     use crate::problems::ProblemInstances;
     use crate::searchspace::graph::Node;
