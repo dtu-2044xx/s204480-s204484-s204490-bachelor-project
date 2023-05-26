@@ -49,7 +49,7 @@ export default function ComputationBenchmark(): JSX.Element {
 	let bitSize = 0;
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
-
+	/** Data file that contains all of the state variable values. This is what the user can download */
 	const fileDataOut: BenchFileData = {
 		problemType: "benchmark",
 		bitstrSize,
