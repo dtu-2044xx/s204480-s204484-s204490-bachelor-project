@@ -6,6 +6,7 @@ import {useState} from "react";
 import {Link} from "react-router-dom";
 import {permutationProblems} from "../functions";
 import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
+import TSPMaker from "../components/TSPMaker";
 
 export default function Start(): JSX.Element {
 	appShellPropsSetter({
@@ -24,7 +25,7 @@ export default function Start(): JSX.Element {
 	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 
 	return (
-		<Stack>
+		<Stack id="start-page" style={{height: "100%"}}>
 			<FilePicker
 				setJSON={setFileDataIn}
 				setProblem={setProblemType}
@@ -38,6 +39,9 @@ export default function Start(): JSX.Element {
 			>
 				GO
 			</Button>
+			<TSPMaker />
 		</Stack>
 	);
 }
+
+
