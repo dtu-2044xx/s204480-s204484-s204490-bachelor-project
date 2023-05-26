@@ -125,8 +125,8 @@ pub mod cluster {
     #[derive(Serialize, Deserialize, Debug, Clone)]
     #[serde(rename_all = "camelCase")]
     pub struct DataPoint {
-        pub gen_s: String,
-        pub fitness: f64,
+        pub x_axis: String,
+        pub measurement: f64,
     }
 
     #[derive(Serialize, Deserialize, Debug, Clone)]

@@ -1,3 +1,6 @@
+/** File written by Mathias (s204480)
+ * Sets default styletheme for various Mantine components that we use throughout our frontend
+ */
 import type {
 	NumberInputProps,
 	TextInputProps,

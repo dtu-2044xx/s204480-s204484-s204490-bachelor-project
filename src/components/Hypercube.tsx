@@ -1,3 +1,7 @@
+/** File written by Gustav (s204490) and Mathias (s204480)
+ * 	Logic by Gustav (s204490)
+ *  Visuals / drawing by Mathias (s204480)
+ */
 import Sketch from "react-p5";
 import type p5Types from "p5";
 import {useEffect} from "react";
@@ -8,11 +12,10 @@ let maxNewPos: number = 0;
 interface drawingData {
 	bitstrSize: number;
 	solutions: number[][];
-	optimalSol: number[];
-	done: boolean;
 }
 
 /**
+ * Function written by Gustav (s204490)
  * Calculates a given bitstring's vertical placement inside the hypercube
  * The placement is equal to the amount of 1-bits in the given bitstring
  * @param b The bitstring
@@ -27,6 +30,7 @@ export function verticalPos(b: number[]): number {
 }
 
 /**
+ * Function written by Gustav (s204490)
  * Calculates a given bitstring's horizontal placement inside the hypercube
  * The placement is based on the distribution of 1-bits on the left and right halves of the given bitstring
  * @param b The bitstring
@@ -63,25 +67,6 @@ export function horizontalPos(b: number[]): number {
 		}
 	}
 	return sumL - sumR;
-}
-
-/**
- * Maps a value from range `A = [x1;y1]` to range `B = [x2;y2]`
- * @param value A value in `A`
- * @param x1 Range `A`'s lowest possible value
- * @param y1 Range `A`'s highest possible value
- * @param x2 Range `B`'s lowest possible value
- * @param y2 Range `B`'s highest possible value
- * @returns `value`'s equivalent in `B`
- */
-export function numberMapping(
-	value: number,
-	x1: number,
-	y1: number,
-	x2: number,
-	y2: number
-): number {
-	return ((value - x1) * (y2 - x2)) / (y1 - x1) + x2;
 }
 
 interface GenerationProps {
@@ -219,12 +204,7 @@ class Generation {
 	}
 }
 
-export default function BenchmarkGraph({
-	bitstrSize,
-	solutions,
-	optimalSol,
-	done
-}: drawingData): JSX.Element {
+export default function Hypercube({bitstrSize, solutions}: drawingData): JSX.Element {
 	useEffect(() => {
 		return () => {
 			maxRepPos = 0;
@@ -240,8 +220,8 @@ export default function BenchmarkGraph({
 		p5.beginShape();
 		for (let x = 0; x <= res; x++) {
 			p5.vertex(
-				numberMapping(x, 0, res, pad, p5.width - pad),
-				numberMapping(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, pad)
+				p5.map(x, 0, res, pad, p5.width - pad),
+				p5.map(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, pad)
 			);
 		}
 		p5.endShape();
@@ -250,8 +230,8 @@ export default function BenchmarkGraph({
 		p5.beginShape();
 		for (let x = 0; x <= res; x++) {
 			p5.vertex(
-				numberMapping(x, 0, res, pad, p5.width - pad),
-				numberMapping(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, p5.height - pad)
+				p5.map(x, 0, res, pad, p5.width - pad),
+				p5.map(p5.sin(x * p5.PI * (1 / res)), 0, 1, p5.height / 2, p5.height - pad)
 			);
 		}
 		p5.endShape();
@@ -259,7 +239,6 @@ export default function BenchmarkGraph({
 	}
 
 	// Calculate the highest and lowest values of the x- and y-ranges.
-
 	const pad = 10;
 	const res = 30;
 	const lowX = 0;
@@ -285,8 +264,6 @@ export default function BenchmarkGraph({
 	};
 
 	const draw = (p5: p5Types): void => {
-		// if (done) p5.noLoop();
-		// else if (solutions.length === 1) return;
 		p5.clear();
 		p5.frameRate(2);
 
@@ -304,8 +281,8 @@ export default function BenchmarkGraph({
 		let newPos: number = 0;
 
 		const generations: Generation[] = solutions.map((solution) => {
-			const x = numberMapping(verticalPos(solution), lowX, highX, pad, p5.width - pad);
-			const y = numberMapping(horizontalPos(solution), lowY, highY, p5.height - pad, pad);
+			const x = p5.map(verticalPos(solution), lowX, highX, pad, p5.width - pad);
+			const y = p5.map(horizontalPos(solution), lowY, highY, p5.height - pad, pad);
 
 			if (x === preX && y === preY) {
 				repPos++;

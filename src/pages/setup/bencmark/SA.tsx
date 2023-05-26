@@ -4,7 +4,7 @@ import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {coolingSchedules, fitnessFunctions, mutationMethods} from "../../../functions";
+import {coolingSchedules, fitnessFunctions, mutationFunctions} from "../../../functions";
 import {type BenchFileData} from "../../computation/Benchmark";
 import {type KSFileData} from "../../computation/KS";
 import {type TSPFileData} from "../../computation/TSP";
@@ -15,7 +15,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 	const defaultCoolingSchedule = coolingSchedules[0].value;
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunction = fitnessFunctions[0].value;
-	const defaultMutationFunction = mutationMethods[2].value;
+	const defaultMutationFunction = mutationFunctions[2].value;
 	const defaultAmountOfRuns = 1;
 	const defaultMutationProbability = 0;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
@@ -82,11 +82,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						console.log("Going to page: /ComputationBenchmark");
 				  }
 				: startSA,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark",
-			state: {fileDataIn, turnOffComputationPage},
+			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
+			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
 			problem: "benchmark",
 			preComputed
 		}
@@ -126,7 +123,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Start Temperature"
+								label="Start Temperature"
 								info="A start temperature of 0 sets the start temperature to the number of bits squared"
 							/>
 						}
@@ -147,7 +144,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Cooling Schedule"
+								label="Cooling Schedule"
 								info="Method used for decreasing the temperature."
 							/>
 						}
@@ -169,7 +166,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Bitstring size"
+								label="Bitstring size"
 								info="The amount of bits solutions consist of."
 							/>
 						}
@@ -186,7 +183,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Fitness function"
+								label="Fitness function"
 								info="Function used to determine the fitness of solutions."
 							/>
 						}
@@ -205,12 +202,12 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
+								label="Mutation method"
 								info="Method used for mutating offspring."
 							/>
 						}
 						placeholder={defaultMutationFunction}
-						data={[mutationMethods[2], mutationMethods[0], mutationMethods[1]]}
+						data={[mutationFunctions[2], mutationFunctions[0], mutationFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -226,20 +223,20 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						id="mutatationProbability"
 						disabled={
 							preComputed ||
-							(setupObj.mutationFunc !== mutationMethods[0].value &&
-								setupObj.mutationFunc !== mutationMethods[1].value)
+							(setupObj.mutationFunc !== mutationFunctions[0].value &&
+								setupObj.mutationFunc !== mutationFunctions[1].value)
 						}
 						label={
 							<TextWithTooltip
-								text="Mutation Probability"
+								label="Mutation Probability"
 								info={`Probability of flipping each bit. Only used with "${
-									mutationMethods[0].label === undefined
-										? mutationMethods[0].value
-										: mutationMethods[0].label
+									mutationFunctions[0].label === undefined
+										? mutationFunctions[0].value
+										: mutationFunctions[0].label
 								}" and "${
-									mutationMethods[1].label === undefined
-										? mutationMethods[1].value
-										: mutationMethods[1].label
+									mutationFunctions[1].label === undefined
+										? mutationFunctions[1].value
+										: mutationFunctions[1].label
 								}"`}
 								important="0 sets it to default."
 							/>
@@ -263,7 +260,7 @@ export default function SetupBenchmarkSA(): JSX.Element {
 						hideControls
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

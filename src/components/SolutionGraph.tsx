@@ -1,16 +1,21 @@
+/** File written by Mathias (s204480) */
 import Sketch from "react-p5";
 import type p5Types from "p5";
 import {type Node} from "../rustTypes";
 
 interface drawingData {
-	genes: Node[];
-	solutionHis: number[];
+	/** The graph's nodes */
+	nodes: Node[];
+	/** Which solution to draw, represented by an order of node indexes */
+	solution: number[];
+	/** Indicates whether or not the drawing process should start */
 	start: boolean;
 }
 
+/** Drawing data that is not change during a computation */
 interface StaticData {
 	diameter: number;
-	drawGenes: Node[];
+	nodes: Node[];
 	offsetX: number;
 	offsetY: number;
 	scaleFactor: number;
@@ -18,8 +23,7 @@ interface StaticData {
 }
 
 /**
- * ?
- * @returns ?
+ * @returns The HTML parent's width and height values
  */
 function dim(): {width: number; height: number} {
 	const container = document.getElementById("TSP-Solution-Container");
@@ -27,66 +31,66 @@ function dim(): {width: number; height: number} {
 }
 
 /**
- * Scales the genes coordinate to fit within the p5 canvas' coordinate system
+ * Scales the nodes coordinates from the backend to fit within the p5 canvas' coordinate system.
  * @param p5 The p5Types
- * @param genes The genes that needs to be drawn
- * @param diameter The diameter of circle each gene is graphically represented as
- * @returns The list of genes with scaled coordinates
+ * @param nodes The graph's nodes
+ * @param diameter The diameter of circle each node is graphically represented as
+ * @returns The list of nodes with scaled coordinates
  */
-function scaleGenes(p5: p5Types, genes: Node[], diameter: number): Node[] {
-	const genesX = genes.map((gene) => gene.x);
-	const genesY = genes.map((gene) => gene.y);
-	const maxGeneX = genesX.reduce((a, b) => Math.max(a, b), -Infinity);
-	const minGeneX = genesX.reduce((a, b) => Math.min(a, b), Infinity);
-	const maxGeneY = genesY.reduce((a, b) => Math.max(a, b), -Infinity);
-	const minGeneY = genesY.reduce((a, b) => Math.min(a, b), Infinity);
+function scaleNodes(p5: p5Types, nodes: Node[], diameter: number): Node[] {
+	const xCoordinates = nodes.map((node) => node.x);
+	const yCoordinates = nodes.map((node) => node.y);
+	const xMax = xCoordinates.reduce((a, b) => Math.max(a, b), -Infinity);
+	const xMin = xCoordinates.reduce((a, b) => Math.min(a, b), Infinity);
+	const yMax = yCoordinates.reduce((a, b) => Math.max(a, b), -Infinity);
+	const yMin = yCoordinates.reduce((a, b) => Math.min(a, b), Infinity);
 
-	// return scaled genes
-	return genes.map(
-		(gene): Node => ({
-			index: gene.index,
-			x: p5.map(gene.x, minGeneX, maxGeneX, diameter, dim().width - diameter),
-			y: p5.map(gene.y, minGeneY, maxGeneY, 2 * diameter, dim().height - diameter)
+	// return scaled nodes
+	return nodes.map(
+		(node): Node => ({
+			index: node.index,
+			x: p5.map(node.x, xMin, xMax, diameter, dim().width - diameter),
+			y: p5.map(node.y, yMin, yMax, 2 * diameter, dim().height - diameter)
 		})
 	);
 }
 
 /**
- * Draws the genes on the canvas
+ * Draws the nodes on the canvas
  * @param p5 The p5 types
- * @param genes The genes that needs to be drawn
- * @param diameter The diameter of circle each gene is graphically represented as
- * @param scale ?
+ * @param nodes The graph's nodes
+ * @param diameter The diameter of circle each node is graphically represented as
+ * @param scale Scales the circles depending on the zoom level
  */
-function drawCities(p5: p5Types, genes: Node[], diameter: number, scale: number): void {
-	genes.forEach((gene) => {
+function drawNodes(p5: p5Types, nodes: Node[], diameter: number, scale: number): void {
+	nodes.forEach((node) => {
 		p5.strokeWeight(1 / scale);
 		p5.stroke(0);
 		p5.fill(255);
-		p5.ellipse(gene.x, gene.y, diameter / scale);
+		p5.ellipse(node.x, node.y, diameter / scale);
 		p5.noStroke();
 		p5.fill(100);
 		p5.textSize(12 / scale);
 		p5.textAlign(p5.CENTER, p5.CENTER);
-		p5.text(gene.index, gene.x, gene.y - diameter / scale);
+		p5.text(node.index, node.x, node.y - diameter / scale);
 	});
 }
 
 /**
- * Drawns the edges between the genes, i.e. the solution
+ * Drawns the edges between the nodes, i.e. the solution
  * @param p5 The p5 types
- * @param drawGenes The genes that is used
- * @param solution The solution that needs to be drawn
- * @param scale ?
+ * @param nodes The graph's nodes
+ * @param nodeIndexes A order of node indexes that tells which edges to draw, i.e. draw an edge between each of the node's whose index is in this list
+ * @param scale Adjusts the edge's line thickness, when zooming in and out
  */
-function drawSolution(p5: p5Types, drawGenes: Node[], solution: number[], scale: number): void {
+function drawEdges(p5: p5Types, nodes: Node[], nodeIndexes: number[], scale: number): void {
 	p5.stroke(150);
 	p5.strokeWeight(2 / scale);
 	p5.noFill();
 	p5.beginShape();
-	solution.forEach((city) => {
-		const gene = drawGenes.find((gene) => gene.index === city);
-		p5.vertex(gene?.x ?? 0, gene?.y ?? 0);
+	nodeIndexes.forEach((index) => {
+		const node = nodes.find((node) => node.index === index);
+		p5.vertex(node?.x ?? 0, node?.y ?? 0);
 	});
 	p5.endShape(p5.CLOSE);
 }
@@ -96,7 +100,7 @@ function drawSolution(p5: p5Types, drawGenes: Node[], solution: number[], scale:
  */
 const staticData: StaticData = {
 	setupDone: false,
-	drawGenes: [],
+	nodes: [],
 	scaleFactor: 1,
 	offsetX: 0,
 	offsetY: 0,
@@ -106,7 +110,7 @@ const staticData: StaticData = {
 /**
  * The component that gets rendered
  */
-export default function SolutionGraph({genes, solutionHis, start}: drawingData): JSX.Element {
+export default function SolutionGraph({nodes, solution, start}: drawingData): JSX.Element {
 	/**
 	 * A p5 function that is called once when this component is rendered
 	 */
@@ -130,7 +134,7 @@ export default function SolutionGraph({genes, solutionHis, start}: drawingData):
 			staticData.offsetX = offset.x;
 			staticData.offsetY = offset.y;
 		});
-		staticData.drawGenes = scaleGenes(p5, genes, staticData.diameter);
+		staticData.nodes = scaleNodes(p5, nodes, staticData.diameter);
 		staticData.setupDone = true;
 	}
 
@@ -139,7 +143,7 @@ export default function SolutionGraph({genes, solutionHis, start}: drawingData):
 	 */
 	function windowResized(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		staticData.drawGenes = scaleGenes(p5, genes, staticData.diameter);
+		staticData.nodes = scaleNodes(p5, nodes, staticData.diameter);
 	}
 
 	/**
@@ -147,7 +151,7 @@ export default function SolutionGraph({genes, solutionHis, start}: drawingData):
 	 */
 	function mouseClicked(p5: p5Types): void {
 		p5.resizeCanvas(dim().width, dim().height);
-		staticData.drawGenes = scaleGenes(p5, genes, staticData.diameter);
+		staticData.nodes = scaleNodes(p5, nodes, staticData.diameter);
 	}
 
 	/**
@@ -180,19 +184,11 @@ export default function SolutionGraph({genes, solutionHis, start}: drawingData):
 			}
 			pan(p5);
 			p5.scale(staticData.scaleFactor);
-			p5.frameRate(15);
+			p5.frameRate(60);
 			/* Clear the drawing such that a new solution is not drawn on top of an old one */
 			p5.clear();
-
-			/* Draw the solution */
-			// drawSolution(p5, stat.drawGenes, StateData.solution, stat.scaleFactor);
-
-			drawSolution(p5, staticData.drawGenes, solutionHis, staticData.scaleFactor);
-
-			/* Draw all the cities */
-			drawCities(p5, staticData.drawGenes, staticData.diameter, staticData.scaleFactor);
-
-			// if (data.done) p5.noLoop();
+			drawEdges(p5, staticData.nodes, solution, staticData.scaleFactor);
+			drawNodes(p5, staticData.nodes, staticData.diameter, staticData.scaleFactor);
 		} else {
 			staticData.setupDone = false;
 		}

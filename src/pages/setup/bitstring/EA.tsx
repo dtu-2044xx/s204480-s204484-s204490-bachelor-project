@@ -6,12 +6,12 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
 	convertTimeLimit,
-	crossoverMethods,
-	mutationMethods,
-	premadeBitstringFiles
+	crossoverFunctions,
+	mutationFunctions,
+	premadeBitstringFiles,
+	bitstringProblems
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
-import {bitstringProblems} from "../../../interfaces";
 import {type KSFileData} from "../../computation/KS";
 import {type TSPFileData} from "../../computation/TSP";
 import {type BenchFileData} from "../../computation/Benchmark";
@@ -19,9 +19,9 @@ import {type BenchFileData} from "../../computation/Benchmark";
 export default function SetupBitstringEA(): JSX.Element {
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultMutationFunc = mutationFunctions[0].value;
 	const defaultMutationProbability = 0;
-	const defaultCrossoverMethod = crossoverMethods[0].value;
+	const defaultCrossoverMethod = crossoverFunctions[0].value;
 	const defaultAmountOfRuns = 1;
 	const defaultFilePath = "test.ks";
 	const defaultProblem = bitstringProblems.ks;
@@ -112,8 +112,11 @@ export default function SetupBitstringEA(): JSX.Element {
 						);
 				  }
 				: startEA,
-			link: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn, turnOffComputationPage},
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationMultiple"
+					: "/Computation" + String(setupObj.problemType.toUpperCase()),
+			state: {fileDataIn, turnOffComputationPage, type: "Bitstring"},
 			problem: setupObj.problemType,
 			preComputed
 		}
@@ -192,7 +195,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade bitstring problem files" />
+					<TextWithTooltip label="Premade files" info="Premade bitstring problem files" />
 				}
 				placeholder={setupObj.path.slice(
 					setupObj.path.lastIndexOf("/") + 1,
@@ -226,7 +229,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						// label="Generation count"
 						label={
 							<TextWithTooltip
-								text="Generation count"
+								label="Generation count"
 								info="Amount of generations to create before stopping the
 								computaion."
 								important="0 disables this option"
@@ -245,7 +248,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Time limit"
+								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
 								example="Examples: '5s', '1h1m5s'."
@@ -268,7 +271,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value"
+								label="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -286,7 +289,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change"
+								label="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -302,7 +305,7 @@ export default function SetupBitstringEA(): JSX.Element {
 					<NumberInput
 						id="mu"
 						disabled={preComputed}
-						label={<TextWithTooltip text="µ (mu)" info="Population size." />}
+						label={<TextWithTooltip label="µ (mu)" info="Population size." />}
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
@@ -315,7 +318,7 @@ export default function SetupBitstringEA(): JSX.Element {
 					<NumberInput
 						id="lambda"
 						disabled={preComputed}
-						label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
+						label={<TextWithTooltip label="λ (lambda)" info="Offspring size." />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -329,12 +332,12 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
+								label="Mutation method"
 								info="Pick which mutation method should be used."
 							/>
 						}
 						placeholder={defaultMutationFunc}
-						data={[mutationMethods[0], mutationMethods[1], mutationMethods[2]]}
+						data={[mutationFunctions[0], mutationFunctions[1], mutationFunctions[2]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
@@ -346,20 +349,20 @@ export default function SetupBitstringEA(): JSX.Element {
 					<NumberInput
 						id="mutatationProbability"
 						disabled={
-							setupObj.mutationFunc !== mutationMethods[0].value &&
-							setupObj.mutationFunc !== mutationMethods[1].value
+							setupObj.mutationFunc !== mutationFunctions[0].value &&
+							setupObj.mutationFunc !== mutationFunctions[1].value
 						}
 						label={
 							<TextWithTooltip
-								text="Mutation Probability"
+								label="Mutation Probability"
 								info={`Probability of flipping each bit. Only used with "${
-									mutationMethods[0].label === undefined
-										? mutationMethods[0].value
-										: mutationMethods[0].label
+									mutationFunctions[0].label === undefined
+										? mutationFunctions[0].value
+										: mutationFunctions[0].label
 								}" and "${
-									mutationMethods[1].label === undefined
-										? mutationMethods[1].value
-										: mutationMethods[1].label
+									mutationFunctions[1].label === undefined
+										? mutationFunctions[1].value
+										: mutationFunctions[1].label
 								}"`}
 								important="0 sets it to default."
 							/>
@@ -382,12 +385,12 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Crossover method"
+								label="Crossover method"
 								info="Method used for mixing parents to create offspring"
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[1]]}
+						data={[crossoverFunctions[0], crossoverFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -405,7 +408,7 @@ export default function SetupBitstringEA(): JSX.Element {
 						hideControls
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

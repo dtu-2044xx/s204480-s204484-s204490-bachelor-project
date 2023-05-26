@@ -1,3 +1,4 @@
+/** File written by Gustav (s204490) */
 import {invoke} from "@tauri-apps/api/tauri";
 
 /** Stops the current bitstring computation in the backend */

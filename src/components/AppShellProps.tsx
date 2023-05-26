@@ -1,3 +1,6 @@
+/** File written primarily by Mathias (s204480)
+ *  Interface additions by Gustav (s204490)
+ */
 import {useEffect, useState} from "react";
 import {useOutletContext} from "react-router-dom";
 

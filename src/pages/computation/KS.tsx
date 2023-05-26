@@ -1,7 +1,7 @@
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import FitnessPlot from "../../components/FitnessPlot";
-import type {data_point} from "../../interfaces";
+import MeasurementPlot from "../../components/MeasurementPlot";
+import type {data_point} from "../../functions";
 import type {BitGenData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
@@ -102,7 +102,7 @@ export default function ComputationKnapsack(): JSX.Element {
 						setTimeSpent(gen.timeSpent);
 						setFitnesses((previousFitnesses) => [
 							...previousFitnesses,
-							{genS: String(gen.generation), fitness: gen.fitness}
+							{xAxis: String(gen.generation), measurement: gen.fitness}
 						]);
 						setBestFitness(gen.fitness);
 						setCurrentGeneration(gen.generation);
@@ -154,7 +154,7 @@ export default function ComputationKnapsack(): JSX.Element {
 		<div style={{height: "100%", width: "100%"}}>
 			<p>{sol}</p>
 			<div className="test-container">
-				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
+				<MeasurementPlot data={fitnesses} setHisGen={setHisGen} />
 			</div>
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>

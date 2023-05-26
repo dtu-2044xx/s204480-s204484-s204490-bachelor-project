@@ -4,7 +4,7 @@ import {useEffect, useState} from "react";
 import type {EABitsSetup} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {crossoverMethods, fitnessFunctions, mutationMethods} from "../../../functions";
+import {crossoverFunctions, fitnessFunctions, mutationFunctions} from "../../../functions";
 import {type BenchFileData} from "../../computation/Benchmark";
 import {type KSFileData} from "../../computation/KS";
 import {type TSPFileData} from "../../computation/TSP";
@@ -15,9 +15,9 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
-	const defaultMutationFunc = mutationMethods[0].value;
+	const defaultMutationFunc = mutationFunctions[0].value;
 	const defaultMutationProbability = 0;
-	const defaultCrossoverMethod = crossoverMethods[0].value;
+	const defaultCrossoverMethod = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
@@ -98,11 +98,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						console.log("Going to page: /ComputationBenchmark");
 				  }
 				: startEA,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark",
-			state: {fileDataIn, turnOffComputationPage},
+			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
+			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
 			problem: "benchmark",
 			preComputed
 		}
@@ -164,7 +161,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						label={<TextWithTooltip text="µ (mu)" info="Population size." />}
+						label={<TextWithTooltip label="µ (mu)" info="Population size." />}
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
@@ -176,7 +173,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
+						label={<TextWithTooltip label="λ (lambda)" info="Offspring size." />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -190,7 +187,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Bitstring size"
+								label="Bitstring size"
 								info="The amount of bits solutions consist of."
 							/>
 						}
@@ -207,12 +204,12 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
+								label="Mutation method"
 								info="Pick which mutation method should be used."
 							/>
 						}
 						placeholder={defaultMutationFunc}
-						data={[mutationMethods[0], mutationMethods[1], mutationMethods[2]]}
+						data={[mutationFunctions[0], mutationFunctions[1], mutationFunctions[2]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
@@ -224,20 +221,20 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					<NumberInput
 						id="mutatationProbability"
 						disabled={
-							setupObj.mutationFunc !== mutationMethods[0].value &&
-							setupObj.mutationFunc !== mutationMethods[1].value
+							setupObj.mutationFunc !== mutationFunctions[0].value &&
+							setupObj.mutationFunc !== mutationFunctions[1].value
 						}
 						label={
 							<TextWithTooltip
-								text="Mutation Probability"
+								label="Mutation Probability"
 								info={`Probability of flipping each bit. Only used with "${
-									mutationMethods[0].label === undefined
-										? mutationMethods[0].value
-										: mutationMethods[0].label
+									mutationFunctions[0].label === undefined
+										? mutationFunctions[0].value
+										: mutationFunctions[0].label
 								}" and "${
-									mutationMethods[1].label === undefined
-										? mutationMethods[1].value
-										: mutationMethods[1].label
+									mutationFunctions[1].label === undefined
+										? mutationFunctions[1].value
+										: mutationFunctions[1].label
 								}"`}
 								important="0 sets it to default."
 							/>
@@ -260,12 +257,12 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Crossover method"
+								label="Crossover method"
 								info="Method used for mixing parents to create offspring"
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[1]]}
+						data={[crossoverFunctions[0], crossoverFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -282,7 +279,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Fitness function"
+								label="Fitness function"
 								info="Pick which fitness function to use."
 							/>
 						}
@@ -301,7 +298,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="EA type"
+								label="EA type"
 								info="Type of EA determining if parents can be part of following generation."
 							/>
 						}
@@ -322,7 +319,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						hideControls
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

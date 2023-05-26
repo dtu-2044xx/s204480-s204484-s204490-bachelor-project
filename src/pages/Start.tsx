@@ -4,7 +4,7 @@ import FilePicker from "../components/FilePicker";
 import {useState} from "react";
 import {Link} from "react-router-dom";
 import {type TSPFileData} from "./computation/TSP";
-import {permutationProblems} from "../interfaces";
+import {permutationProblems} from "../functions";
 import {type KSFileData} from "./computation/KS";
 import {type BenchFileData} from "./computation/Benchmark";
 

@@ -219,8 +219,8 @@ impl Handler for Worker {
                                         generations.push(gen.generation);
                                         solution_history.push(gen.solution.clone());
                                         fitness_data.push(DataPoint {
-                                            gen_s: gen.generation.to_string(),
-                                            fitness: gen.fitness,
+                                            x_axis: gen.generation.to_string(),
+                                            measurement: gen.fitness,
                                         });
                                     }
 
@@ -268,8 +268,8 @@ impl Handler for Worker {
 
                             for gen in gen_data_lock.iter() {
                                 fitnesses.push(DataPoint {
-                                    gen_s: gen.generation.to_string(),
-                                    fitness: gen.fitness,
+                                    x_axis: gen.generation.to_string(),
+                                    measurement: gen.fitness,
                                 });
                                 // Convert vector of bytes into bitstring
                                 let mut bitstring = String::new();
@@ -315,8 +315,8 @@ impl Handler for Worker {
 
                                     for gen in gen_data_lock.iter() {
                                         fitnesses.push(DataPoint {
-                                            gen_s: gen.generation.to_string(),
-                                            fitness: gen.fitness,
+                                            x_axis: gen.generation.to_string(),
+                                            measurement: gen.fitness,
                                         });
                                         // Convert vector of bytes into bitstring
                                         let mut bitstring = String::new();

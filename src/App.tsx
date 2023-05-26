@@ -1,3 +1,6 @@
+/** File written primarily by Mathias (s204480)
+ * Addtional routes written by everyone
+ */
 import {type ColorScheme, ColorSchemeProvider, MantineProvider} from "@mantine/core";
 import {useHotkeys, useLocalStorage} from "@mantine/hooks";
 import {MemoryRouter, Routes, Route} from "react-router-dom";
@@ -15,12 +18,10 @@ import SettingsPage from "./pages/SettingsPage";
 import Start from "./pages/Start";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
-import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
-import ComputationPermMultiple from "./pages/computation/PermMultiple";
+import MultipleComputation from "./pages/computation/MultipleComputation";
 import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
 import ComputationKnapsack from "./pages/computation/KS";
-import ComputationBitMultiple from "./pages/computation/BitMultiple";
 import ClusterResults from "./pages/ClusterResults";
 
 export default function App(): JSX.Element {
@@ -29,6 +30,7 @@ export default function App(): JSX.Element {
 		key: "mantine-color-scheme",
 		defaultValue: "light"
 	});
+	/** Contains the user's settings values, which are persistent */
 	const [settings, setSettings] = useLocalStorage<SettingsParam>({
 		key: "Settings",
 		defaultValue: defaultSettings
@@ -46,6 +48,7 @@ export default function App(): JSX.Element {
 		]
 	]);
 
+	/** Contains the routes our program has. The app shell allows the user to travel between them. */
 	return (
 		<div className="App">
 			<ColorSchemeProvider colorScheme={colorScheme} toggleColorScheme={toggleColorScheme}>
@@ -95,16 +98,8 @@ export default function App(): JSX.Element {
 									element={<ComputationBenchmark />}
 								/>
 								<Route
-									path="/ComputationBenchmarkMultiple"
-									element={<ComputationBenchmarkMultiple />}
-								/>
-								<Route
-									path="/ComputationPermMultiple"
-									element={<ComputationPermMultiple />}
-								/>
-								<Route
-									path="/ComputationBitMultiple"
-									element={<ComputationBitMultiple />}
+									path="/ComputationMultiple"
+									element={<MultipleComputation />}
 								/>
 								<Route path="/ClusterResults" element={<ClusterResults />} />
 							</Route>

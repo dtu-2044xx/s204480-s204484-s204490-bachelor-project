@@ -79,11 +79,8 @@ export default function SetupBencmarkACO(): JSX.Element {
 						console.log("Going to page: /ComputationBenchmark");
 				  }
 				: startACO,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark",
-			state: {fileDataIn, turnOffComputationPage},
+			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
+			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
 			problem: "benchmark",
 			preComputed
 		}
@@ -123,7 +120,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Bitstring size"
+								label="Bitstring size"
 								info="The amount of bits solutions consists of"
 							/>
 						}
@@ -140,7 +137,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Evaporation factor"
+								label="Evaporation factor"
 								info="How much pheromone that is evaporated each generation."
 							/>
 						}
@@ -159,7 +156,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Fitness function"
+								label="Fitness function"
 								info="Pick which fitness function to use"
 							/>
 						}
@@ -176,7 +173,9 @@ export default function SetupBencmarkACO(): JSX.Element {
 					<Select
 						id="mmasType"
 						disabled={preComputed}
-						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
+						label={
+							<TextWithTooltip label="ACO type" info="Which type of MMAS to use" />
+						}
 						placeholder={defaultMMASTypeStr}
 						data={[
 							{label: "MMAS*", value: "Star"},
@@ -193,7 +192,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

@@ -1,3 +1,4 @@
+/** File written by Mathias (s204480) */
 import {Button, Alert} from "@mantine/core";
 import {useState} from "react";
 import {open} from "@tauri-apps/api/dialog";
@@ -17,6 +18,11 @@ interface FilePickerProps {
 	setFileIsPreComputed?: (val: boolean) => void;
 }
 
+interface alertProps {
+	title: string;
+	message: string;
+}
+
 export default function FilePicker({
 	buttonText = "Choose File",
 	setFilePath = () => {},
@@ -28,8 +34,8 @@ export default function FilePicker({
 }: FilePickerProps): JSX.Element {
 	const [text, setText] = useState<string>(buttonText);
 	const [AlertObj, setAlertObj] = useState<JSX.Element>(<></>);
-	// File picker
-	const getFilePath = async (): Promise<void> => {
+	/**	Opens a file selector dialog and saves the path of the file chosen */
+	async function getFilePath(): Promise<void> {
 		try {
 			const selectedPath = await open({
 				multiple: false,
@@ -45,17 +51,18 @@ export default function FilePicker({
 			const path = selectedPath as string;
 			const fileName = path.replace(/^.*[\\/]/, "");
 			setFilePath(path);
-			setText(determineProblem(fileName, path, false));
+			setText(determineType(fileName, path, false));
 		} catch (err) {
 			console.log(err);
 		}
-	};
+	}
 
+	/** Parse the chosen JSON file into an object */
 	function parseJSON(path: string): void {
 		(async () => {
 			const fileExists = await exists(path, {dir: BaseDirectory.LocalData});
 			if (!fileExists) return;
-			const parsedJSON: TSPFileData = JSON.parse(
+			const parsedJSON: TSPFileData | KSFileData | BenchFileData = JSON.parse(
 				await readTextFile(path, {dir: BaseDirectory.LocalData})
 			);
 			setJSON(parsedJSON);
@@ -66,7 +73,8 @@ export default function FilePicker({
 		});
 	}
 
-	function determineProblem(fileName: string, path: string, defaultFile: boolean): string {
+	/** Looks at the file extension and determines which type of file was chosen, e.g. a tsp or a precomputed data file */
+	function determineType(fileName: string, path: string, defaultFile: boolean): string {
 		const extension = fileName.replace(/^.*\./, "");
 		console.log(extension);
 		setAlertObj(<></>);
@@ -86,7 +94,7 @@ export default function FilePicker({
 					return "ERROR";
 				}
 
-				if (determineProblem(defaultFilePath, path, true) === "ERROR") {
+				if (determineType(defaultFilePath, path, true) === "ERROR") {
 					setAlertObj(
 						ErrorMessage({
 							title: "ERROR",
@@ -103,7 +111,7 @@ export default function FilePicker({
 							title: "Selected File NOT regonized as a problem type",
 							message:
 								"The default file: " +
-								determineProblem(defaultFilePath, path, true) +
+								determineType(defaultFilePath, path, true) +
 								" was choosen"
 						})
 					);
@@ -112,10 +120,7 @@ export default function FilePicker({
 		}
 	}
 
-	interface alertProps {
-		title: string;
-		message: string;
-	}
+	/** Creates an error message dialog box */
 	function ErrorMessage({title, message}: alertProps): JSX.Element {
 		return (
 			<Alert

@@ -5,8 +5,12 @@ import type {SAPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
-import {permutationProblems} from "../../../interfaces";
+import {
+	coolingSchedules,
+	mutationFunctions,
+	premadeFiles,
+	permutationProblems
+} from "../../../functions";
 import {type TSPFileData} from "../../computation/TSP";
 import {type KSFileData} from "../../computation/KS";
 import {type BenchFileData} from "../../computation/Benchmark";
@@ -16,7 +20,7 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
-	const defaultMutationMethod = mutationMethods[4].value;
+	const defaultMutationMethod = mutationFunctions[4].value;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
@@ -99,9 +103,9 @@ export default function SetupPermutationSA(): JSX.Element {
 				: startSA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationPermMultiple"
+					? "/ComputationMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn, turnOffComputationPage},
+			state: {fileDataIn, turnOffComputationPage, type: "Permutation"},
 			problem: setupObj.problemType,
 			preComputed
 		}
@@ -154,7 +158,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip
-						text="Premade files"
+						label="Premade files"
 						info="Premade permutation problem files. It includes TSPLib"
 					/>
 				}
@@ -190,7 +194,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						className="test"
 						label={
 							<TextWithTooltip
-								text="Start Temperature"
+								label="Start Temperature"
 								important="A start temperature of 0 sets the start temperature to the number of cities squared."
 							/>
 						}
@@ -211,7 +215,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Cooling Schedule"
+								label="Cooling Schedule"
 								info="Method used for decreasing the temperature"
 							/>
 						}
@@ -233,16 +237,16 @@ export default function SetupPermutationSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
+								label="Mutation method"
 								info="Method used for mutating offspring"
 							/>
 						}
 						placeholder={defaultMutationMethod}
 						data={[
-							mutationMethods[4],
-							mutationMethods[5],
-							mutationMethods[6],
-							mutationMethods[7]
+							mutationFunctions[4],
+							mutationFunctions[5],
+							mutationFunctions[6],
+							mutationFunctions[7]
 						]}
 						onChange={(val: string) => {
 							setSetupObj({
@@ -260,7 +264,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

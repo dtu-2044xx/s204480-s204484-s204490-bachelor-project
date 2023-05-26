@@ -4,9 +4,13 @@ import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import type {SABitsSetup} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {coolingSchedules, mutationMethods, premadeBitstringFiles} from "../../../functions";
+import {
+	coolingSchedules,
+	mutationFunctions,
+	premadeBitstringFiles,
+	bitstringProblems
+} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
-import {bitstringProblems} from "../../../interfaces";
 import {type KSFileData} from "../../computation/KS";
 import {type TSPFileData} from "../../computation/TSP";
 import {type BenchFileData} from "../../computation/Benchmark";
@@ -14,7 +18,7 @@ import {type BenchFileData} from "../../computation/Benchmark";
 export default function SetupBitstringSA(): JSX.Element {
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
-	const defaultMutationFunction = mutationMethods[2].value;
+	const defaultMutationFunction = mutationFunctions[2].value;
 	const defaultMutationProbability = 0;
 	const defaultAmountOfRuns = 1;
 	const defaultFilePath = "test.ks";
@@ -95,8 +99,11 @@ export default function SetupBitstringSA(): JSX.Element {
 						);
 				  }
 				: startSA,
-			link: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn, turnOffComputationPage},
+			link:
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationMultiple"
+					: "/Computation" + String(setupObj.problemType.toUpperCase()),
+			state: {fileDataIn, turnOffComputationPage, type: "Bitstring"},
 			problem: setupObj.problemType,
 			preComputed
 		}
@@ -150,7 +157,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade bitstring problem files" />
+					<TextWithTooltip label="Premade files" info="Premade bitstring problem files" />
 				}
 				placeholder={setupObj.path.slice(
 					setupObj.path.lastIndexOf("/") + 1,
@@ -183,7 +190,7 @@ export default function SetupBitstringSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Start Temperature"
+								label="Start Temperature"
 								info="A start temperature of 0 sets the start temperature to the number of bits squared"
 							/>
 						}
@@ -204,7 +211,7 @@ export default function SetupBitstringSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Cooling Schedule"
+								label="Cooling Schedule"
 								info="Method used for decreasing the temperature."
 							/>
 						}
@@ -226,12 +233,12 @@ export default function SetupBitstringSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
+								label="Mutation method"
 								info="Method used for mutating offspring."
 							/>
 						}
 						placeholder={defaultMutationFunction}
-						data={[mutationMethods[2], mutationMethods[0], mutationMethods[1]]}
+						data={[mutationFunctions[2], mutationFunctions[0], mutationFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -246,20 +253,20 @@ export default function SetupBitstringSA(): JSX.Element {
 					<NumberInput
 						id="mutatationProbability"
 						disabled={
-							setupObj.mutationFunc !== mutationMethods[0].value &&
-							setupObj.mutationFunc !== mutationMethods[1].value
+							setupObj.mutationFunc !== mutationFunctions[0].value &&
+							setupObj.mutationFunc !== mutationFunctions[1].value
 						}
 						label={
 							<TextWithTooltip
-								text="Mutation Probability"
+								label="Mutation Probability"
 								info={`Probability of flipping each bit. Only used with "${
-									mutationMethods[0].label === undefined
-										? mutationMethods[0].value
-										: mutationMethods[0].label
+									mutationFunctions[0].label === undefined
+										? mutationFunctions[0].value
+										: mutationFunctions[0].label
 								}" and "${
-									mutationMethods[1].label === undefined
-										? mutationMethods[1].value
-										: mutationMethods[1].label
+									mutationFunctions[1].label === undefined
+										? mutationFunctions[1].value
+										: mutationFunctions[1].label
 								}"`}
 								important="0 sets it to default."
 							/>
@@ -283,7 +290,7 @@ export default function SetupBitstringSA(): JSX.Element {
 						hideControls
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

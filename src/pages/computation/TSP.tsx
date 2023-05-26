@@ -1,7 +1,7 @@
 import {useEffect, useState} from "react";
-import FitnessPlot from "../../components/FitnessPlot";
+import MeasurementPlot from "../../components/MeasurementPlot";
 import SolutionGraph from "../../components/SolutionGraph";
-import type {data_point} from "../../interfaces";
+import type {data_point} from "../../functions";
 import type {Node, PermGenData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
@@ -156,7 +156,7 @@ export default function ComputationTSP(): JSX.Element {
 
 						setFitnessData((previousFitnesses) => [
 							...previousFitnesses,
-							{genS: String(state.generation), fitness: state.fitness}
+							{xAxis: String(state.generation), measurement: state.fitness}
 						]);
 
 						setTimeSpent(state.timeSpent);
@@ -223,10 +223,10 @@ export default function ComputationTSP(): JSX.Element {
 	return (
 		<div className="TSP-container">
 			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph genes={genes} start={startDrawing} solutionHis={solution} />
+				<SolutionGraph nodes={genes} start={startDrawing} solution={solution} />
 			</div>
 			<div className="TSP-split">
-				<FitnessPlot data={fitnessData} setHisGen={setHisGen} />
+				<MeasurementPlot data={fitnessData} setHisGen={setHisGen} />
 			</div>
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>

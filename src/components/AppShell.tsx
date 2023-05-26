@@ -1,3 +1,6 @@
+/** File written by Mathias (s204480)
+ *  Additional pages added by everyone
+ */
 import {useState} from "react";
 import {
 	AppShell,
@@ -19,6 +22,7 @@ import {type INavbar, NavLinkBuilder} from "./NavLinkBuilder";
 import {useHotkeys, useViewportSize} from "@mantine/hooks";
 import {IconCheck} from "@tabler/icons-react";
 
+/** Contains the paths and names of our pages the sidebar's navigator contains */
 const navbarData: INavbar = {
 	navSections: [
 		{
@@ -55,6 +59,7 @@ const navbarData: INavbar = {
 	]
 };
 
+/** Function that allows the user to press CTRL/CMD + (index of page), in order to quickly navigate to it, rather than clicking on it */
 function hotkeysToNavbar(navData: INavbar): any {
 	let count = 0;
 	const data = navData.navSections.flatMap((section) =>
@@ -81,7 +86,7 @@ export default function AppShellMain(): JSX.Element {
 	useHotkeys(
 		[
 			[
-				"mod+,",
+				"mod+,", // Navigate to settings page hotkey
 				() => {
 					if (appShellProps.headerText !== "Settings") {
 						navigate("/Settings");
@@ -91,19 +96,19 @@ export default function AppShellMain(): JSX.Element {
 				}
 			],
 			[
-				"h",
+				"mod+d", // Navigate to home page key
 				() => {
 					navigate("/");
 				}
 			],
 			[
-				"p",
+				"mod+p", // Debug printing of the appShellProps variable
 				() => {
 					console.log(appShellProps);
 				}
 			],
 			[
-				"mod+Enter",
+				"mod+Enter", // Hotkey for quickly starting a run, insde of any setup page
 				() => {
 					const hotStart: HTMLElement = document.querySelector(
 						"#startBtn"
@@ -114,21 +119,21 @@ export default function AppShellMain(): JSX.Element {
 				}
 			],
 			[
-				"mod+i",
+				"mod+i", // Hotkey for quickly opening the aside panel in any page
 				() => {
 					const hotInfo: HTMLElement = document.querySelector("#infoBtn") as HTMLElement;
 					hotInfo.click();
 				}
 			],
 			[
-				"Escape",
+				"Escape", // Hotkey for going back to the last visited setup page
 				() => {
 					const hotBack: HTMLElement = document.querySelector("#backBtn") as HTMLElement;
 					hotBack.click();
 				}
 			],
 			[
-				"mod+e",
+				"mod+e", // Hotkey for opening and closing the sidebar navigator
 				() => {
 					setNavOpened((o) => !o);
 				}
@@ -140,6 +145,7 @@ export default function AppShellMain(): JSX.Element {
 
 	return (
 		<AppShell
+			/** Sidebar navigator setup */
 			navbar={
 				<Navbar
 					hidden={(appShellProps.hide?.navBar ?? false) || !navOpened}
@@ -154,6 +160,7 @@ export default function AppShellMain(): JSX.Element {
 					</Navbar.Section>
 				</Navbar>
 			}
+			/** Right side info panel setup */
 			aside={
 				<Aside
 					p="md"
@@ -184,6 +191,7 @@ export default function AppShellMain(): JSX.Element {
 					</Aside.Section>
 				</Aside>
 			}
+			/** Header setup */
 			header={
 				<Header className="main-header" height={30} px={0}>
 					{/* Header content */}
@@ -236,6 +244,7 @@ export default function AppShellMain(): JSX.Element {
 					</Group>
 				</Header>
 			}
+			/** Footer setup */
 			footer={
 				<Footer className="main-footer" height={30} px={0}>
 					<Group className="footer-left">

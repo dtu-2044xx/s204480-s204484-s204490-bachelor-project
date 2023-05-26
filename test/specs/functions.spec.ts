@@ -1,5 +1,5 @@
 import {expect, describe, test} from "vitest";
-import {verticalPos, horizontalPos} from "../../src/components/BenchmarkGraph";
+import {verticalPos, horizontalPos} from "../../src/components/Hypercube";
 import {strToBits} from "../../src/functions";
 
 describe("strToBits function", () => {

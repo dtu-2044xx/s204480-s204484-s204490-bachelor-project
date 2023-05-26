@@ -5,8 +5,7 @@ import type {MMASPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {premadeFiles} from "../../../functions";
-import {permutationProblems} from "../../../interfaces";
+import {premadeFiles, permutationProblems} from "../../../functions";
 import {type TSPFileData} from "../../computation/TSP";
 import {type KSFileData} from "../../computation/KS";
 import {type BenchFileData} from "../../computation/Benchmark";
@@ -131,9 +130,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				: startPermACO,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationPermMultiple"
+					? "/ComputationMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn, turnOffComputationPage},
+			state: {fileDataIn, turnOffComputationPage, type: "Permutation"},
 			problem: setupObj.problemType,
 			preComputed
 		},
@@ -233,7 +232,7 @@ export default function SetupPermutationACO(): JSX.Element {
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip
-						text="Premade files"
+						label="Premade files"
 						info="Premade permutation problem files. It includes TSPLib"
 					/>
 				}
@@ -268,7 +267,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Generation count"
+								label="Generation count"
 								info="Amount of generations to create before stopping the computaion"
 								important="0 disables this option"
 							/>
@@ -286,7 +285,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Time limit"
+								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
 								example="Examples: '5s', '1h1m5s'."
@@ -309,7 +308,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value"
+								label="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -327,7 +326,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change"
+								label="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -345,7 +344,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Number of ants"
+								label="Number of ants"
 								info="The number of ants that traverse each generation. One for every logical CPU"
 							/>
 						}
@@ -364,7 +363,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Alpha parameter"
+								label="Alpha parameter"
 								info="How much the pheromone weight statistically."
 							/>
 						}
@@ -383,7 +382,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Beta parameter"
+								label="Beta parameter"
 								info="How much the edge length weight statistically."
 							/>
 						}
@@ -402,7 +401,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Evaporation parameter"
+								label="Evaporation parameter"
 								info="How much the pheromone evaporates each generation."
 							/>
 						}
@@ -419,7 +418,9 @@ export default function SetupPermutationACO(): JSX.Element {
 					<Select
 						id="mmasType"
 						disabled={preComputed}
-						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
+						label={
+							<TextWithTooltip label="ACO type" info="Which type of MMAS to use" />
+						}
 						placeholder={defaultMMASTypeStr}
 						data={[
 							{label: "MMAS*", value: "Star"},
@@ -436,7 +437,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Maximum pheromone value"
+								label="Maximum pheromone value"
 								info="The highest possible pheromone value."
 								important="If 0 is given, then the value becomes 1 - 1/(number of nodes)"
 							/>
@@ -457,7 +458,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Minimum pheromone value"
+								label="Minimum pheromone value"
 								info="The lowest possible pheromone value."
 								important="If 0 is given, then the value becomes 1/(number of nodes^2)"
 							/>
@@ -478,7 +479,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}

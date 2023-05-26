@@ -1,4 +1,5 @@
-import {Grid, LoadingOverlay, Text} from "@mantine/core";
+/** File written by Peter (s204484) and Mathias (s204480) */
+import {Text, LoadingOverlay} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import type {BitMultiData} from "../../rustTypes";
@@ -14,34 +15,36 @@ import {
 } from "recharts";
 import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
 import {stopBit} from "../../services";
-import {useLocation} from "react-router-dom";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
+import {useLocation} from "react-router-dom";
 
+/** Contains the average of all the run's generation count */
 let average: number;
 
-export default function ComputationBitMultiple(): JSX.Element {
+/** The component that gets rendered */
+export default function MultipleComputation(): JSX.Element {
+	/** Used to receive data from the previously visited page */
 	const location = useLocation();
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+	/** Indicates that all of the data has been received from the backend */
 	const [done, setDone] = useState<boolean>(false);
+	/** How much CPU time was used for the computation, measured by the backend */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/* Whether or not the loading overlay should be shown (used when not showing computation) */
 	const [showOverlay, setShowOverlay] = useState<boolean>(false);
-	const [data, setData] = useState<{measurements: number[]; finishedRuns: boolean[]}>({
-		measurements: [0],
-		finishedRuns: []
-	});
-	/* Used to change the page to render */
+	/** Contains data used by the histogram. In this page its the amount of generations each run made */
+	const [histogramData, setHistogramData] = useState<number[]>([0]);
+	/* A local variable used to indicate whether or not to stop requesting for data */
 	let doneRequesting = false;
-
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
-
-	average = getAverage(data.measurements);
+	/** The average of the values in hisgramgramData array */
+	average = getAverage(histogramData);
+	let invokeCommand: string;
 
 	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "Multiple bitstring",
+		headerText: "Multiple " + String(location?.state.type),
 		hide: {
 			burger: true,
 			aside: showOverlay,
@@ -57,24 +60,24 @@ export default function ComputationBitMultiple(): JSX.Element {
 		}
 	});
 
-	/** Fetches the run's measurement data from the backend, until everything has been received */
 	function fetchFromBackend(): void {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
-			invoke<BitMultiData>("get_bit_multi")
+			invoke<BitMultiData>(invokeCommand)
 				.then((data) => {
-					console.log("multiple bit data: ", data);
+					console.log("Data: ", data);
 					console.log(
 						"data to array of obj: ",
-						data.measurements.map((measurement) => {
-							return {measurement};
+						data.measurements.map((gen) => {
+							return {generation: gen};
 						})
 					);
-					setData({measurements: data.measurements, finishedRuns: data.finishedRuns});
-					setTimeSpent(data.timeSpent);
+					/** The last generation will set done to true, indicating that no more generation will be sent */
+					setDone(data.done);
 					doneRequesting = data.done;
-					setDone(doneRequesting);
+					setHistogramData(data.measurements);
+					setTimeSpent(data.timeSpent);
 				})
 				.catch(() => {
 					console.log("Failed to send request to backend.");
@@ -82,8 +85,9 @@ export default function ComputationBitMultiple(): JSX.Element {
 		}
 	}
 
-	/* After the initial render, start requesting data from the backend */
+	/* After the initial render, the following is executed */
 	useEffect(() => {
+		/** If the user chose to turn off the computation page's constant updates, then it will listen for the backend to say its done. Only then will it fetch the data */
 		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
 		if (turnOffComputationPage) {
 			setShowOverlay(true);
@@ -96,6 +100,12 @@ export default function ComputationBitMultiple(): JSX.Element {
 			});
 			return;
 		}
+		/**  Continuously fetch from the backend */
+		if (location.state?.type === "Bitstring" || location.state?.type === "Benchmark") {
+			invokeCommand = "get_bit_multi";
+		} else {
+			invokeCommand = "get_perm_multi";
+		}
 		intervalId = setInterval(() => {
 			fetchFromBackend();
 		}, 30);
@@ -106,36 +116,35 @@ export default function ComputationBitMultiple(): JSX.Element {
 
 	return (
 		<div className="benchmark-multiple-container">
-			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
-			<TextAverage measurements={data.measurements} />
-			<PlotGensPerRun measurements={data.measurements} />
-			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
+			<br></br>
+			<Text id="averageNum">Average: {average} </Text>
+			<PlotGensPerRun generations={histogramData} />
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }
 
-function getAverage(measurements: number[]): number {
-	const sum = measurements.reduce((a, b) => a + b) ?? 0;
-	return Math.round(sum / measurements.length);
+/** Computes the average of the received number array */
+function getAverage(generations: number[]): number {
+	const sum = generations.reduce((a, b) => a + b) ?? 0;
+	return Math.round(sum / generations.length);
 }
 
+/** The tooltip that appears when hovering over the histogram */
 const CustomTooltip = ({
 	active,
 	payload,
 	label
 }: TooltipProps<ValueType, NameType>): JSX.Element => {
 	if ((active ?? false) && payload && payload.length) {
-		const measurement = payload[0].payload.measurement;
-		const measurementAvg =
-			measurement < average
-				? `${average - measurement} under average`
-				: `${measurement - average} over average`;
+		const gen = payload[0].payload.generation;
+		const genAvg =
+			gen < average ? `${average - gen} under average` : `${gen - average} over average`;
 		return (
 			<div className="custom-tooltip">
 				<p>Run: {label} </p>
-				<p>Measurement: {measurement}</p>
-				<p>({measurementAvg})</p>
+				<p>Generations: {gen}</p>
+				<p>({genAvg})</p>
 			</div>
 		);
 	}
@@ -143,13 +152,12 @@ const CustomTooltip = ({
 	return <></>;
 };
 
-function PlotGensPerRun(props: {measurements: number[]}): JSX.Element {
-	// const average = getAverage(props.generations);
-
-	const data = props.measurements.map((measurement, index) => {
-		const ua = measurement < average ? measurement : average;
-		const oa = measurement < average ? 0 : measurement - average;
-		return {index: index + 1, ua, oa, measurement};
+/** Renders the histogram */
+function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
+	const data = props.generations.map((gen, index) => {
+		const ua = gen < average ? gen : average;
+		const oa = gen < average ? 0 : gen - average;
+		return {index: index + 1, ua, oa, generation: gen};
 	});
 
 	console.log(data);
@@ -170,40 +178,8 @@ function PlotGensPerRun(props: {measurements: number[]}): JSX.Element {
 					}}
 				/>
 				<XAxis dataKey="index" />
-				<YAxis dataKey="measurement" />
+				<YAxis dataKey="generation" />
 			</BarChart>
 		</ResponsiveContainer>
-	);
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function TextAllRuns(props: {measurements: number[]; finishedRuns: boolean[]}): JSX.Element {
-	console.log("from TextAllRuns: ", props.measurements);
-	return (
-		<>
-			<Text>Information about the runs:</Text>
-			<Grid columns={28} justify="space-between">
-				{props.measurements?.map((measurement, index) => {
-					return (
-						<Grid.Col key={index} xl={4} lg={5} md={6} sm={7} xs={8}>
-							<Text>
-								Run {index + 1}: {measurement}{" "}
-								{props.finishedRuns[index] ? "Finished" : "Not done"}
-							</Text>
-						</Grid.Col>
-					);
-				})}
-			</Grid>
-		</>
-	);
-}
-
-function TextAverage(props: {measurements: number[]}): JSX.Element {
-	return (
-		<>
-			<br></br>
-			{/* <Text id="averageNum">Average: {getAverage(props.generations)} </Text> */}
-			<Text id="averageNum">Average: {average} </Text>
-		</>
 	);
 }

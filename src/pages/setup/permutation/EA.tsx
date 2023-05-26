@@ -7,11 +7,11 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
 	convertTimeLimit,
-	crossoverMethods,
-	mutationMethods,
-	premadeFiles
+	crossoverFunctions,
+	mutationFunctions,
+	premadeFiles,
+	permutationProblems
 } from "../../../functions";
-import {permutationProblems} from "../../../interfaces";
 import {type TSPFileData} from "../../computation/TSP";
 import {type KSFileData} from "../../computation/KS";
 import {type BenchFileData} from "../../computation/Benchmark";
@@ -21,8 +21,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = mutationMethods[4].value;
-	const defaultCrossoverMethod = crossoverMethods[0].value;
+	const defaultMutateMethod = mutationFunctions[4].value;
+	const defaultCrossoverMethod = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
@@ -134,9 +134,9 @@ export default function SetupPermutationEA(): JSX.Element {
 				: startPermEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationPermMultiple"
+					? "/ComputationMultiple"
 					: "/Computation" + String(setupObj.problemType.toUpperCase()),
-			state: {fileDataIn, turnOffComputationPage},
+			state: {fileDataIn, turnOffComputationPage, type: "Permutation"},
 			problem: setupObj.problemType,
 			preComputed
 		}
@@ -231,7 +231,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip
-						text="Premade files"
+						label="Premade files"
 						info="Premade permutation problem files. It includes TSPLib"
 					/>
 				}
@@ -266,7 +266,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Generation count"
+								label="Generation count"
 								info="Amount of generations to create before stopping the
 								computaion."
 								important="0 disables this option"
@@ -285,7 +285,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Time limit"
+								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
 								example="Examples: '5s', '1h1m5s'."
@@ -308,7 +308,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value"
+								label="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -326,7 +326,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change"
+								label="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -344,7 +344,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Population size ('µ' or 'mu')"
+								label="Population size ('µ' or 'mu')"
 								info="Amount of individuals in the population"
 							/>
 						}
@@ -361,7 +361,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Offspring count ('λ' or 'lambda')"
+								label="Offspring count ('λ' or 'lambda')"
 								info="Amount of offspring created each generation"
 							/>
 						}
@@ -378,17 +378,17 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
+								label="Mutation method"
 								info="Method used for mutating offspring"
 							/>
 						}
 						placeholder={defaultMutateMethod}
 						data={[
-							mutationMethods[3],
-							mutationMethods[4],
-							mutationMethods[5],
-							mutationMethods[6],
-							mutationMethods[7]
+							mutationFunctions[3],
+							mutationFunctions[4],
+							mutationFunctions[5],
+							mutationFunctions[6],
+							mutationFunctions[7]
 						]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
@@ -403,12 +403,12 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Crossover method"
+								label="Crossover method"
 								info="Method used for mixing parents to create offspring"
 							/>
 						}
 						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[2]]}
+						data={[crossoverFunctions[0], crossoverFunctions[2]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -426,7 +426,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						searchable={true}
 						label={
 							<TextWithTooltip
-								text="EA type"
+								label="EA type"
 								info="Type of EA determining if parents can be part of following generation."
 							/>
 						}
@@ -446,7 +446,7 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}
