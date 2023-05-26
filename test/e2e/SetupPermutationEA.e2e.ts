@@ -161,11 +161,12 @@ describe("EA permutation setup page", () => {
 			await changeSelect(page.crossoverMethod, "None (clone an individual)");
 			await changeSelect(page.mutateMethod, "None");
 			await expect(page.validity).toHaveText(
-				"Method for mutation and crossover cannot both be none."
+				"Function for mutation and crossover cannot both be none."
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("Should not be able be able to use the cluster, if its offline", async () => {
+			await $("#infoBtn").click();
 			await changeSelect(page.mutateMethod, "Jump");
 			await page.clusterComputation.click();
 			await expect(page.validity).toHaveText(
