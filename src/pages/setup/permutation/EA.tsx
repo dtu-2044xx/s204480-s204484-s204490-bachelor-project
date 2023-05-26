@@ -1,3 +1,7 @@
+/** File primarily written by Peter (s204484)
+ *  Styling by Mathias (s204480)
+ *  Cluster features add by Gustav (s204490)
+ */
 import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
@@ -21,8 +25,8 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = mutationFunctions[4].value;
-	const defaultCrossoverMethod = crossoverFunctions[0].value;
+	const defaultMutateFunc = mutationFunctions[4].value;
+	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
@@ -33,7 +37,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
 	const dirPermLib = "PermLib/";
-
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
@@ -43,18 +46,20 @@ export default function SetupPermutationEA(): JSX.Element {
 		useState<boolean>(defaultClusterComputation);
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<BenchFileData | TSPFileData | KSFileData>();
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
-
-	// Object for containing all of the user's parameters
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
 		filePath: dirPermLib + defaultFilePath,
 		genCount: defaultGenCount,
 		mu: defaultMu,
 		lambda: defaultLambda,
-		mutateMethod: defaultMutateMethod,
-		crossMethod: defaultCrossoverMethod,
+		mutateMethod: defaultMutateFunc,
+		crossMethod: defaultCrossoverFunc,
 		isPlusEa: defaultIsPlusEA,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
@@ -65,6 +70,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		problemType: defaultProblem
 	});
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
 		footer: {
@@ -104,7 +110,6 @@ export default function SetupPermutationEA(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							// eslint-disable-next-line @typescript-eslint/quotes
 							ws.send('{"SetupObj":{"EAPerm":' + JSON.stringify(setupObj) + "}}");
 						};
 					}}
@@ -131,7 +136,7 @@ export default function SetupPermutationEA(): JSX.Element {
 							"/Computation" + String(setupObj.problemType.toUpperCase())
 						);
 				  }
-				: startPermEA,
+				: startEA,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationMultiple"
@@ -143,7 +148,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
-	function startPermEA(): void {
+	function startEA(): void {
 		invoke("setup_perm_ea", {setup: setupObj})
 			.then(() => {
 				console.log("Successfully started perm EA");
@@ -173,7 +178,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				);
 		} else if (setupObj.mutateMethod === "none" && setupObj.crossMethod === "none") {
 			setValidInput(false);
-			setValidityLabel("Method for mutation and crossover cannot both be none.");
+			setValidityLabel("Function for mutation and crossover cannot both be none.");
 		} else if (
 			setupObj.crossMethod !== "none" &&
 			setupObj.mu !== undefined &&
@@ -250,7 +255,8 @@ export default function SetupPermutationEA(): JSX.Element {
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
-					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+					filePickerText &&
+						(filePickerText.innerHTML = "Upload problem or precomputed file");
 
 					const filePickerAlert: HTMLElement | null =
 						document.querySelector("#filePickerAlert");
@@ -342,12 +348,7 @@ export default function SetupPermutationEA(): JSX.Element {
 					<NumberInput
 						id="mu"
 						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								label="Population size ('µ' or 'mu')"
-								info="Amount of individuals in the population"
-							/>
-						}
+						label={<TextWithTooltip label="µ (mu)" info="Population size." />}
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
@@ -359,12 +360,7 @@ export default function SetupPermutationEA(): JSX.Element {
 					<NumberInput
 						id="lambda"
 						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								label="Offspring count ('λ' or 'lambda')"
-								info="Amount of offspring created each generation"
-							/>
-						}
+						label={<TextWithTooltip label="λ (lambda)" info="Amount of offsprings" />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -378,11 +374,11 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Mutation method"
-								info="Method used for mutating offspring"
+								label="Mutation function"
+								info="Function used for mutating offspring"
 							/>
 						}
-						placeholder={defaultMutateMethod}
+						placeholder={defaultMutateFunc}
 						data={[
 							mutationFunctions[3],
 							mutationFunctions[4],
@@ -391,10 +387,10 @@ export default function SetupPermutationEA(): JSX.Element {
 							mutationFunctions[7]
 						]}
 						onChange={(val: string) => {
-							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
+							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -403,20 +399,20 @@ export default function SetupPermutationEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Crossover method"
-								info="Method used for mixing parents to create offspring"
+								label="Crossover function"
+								info="Function used for mixing parents to create offspring"
 							/>
 						}
-						placeholder={defaultCrossoverMethod}
+						placeholder={defaultCrossoverFunc}
 						data={[crossoverFunctions[0], crossoverFunctions[2]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								crossMethod: val ?? defaultCrossoverMethod
+								crossMethod: val ?? defaultCrossoverFunc
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

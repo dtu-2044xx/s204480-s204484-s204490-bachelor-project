@@ -1,3 +1,7 @@
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
 import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
@@ -16,6 +20,7 @@ import {type TSPFileData} from "../../computation/TSP";
 import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupBitstringSA(): JSX.Element {
+	// Default values
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
 	const defaultMutationFunction = mutationFunctions[2].value;
@@ -24,6 +29,19 @@ export default function SetupBitstringSA(): JSX.Element {
 	const defaultFilePath = "test.ks";
 	const defaultProblem = bitstringProblems.ks;
 	const dirBitLib = "BitLib/";
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
@@ -35,16 +53,8 @@ export default function SetupBitstringSA(): JSX.Element {
 		path: dirBitLib + defaultFilePath,
 		problemType: defaultProblem
 	});
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
-	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
-	const [preComputed, setPreComputed] = useState<boolean>(false);
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "SA Bitstring Setup",
 		footer: {
@@ -109,7 +119,7 @@ export default function SetupBitstringSA(): JSX.Element {
 		}
 	});
 
-	/* When called it starts the EA computation with the user's parameters. */
+	/* When called it starts the SA computation with the user's parameters. */
 	function startSA(): void {
 		invoke("setup_bit_sa", {setup: setupObj})
 			.then(() => {
@@ -212,7 +222,7 @@ export default function SetupBitstringSA(): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Cooling Schedule"
-								info="Method used for decreasing the temperature."
+								info="Function used for decreasing the temperature."
 							/>
 						}
 						placeholder={String(defaultCoolingSchedule)}
@@ -224,7 +234,7 @@ export default function SetupBitstringSA(): JSX.Element {
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -233,8 +243,8 @@ export default function SetupBitstringSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Mutation method"
-								info="Method used for mutating offspring."
+								label="Mutation function"
+								info="Function used for mutating offspring."
 							/>
 						}
 						placeholder={defaultMutationFunction}
@@ -246,7 +256,7 @@ export default function SetupBitstringSA(): JSX.Element {
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

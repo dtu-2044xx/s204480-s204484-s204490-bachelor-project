@@ -1,3 +1,7 @@
+/** File primarily written by Peter (s204484)
+ *  Styling by Mathias (s204480)
+ *  Cluster features add by Gustav (s204490)
+ */
 import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
@@ -20,22 +24,11 @@ export default function SetupPermutationSA(): JSX.Element {
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
-	const defaultMutationMethod = mutationFunctions[4].value;
+	const defaultMutationFunc = mutationFunctions[4].value;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
 	const dirPermLib = "PermLib/";
-
-	// Object with user's parameters
-	const [setupObj, setSetupObj] = useState<SAPermSetup>({
-		filePath: dirPermLib + defaultFilePath,
-		startTemperature: defaultStartTemperature,
-		coolingSchedule: defaultCoolingSchedule,
-		mutationMethod: defaultMutationMethod,
-		amountOfRuns: defaultAmountOfRuns,
-		deterministicSearch: defaultDeterministicSearch,
-		problemType: defaultProblem
-	});
 
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
@@ -43,10 +36,24 @@ export default function SetupPermutationSA(): JSX.Element {
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
+	const [setupObj, setSetupObj] = useState<SAPermSetup>({
+		filePath: dirPermLib + defaultFilePath,
+		startTemperature: defaultStartTemperature,
+		coolingSchedule: defaultCoolingSchedule,
+		mutationMethod: defaultMutationFunc,
+		amountOfRuns: defaultAmountOfRuns,
+		deterministicSearch: defaultDeterministicSearch,
+		problemType: defaultProblem
+	});
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
 		footer: {
@@ -111,6 +118,7 @@ export default function SetupPermutationSA(): JSX.Element {
 		}
 	});
 
+	/* When called it starts the SA computation with the user's parameters. */
 	function startSA(): void {
 		invoke("setup_perm_sa", {setup: setupObj})
 			.then(() => {
@@ -134,6 +142,7 @@ export default function SetupPermutationSA(): JSX.Element {
 		}
 	}
 
+	/* Checks the input everytime the user changes it */
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
@@ -216,7 +225,7 @@ export default function SetupPermutationSA(): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Cooling Schedule"
-								info="Method used for decreasing the temperature"
+								info="Function used for decreasing the temperature"
 							/>
 						}
 						placeholder={defaultCoolingSchedule}
@@ -237,11 +246,11 @@ export default function SetupPermutationSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Mutation method"
-								info="Method used for mutating offspring"
+								label="Mutation function"
+								info="Function used for mutating offspring"
 							/>
 						}
-						placeholder={defaultMutationMethod}
+						placeholder={defaultMutationFunc}
 						data={[
 							mutationFunctions[4],
 							mutationFunctions[5],
@@ -251,11 +260,11 @@ export default function SetupPermutationSA(): JSX.Element {
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								mutationMethod: val ?? defaultMutationMethod
+								mutationMethod: val ?? defaultMutationFunc
 							});
 						}}
 						searchable
-						nothingFound="Mutate Method not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

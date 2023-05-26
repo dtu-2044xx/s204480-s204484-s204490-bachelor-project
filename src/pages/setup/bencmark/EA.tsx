@@ -1,3 +1,7 @@
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
 import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
@@ -11,17 +15,27 @@ import {type TSPFileData} from "../../computation/TSP";
 import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBenchmarkEA(): JSX.Element {
+	// Default values
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
 	const defaultMutationFunc = mutationFunctions[0].value;
 	const defaultMutationProbability = 0;
-	const defaultCrossoverMethod = crossoverFunctions[0].value;
+	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
 		lambda: defaultLambda,
@@ -37,16 +51,10 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		genCount: 0,
 		timeLimit: 0,
 		isPlusEa: defaultIsPlusEA,
-		crossoverFunc: defaultCrossoverMethod
+		crossoverFunc: defaultCrossoverFunc
 	});
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	const [, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
-	const [preComputed, setPreComputed] = useState<boolean>(false);
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "EA Benchmark Setup",
 		footer: {
@@ -74,7 +82,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							// eslint-disable-next-line @typescript-eslint/quotes
 							ws.send('{"SetupObj":{"EABits":' + JSON.stringify(setupObj) + "}}");
 						};
 					}}
@@ -153,7 +160,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={""}
-				SetRessourceFileSelect={setPremadeFile}
 				setJSON={setFileDataIn}
 				setFileIsPreComputed={setPreComputed}
 			/>
@@ -173,7 +179,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						label={<TextWithTooltip label="λ (lambda)" info="Offspring size." />}
+						label={<TextWithTooltip label="λ (lambda)" info="Amount of offsprings" />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -204,8 +210,8 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Mutation method"
-								info="Pick which mutation method should be used."
+								label="Mutation function"
+								info="Pick which mutation function should be used."
 							/>
 						}
 						placeholder={defaultMutationFunc}
@@ -214,7 +220,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -257,20 +263,20 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Crossover method"
-								info="Method used for mixing parents to create offspring"
+								label="Crossover function"
+								info="Function used for mixing parents to create offspring"
 							/>
 						}
-						placeholder={defaultCrossoverMethod}
+						placeholder={defaultCrossoverFunc}
 						data={[crossoverFunctions[0], crossoverFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								crossoverFunc: val ?? defaultCrossoverMethod
+								crossoverFunc: val ?? defaultCrossoverFunc
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -289,7 +295,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

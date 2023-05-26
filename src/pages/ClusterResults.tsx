@@ -1,9 +1,11 @@
+/** File written by Gustav (s204490) */
 import {useState, useEffect} from "react";
 import {type TSPFileData} from "./computation/TSP";
 import {type BenchFileData} from "./computation/Benchmark";
 import {type KSFileData} from "./computation/KS";
 import {appShellPropsSetter} from "../components/AppShellProps";
 
+/* Interfaces for the data structure received by Central */
 interface tsp {
 	TSPFiles: TSPFileData[];
 }
@@ -17,6 +19,7 @@ interface ks {
 }
 
 export default function ClusterResults(): JSX.Element {
+	/* Arrays for containing all the files */
 	const [tspFiles, setTspFiles] = useState<TSPFileData[]>([]);
 	const [benchFiles, setBenchFiles] = useState<BenchFileData[]>([]);
 	const [ksFiles, setKsFiles] = useState<KSFileData[]>([]);
@@ -33,16 +36,15 @@ export default function ClusterResults(): JSX.Element {
 	});
 
 	useEffect(() => {
+		/* Upon establishing a connection, the page asks for the files Central currently has stored */
 		ws.onopen = () => {
-			// eslint-disable-next-line @typescript-eslint/quotes
 			ws.send('"AskedForTSP"');
-			// eslint-disable-next-line @typescript-eslint/quotes
 			ws.send('"AskedForBench"');
-			// eslint-disable-next-line @typescript-eslint/quotes
 			ws.send('"AskedForKS"');
 			console.log("Asked for files");
 		};
 
+		/* When Central response with the files, their data structure is checked in order to save the files in the correct array */
 		ws.onmessage = function (event) {
 			const tspJSON: tsp = JSON.parse(event.data);
 			if ("TSPFiles" in tspJSON) setTspFiles(tspJSON.TSPFiles);
@@ -55,8 +57,8 @@ export default function ClusterResults(): JSX.Element {
 		};
 	}, []);
 
+	/* For all the files a downloadable link HTML element is added to a list, which is then rendered. Thereby allowing the user to download any of the received files */
 	const fileList: JSX.Element[][] = [];
-
 	fileList.push(
 		benchFiles.map((item, index) => {
 			const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(

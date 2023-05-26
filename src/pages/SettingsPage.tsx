@@ -1,3 +1,6 @@
+/** Primarily written by Mathias (s204480)
+ *  IP setting added by Gustav (s204490)
+ */
 import {useState} from "react";
 import {appShellPropsSetter} from "../components/AppShellProps";
 import {Button, Select, Stack, TextInput} from "@mantine/core";

@@ -1,3 +1,4 @@
+/** Primarily written by Mathias (s204480) */
 import {Button, Stack} from "@mantine/core";
 import {appShellPropsSetter} from "../components/AppShellProps";
 import FilePicker from "../components/FilePicker";

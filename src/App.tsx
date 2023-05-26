@@ -10,8 +10,8 @@ import ComputationBenchmark from "./pages/computation/Benchmark";
 import ComputationTSP from "./pages/computation/TSP";
 import SetupBenchmarkEA from "./pages/setup/bencmark/EA";
 import SetupBenchmarkSA from "./pages/setup/bencmark/SA";
-import SetupBencmarkACO from "./pages/setup/bencmark/ACO";
-import SetupPermutationACO from "./pages/setup/permutation/ACO";
+import SetupBencmarkMMAS from "./pages/setup/bencmark/MMAS";
+import SetupPermutationMMAS from "./pages/setup/permutation/MMAS";
 import SetupPermutationEA from "./pages/setup/permutation/EA";
 import SetupPermutationSA from "./pages/setup/permutation/SA";
 import SettingsPage from "./pages/SettingsPage";
@@ -75,8 +75,8 @@ export default function App(): JSX.Element {
 									}
 								/>
 								<Route
-									path="/SetupPermutationACO"
-									element={<SetupPermutationACO />}
+									path="/SetupPermutationMMAS"
+									element={<SetupPermutationMMAS />}
 								/>
 								<Route
 									path="/SetupPermutationEA"
@@ -88,7 +88,7 @@ export default function App(): JSX.Element {
 								/>
 								<Route path="/SetupBitstringEA" element={<SetupBitstringEA />} />
 								<Route path="/SetupBitstringSA" element={<SetupBitstringSA />} />
-								<Route path="/SetupBenchmarkACO" element={<SetupBencmarkACO />} />
+								<Route path="/SetupBenchmarkMMAS" element={<SetupBencmarkMMAS />} />
 								<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
 								<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
 								<Route path="/ComputationTSP" element={<ComputationTSP />} />

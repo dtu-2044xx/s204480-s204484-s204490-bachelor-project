@@ -1,3 +1,7 @@
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
 import {Stack, NumberInput, Select, Grid, TextInput, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
@@ -17,11 +21,12 @@ import {type TSPFileData} from "../../computation/TSP";
 import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupBitstringEA(): JSX.Element {
+	// Default values
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultMutationFunc = mutationFunctions[0].value;
 	const defaultMutationProbability = 0;
-	const defaultCrossoverMethod = crossoverFunctions[0].value;
+	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultAmountOfRuns = 1;
 	const defaultFilePath = "test.ks";
 	const defaultProblem = bitstringProblems.ks;
@@ -31,6 +36,19 @@ export default function SetupBitstringEA(): JSX.Element {
 	const defaultChangeLimit = 0;
 	const defaultIsPlusEA = true;
 	const dirBitLib = "BitLib/";
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
 		lambda: defaultLambda,
@@ -46,18 +64,10 @@ export default function SetupBitstringEA(): JSX.Element {
 		genCount: defaultGenCount,
 		timeLimit: defaultTimeLimit,
 		isPlusEa: defaultIsPlusEA,
-		crossoverFunc: defaultCrossoverMethod
+		crossoverFunc: defaultCrossoverFunc
 	});
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
-	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
-	const [preComputed, setPreComputed] = useState<boolean>(false);
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "EA Bitstring Setup",
 		footer: {
@@ -85,7 +95,6 @@ export default function SetupBitstringEA(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							// eslint-disable-next-line @typescript-eslint/quotes
 							ws.send('{"SetupObj":{"EABits":' + JSON.stringify(setupObj) + "}}");
 						};
 					}}
@@ -212,7 +221,8 @@ export default function SetupBitstringEA(): JSX.Element {
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
-					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+					filePickerText &&
+						(filePickerText.innerHTML = "Upload problem or precomputed file");
 
 					const filePickerAlert: HTMLElement | null =
 						document.querySelector("#filePickerAlert");
@@ -318,7 +328,7 @@ export default function SetupBitstringEA(): JSX.Element {
 					<NumberInput
 						id="lambda"
 						disabled={preComputed}
-						label={<TextWithTooltip label="λ (lambda)" info="Offspring size." />}
+						label={<TextWithTooltip label="λ (lambda)" info="Amount of offsprings" />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -332,8 +342,8 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Mutation method"
-								info="Pick which mutation method should be used."
+								label="Mutation function"
+								info="Function used for mutating offspring"
 							/>
 						}
 						placeholder={defaultMutationFunc}
@@ -342,7 +352,7 @@ export default function SetupBitstringEA(): JSX.Element {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -385,20 +395,20 @@ export default function SetupBitstringEA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								label="Crossover method"
-								info="Method used for mixing parents to create offspring"
+								label="Crossover function"
+								info="Function used for mixing parents to create offspring"
 							/>
 						}
-						placeholder={defaultCrossoverMethod}
+						placeholder={defaultCrossoverFunc}
 						data={[crossoverFunctions[0], crossoverFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								crossoverFunc: val ?? defaultCrossoverMethod
+								crossoverFunc: val ?? defaultCrossoverFunc
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

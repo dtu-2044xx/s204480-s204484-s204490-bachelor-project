@@ -1,3 +1,7 @@
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
 import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
@@ -10,7 +14,8 @@ import {type KSFileData} from "../../computation/KS";
 import {type TSPFileData} from "../../computation/TSP";
 import FilePicker from "../../../components/FilePicker";
 
-export default function SetupBencmarkACO(): JSX.Element {
+export default function SetupBencmarkMMAS(): JSX.Element {
+	/** Default parameter values */
 	const defaultEvaporation = 0.5;
 	const defaultBitstrSize = 24;
 	const defaultMMASTypeStr = "Star";
@@ -18,6 +23,11 @@ export default function SetupBencmarkACO(): JSX.Element {
 	const defaultAmountOfRuns = 1;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<MMASBitsSetup>({
 		evaporation: defaultEvaporation,
 		bitstrSize: defaultBitstrSize,
@@ -25,13 +35,11 @@ export default function SetupBencmarkACO(): JSX.Element {
 		fitnessFuncStr: defaultFitnessFunc,
 		amountOfRuns: defaultAmountOfRuns
 	});
-	const [, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
-	const [preComputed, setPreComputed] = useState<boolean>(false);
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "ACO Benchmark Setup",
-		backTo: "SetupBenchmarkACO",
+		headerText: "MMMAS Benchmark Setup",
+		backTo: "SetupBenchmarkMMAS",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
 				return {description: element[0], value: element[1]};
@@ -53,10 +61,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							ws.send(
-								// eslint-disable-next-line @typescript-eslint/quotes
-								'{"SetupObj":{"MMASBits":' + JSON.stringify(setupObj) + "}}"
-							);
+							ws.send('{"SetupObj":{"MMASBits":' + JSON.stringify(setupObj) + "}}");
 						};
 					}}
 				>
@@ -78,7 +83,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 				? () => {
 						console.log("Going to page: /ComputationBenchmark");
 				  }
-				: startACO,
+				: startMMAS,
 			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
 			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
 			problem: "benchmark",
@@ -86,14 +91,14 @@ export default function SetupBencmarkACO(): JSX.Element {
 		}
 	});
 
-	/* When called it starts the EA computation with the user's parameters. */
-	function startACO(): void {
+	/* When called it starts the MMAS computation with the user's parameters. */
+	function startMMAS(): void {
 		invoke("setup_bit_mmas", {setup: setupObj})
 			.then(() => {
-				console.log("Successfully sent ACO benchmark request to backend.");
+				console.log("Successfully sent MMAS benchmark request to backend.");
 			})
 			.catch(() => {
-				console.log("Failed to send ACO benchmark request to backend.");
+				console.log("Failed to send MMAS benchmark request to backend.");
 			});
 	}
 
@@ -109,7 +114,6 @@ export default function SetupBencmarkACO(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={""}
-				SetRessourceFileSelect={setPremadeFile}
 				setJSON={setFileDataIn}
 				setFileIsPreComputed={setPreComputed}
 			/>
@@ -138,7 +142,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Evaporation factor"
-								info="How much pheromone that is evaporated each generation."
+								info="How much the pheromone evaporates each generation."
 							/>
 						}
 						placeholder={String(defaultEvaporation)}
@@ -174,7 +178,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						id="mmasType"
 						disabled={preComputed}
 						label={
-							<TextWithTooltip label="ACO type" info="Which type of MMAS to use" />
+							<TextWithTooltip label="MMAS type" info="Which type of MMAS to use" />
 						}
 						placeholder={defaultMMASTypeStr}
 						data={[
@@ -193,7 +197,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Amount of Runs"
-								info="The amount of times to run these configurations concurrently."
+								info="The amount of times to run this set of parameters concurrently."
 							/>
 						}
 						placeholder={String(defaultAmountOfRuns)}

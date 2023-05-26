@@ -5,12 +5,12 @@ import type {MMASPermSetup} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {premadeFiles, permutationProblems} from "../../../functions";
+import {premadeFiles, permutationProblems, convertTimeLimit} from "../../../functions";
 import {type TSPFileData} from "../../computation/TSP";
 import {type KSFileData} from "../../computation/KS";
 import {type BenchFileData} from "../../computation/Benchmark";
 
-export default function SetupPermutationACO(): JSX.Element {
+export default function SetupPermutationMMAS(): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
@@ -38,11 +38,13 @@ export default function SetupPermutationACO(): JSX.Element {
 		useState<boolean>(defaultClusterComputation);
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
-
-	/* Object for containing all of the user's parameters */
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
 		filePath: dirPermLib + defaultFilePath,
 		genCount: defaultGenCount,
@@ -62,9 +64,10 @@ export default function SetupPermutationACO(): JSX.Element {
 		problemType: defaultProblem
 	});
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "ACO Permutation Setup",
-		backTo: "/SetupPermutationACO",
+		headerText: "MMAS Permutation Setup",
+		backTo: "/SetupPermutationMMAS",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
 				return {description: element[0], value: element[1]};
@@ -99,10 +102,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							ws.send(
-								// eslint-disable-next-line @typescript-eslint/quotes
-								'{"SetupObj":{"MMASPerm":' + JSON.stringify(setupObj) + "}}"
-							);
+							ws.send('{"SetupObj":{"MMASPerm":' + JSON.stringify(setupObj) + "}}");
 						};
 					}}
 				>
@@ -127,7 +127,7 @@ export default function SetupPermutationACO(): JSX.Element {
 							"/Computation" + setupObj.problemType.toUpperCase()
 						);
 				  }
-				: startPermACO,
+				: startPermMMAS,
 			link:
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationMultiple"
@@ -139,18 +139,18 @@ export default function SetupPermutationACO(): JSX.Element {
 		footer: {message: [{text: validityLabel}]}
 	});
 
-	/* When called it starts the ACO computation with the user's parameters. */
-	function startPermACO(): void {
+	/* When called it starts the MMAS computation with the user's parameters. */
+	function startPermMMAS(): void {
 		invoke("setup_perm_mmas", {setup: setupObj})
 			.then(() => {
-				console.log("Successfully started perm ACO");
+				console.log("Successfully started perm MMAS");
 			})
 			.catch((err) => {
 				console.log(err);
 			});
 	}
 
-	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
+	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current parameters */
 	function checkInput(): void {
 		if (!((setupObj.problemType as permutationProblems) in permutationProblems)) {
 			setValidInput(false);
@@ -192,25 +192,6 @@ export default function SetupPermutationACO(): JSX.Element {
 		checkInput();
 	}, [setupObj]);
 
-	/**
-	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
-	 * Example inputs: '5s', '1h1m5s'.
-	 * Could probably be done in a better way.
-	 * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
-	 * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
-	 * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
-	 */
-	function convertTimeLimit(val: string): number {
-		val = val.replaceAll(/\s/g, "");
-		let tmp: string[] | null = val.match(/\d*h/);
-		const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*m/);
-		const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*s/);
-		const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
-		return 3600 * hours + 60 * minutes + seconds;
-	}
-
 	/* The HTML for the page */
 	return (
 		<Stack>
@@ -251,7 +232,8 @@ export default function SetupPermutationACO(): JSX.Element {
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
-					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+					filePickerText &&
+						(filePickerText.innerHTML = "Upload problem or precomputed file");
 
 					const filePickerAlert: HTMLElement | null =
 						document.querySelector("#filePickerAlert");
@@ -419,7 +401,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						id="mmasType"
 						disabled={preComputed}
 						label={
-							<TextWithTooltip label="ACO type" info="Which type of MMAS to use" />
+							<TextWithTooltip label="MMAS type" info="Which type of MMAS to use" />
 						}
 						placeholder={defaultMMASTypeStr}
 						data={[
@@ -480,7 +462,7 @@ export default function SetupPermutationACO(): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Amount of Runs"
-								info="The amount of times to run these configurations concurrently."
+								info="The amount of times to run this set of parameters concurrently."
 							/>
 						}
 						placeholder={String(defaultAmountOfRuns)}

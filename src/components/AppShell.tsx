@@ -31,9 +31,9 @@ const navbarData: INavbar = {
 				{label: "EA Permutation", linkTo: "/SetupPermutationEA", id: "SetupPermutationEA"},
 				{label: "SA Permutation", linkTo: "/SetupPermutationSA", id: "SetupPermutationSA"},
 				{
-					label: "ACO Permutation",
-					linkTo: "/SetupPermutationACO",
-					id: "SetupPermutationACO"
+					label: "MMAS Permutation",
+					linkTo: "/SetupPermutationMMAS",
+					id: "SetupPermutationMMAS"
 				}
 			]
 		},
@@ -42,7 +42,7 @@ const navbarData: INavbar = {
 			pages: [
 				{label: "EA Benchmark", linkTo: "/SetupBenchmarkEA", id: "SetupBenchmarkEA"},
 				{label: "SA Benchmark", linkTo: "/SetupBenchmarkSA", id: "SetupBenchmarkSA"},
-				{label: "ACO Benchmark", linkTo: "/SetupBenchmarkACO", id: "SetupBenchmarkACO"}
+				{label: "MMAS Benchmark", linkTo: "/SetupBenchmarkMMAS", id: "SetupBenchmarkMMAS"}
 			]
 		},
 		{
