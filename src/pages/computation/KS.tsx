@@ -2,8 +2,7 @@
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";
-import type {data_point} from "../../functions";
-import type {BitGenData} from "../../rustTypes";
+import type {BitGenData, DataPoint, KSFileData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
 import {once} from "@tauri-apps/api/event";
@@ -11,15 +10,6 @@ import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
 import {Button, LoadingOverlay} from "@mantine/core";
 import {exportData} from "../../functions";
-
-export interface KSFileData {
-	problemType: string;
-	bestFitness: number;
-	currentGeneration: number;
-	solutions: string[];
-	fitnesses: data_point[];
-	timeSpent: number;
-}
 
 export default function ComputationKnapsack(): JSX.Element {
 	/** Used to receive data from the previously visited page */
@@ -29,11 +19,11 @@ export default function ComputationKnapsack(): JSX.Element {
 	/** The measurement value of the latest generation */
 	const [currentMeasurement, setCurrentMeasurement] = useState<number>(0);
 	/** The generation number */
-	const [currentGeneration, setCurrentGeneration] = useState<number>(0);
+	const [generations, setGenerations] = useState<number>(0);
 	/** The list of the best solution per generation */
 	const [solutions, setSolutions] = useState<string[]>([]);
 	/** A list of x,y coordinates used by the measurement plot. On this page its a plot of fitness over generations */
-	const [dataPoints, setDataPoints] = useState<data_point[]>([]);
+	const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
 	/** How much CPU time was used for the computation, measured by the backend */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/** Indicates which solutions from the `solutions` list, should be drawn. */
@@ -50,8 +40,8 @@ export default function ComputationKnapsack(): JSX.Element {
 	const fileDataOut: KSFileData = {
 		problemType: "ks",
 		bestFitness: currentMeasurement,
-		fitnesses: dataPoints,
-		currentGeneration,
+		dataPoints,
+		generations,
 		solutions,
 		timeSpent
 	};
@@ -81,7 +71,7 @@ export default function ComputationKnapsack(): JSX.Element {
 		footer: {
 			data: [
 				{description: "Fitness", value: currentMeasurement},
-				{description: "Generations", value: currentGeneration},
+				{description: "Generations", value: generations},
 				{description: "CPU time [ms]", value: timeSpent}
 			],
 			loading: !done
@@ -115,9 +105,9 @@ export default function ComputationKnapsack(): JSX.Element {
 			};
 		} else {
 			setCurrentMeasurement(fileDataIn.bestFitness);
-			setCurrentGeneration(fileDataIn.currentGeneration);
+			setGenerations(fileDataIn.generations);
 			setSolutions(fileDataIn.solutions);
-			setDataPoints(fileDataIn.fitnesses);
+			setDataPoints(fileDataIn.dataPoints);
 			setTimeSpent(fileDataIn.timeSpent);
 			setDone(true);
 		}
@@ -157,10 +147,10 @@ export default function ComputationKnapsack(): JSX.Element {
 						setTimeSpent(gen.timeSpent);
 						setDataPoints((previousMeasurements) => [
 							...previousMeasurements,
-							{xAxis: String(gen.generation), measurement: gen.fitness}
+							{xAxis: String(gen.generation), measurement: gen.measurement}
 						]);
-						setCurrentMeasurement(gen.fitness);
-						setCurrentGeneration(gen.generation);
+						setCurrentMeasurement(gen.measurement);
+						setGenerations(gen.generation);
 						setSolutions(solutionHistory);
 					});
 				})

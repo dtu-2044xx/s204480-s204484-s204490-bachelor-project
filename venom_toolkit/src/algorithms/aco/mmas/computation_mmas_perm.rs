@@ -11,8 +11,8 @@ use ws::{connect, CloseCode, Message};
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
     communication::{cluster::MessageContent, PermGenData, PermState},
-    computations::{PermComputation, PermSetup, PermSetupEnum},
-    enumerators::{MMASTypes, MutateFunction},
+    computations::{PermComputation, PermSetup},
+    enumerators::{MMASTypes, MutateFunction, PermSetupEnum},
     helper_functions::calculate_differences,
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
@@ -443,9 +443,9 @@ impl PermComputation for ComputationMMASPerm {
             let data: PermGenData = PermGenData {
                 done,
                 generation,
-                fitness,
+                measurement: fitness,
                 solution,
-                optimal_fitness,
+                optimal_measurement: optimal_fitness,
                 absolute_difference,
                 percentage_difference,
                 time_spent: self.start_time.elapsed().as_millis() as usize,
@@ -457,7 +457,7 @@ impl PermComputation for ComputationMMASPerm {
             if !sent_immutable_data {
                 match *self.problem_instance {
                     ProblemInstances::TSP(_) => {
-                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        let mut tsp_instance_lock = state.nodes.lock().unwrap();
                         *tsp_instance_lock = sol_lock.get_instance_graph_nodes().clone();
                         drop(tsp_instance_lock);
                     }

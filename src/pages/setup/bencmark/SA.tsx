@@ -6,12 +6,9 @@ import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core"
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import type {SABitsSetup} from "../../../rustTypes";
+import type {BenchFileData, KSFileData, SABitsSetup, TSPFileData} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, fitnessFunctions, mutationFunctions} from "../../../functions";
-import {type BenchFileData} from "../../computation/Benchmark";
-import {type KSFileData} from "../../computation/KS";
-import {type TSPFileData} from "../../computation/TSP";
 import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBenchmarkSA(): JSX.Element {

@@ -4,10 +4,8 @@ import {appShellPropsSetter} from "../components/AppShellProps";
 import FilePicker from "../components/FilePicker";
 import {useState} from "react";
 import {Link} from "react-router-dom";
-import {type TSPFileData} from "./computation/TSP";
 import {permutationProblems} from "../functions";
-import {type KSFileData} from "./computation/KS";
-import {type BenchFileData} from "./computation/Benchmark";
+import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
 
 export default function Start(): JSX.Element {
 	appShellPropsSetter({

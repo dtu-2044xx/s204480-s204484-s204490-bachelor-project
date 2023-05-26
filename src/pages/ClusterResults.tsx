@@ -1,8 +1,7 @@
 /** File written by Gustav (s204490) */
 import {useState, useEffect} from "react";
-import {type TSPFileData} from "./computation/TSP";
-import {type BenchFileData} from "./computation/Benchmark";
-import {type KSFileData} from "./computation/KS";
+import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
+
 import {appShellPropsSetter} from "../components/AppShellProps";
 
 /* Interfaces for the data structure received by Central */

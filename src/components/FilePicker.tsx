@@ -4,9 +4,7 @@ import {useState} from "react";
 import {open} from "@tauri-apps/api/dialog";
 import {IconAlertCircle} from "@tabler/icons-react";
 import {BaseDirectory, exists, readTextFile} from "@tauri-apps/api/fs";
-import {type TSPFileData} from "../pages/computation/TSP";
-import {type KSFileData} from "../pages/computation/KS";
-import {type BenchFileData} from "../pages/computation/Benchmark";
+import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
 
 interface FilePickerProps {
 	buttonText?: string;

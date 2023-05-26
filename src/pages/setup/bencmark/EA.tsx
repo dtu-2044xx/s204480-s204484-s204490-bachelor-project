@@ -5,13 +5,10 @@
 import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
-import type {EABitsSetup} from "../../../rustTypes";
+import type {BenchFileData, EABitsSetup, KSFileData, TSPFileData} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {crossoverFunctions, fitnessFunctions, mutationFunctions} from "../../../functions";
-import {type BenchFileData} from "../../computation/Benchmark";
-import {type KSFileData} from "../../computation/KS";
-import {type TSPFileData} from "../../computation/TSP";
 import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBenchmarkEA(): JSX.Element {

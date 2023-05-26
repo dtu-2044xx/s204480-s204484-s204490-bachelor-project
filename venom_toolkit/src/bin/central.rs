@@ -78,14 +78,14 @@ impl Handler for Central {
                     MessageContent::EAPermReq {
                         amount,
                         parents,
-                        crossover_method,
+                        crossover_function: crossover_method,
                     } => {
                         *self.request_amount.lock().unwrap() = amount;
                         let w = *self.workers.lock().unwrap();
                         let state = MessageContent::EAPermReq {
                             amount: amount / w,
                             parents,
-                            crossover_method,
+                            crossover_function: crossover_method,
                         };
                         let json = serde_json::to_string(&state).unwrap();
                         let _ = self.out.broadcast(json);

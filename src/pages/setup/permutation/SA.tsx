@@ -5,7 +5,7 @@
 import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {SAPermSetup} from "../../../rustTypes";
+import type {BenchFileData, KSFileData, SAPermSetup, TSPFileData} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
@@ -15,9 +15,6 @@ import {
 	premadeFiles,
 	permutationProblems
 } from "../../../functions";
-import {type TSPFileData} from "../../computation/TSP";
-import {type KSFileData} from "../../computation/KS";
-import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupPermutationSA(): JSX.Element {
 	// Default values

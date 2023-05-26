@@ -1,10 +1,10 @@
 /** File written by Mathias (s204480) */
 import {LineChart, Line, Tooltip, XAxis, YAxis, ResponsiveContainer} from "recharts";
-import type {data_point} from "../functions";
+import {type DataPoint} from "../rustTypes";
 
 /* A method for updating the computation statistics is passed as a prop */
 interface props {
-	data: data_point[];
+	data: DataPoint[];
 	setHisGen?: React.Dispatch<React.SetStateAction<number>>;
 }
 

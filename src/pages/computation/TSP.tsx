@@ -2,8 +2,7 @@
 import {useEffect, useState} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";
 import SolutionGraph from "../../components/SolutionGraph";
-import type {data_point} from "../../functions";
-import type {Node, PermGenData} from "../../rustTypes";
+import type {DataPoint, Node, PermGenData, TSPFileData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopPerm} from "../../services";
@@ -13,20 +12,6 @@ import {sendNotification} from "@tauri-apps/api/notification";
 import {Button, LoadingOverlay} from "@mantine/core";
 import {exportData} from "../../functions";
 
-export interface TSPFileData {
-	problemType: string;
-	bestFitness: number;
-	generation: number;
-	optimalFitness: number;
-	absoluteDifference: number;
-	percentageDifference: number;
-	fitnessData: data_point[];
-	genes: Node[];
-	timeSpent: number;
-	startDrawing: boolean;
-	solutionHistory: number[][];
-}
-
 export default function ComputationTSP(): JSX.Element {
 	/** Used to receive data from the previously visited page */
 	const location = useLocation();
@@ -35,7 +20,7 @@ export default function ComputationTSP(): JSX.Element {
 	/** The measurement value of the latest generation */
 	const [currentMeasurement, setCurrentMeasurement] = useState<number>(0);
 	/* The current generation number */
-	const [currentGeneration, setCurrentGeneration] = useState<number>(1);
+	const [generations, setGenerations] = useState<number>(1);
 	/* Fitness of the optimal solution */
 	const [optimalFitness, setOptimalFitness] = useState<number>(-1);
 	/* Absolute difference between the current solution and the optimal one */
@@ -43,7 +28,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Percentage difference between the current solution and the optimal one */
 	const [percentageDifference, setPercentageDifference] = useState<number>(-1);
 	/** A list of x,y coordinates used by the measurement plot. On this page its a plot of fitness over generations */
-	const [dataPoints, setDataPoints] = useState<data_point[]>([]);
+	const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
 	/* The graph's node. In this case its the cities */
 	const [nodes, setNodes] = useState<Node[]>([]);
 	/** Indicates which solutions from the `solutions` list, should be drawn. */
@@ -65,9 +50,9 @@ export default function ComputationTSP(): JSX.Element {
 		problemType: "tsp",
 		absoluteDifference,
 		bestFitness: currentMeasurement,
-		fitnessData: dataPoints,
-		generation: currentGeneration,
-		genes: nodes,
+		dataPoints,
+		generations,
+		nodes,
 		optimalFitness,
 		percentageDifference,
 		solutionHistory: solutions,
@@ -100,7 +85,7 @@ export default function ComputationTSP(): JSX.Element {
 		footer: {
 			data: [
 				{description: "Curr. fitness", value: currentMeasurement},
-				{description: "Generations", value: currentGeneration},
+				{description: "Generations", value: generations},
 				{description: "CPU time [ms]", value: timeSpent},
 				{description: "Opt. Sol.", value: optimalFitness},
 				{description: "Diff. [%]", value: percentageDifference},
@@ -138,14 +123,15 @@ export default function ComputationTSP(): JSX.Element {
 		} else {
 			setAbsoluteDifference(fileDataIn.absoluteDifference);
 			setCurrentMeasurement(fileDataIn.bestFitness);
-			setDataPoints(fileDataIn.fitnessData);
-			setCurrentGeneration(fileDataIn.generation);
-			setNodes(fileDataIn.genes);
+			setDataPoints(fileDataIn.dataPoints);
+			setGenerations(fileDataIn.generations);
+			setNodes(fileDataIn.nodes);
 			setOptimalFitness(fileDataIn.optimalFitness);
 			setPercentageDifference(fileDataIn.percentageDifference);
 			setSolutions(fileDataIn.solutionHistory);
 			setTimeSpent(fileDataIn.timeSpent);
 			setStartDrawing(fileDataIn.startDrawing);
+			setDone(true);
 		}
 	}, []);
 
@@ -156,7 +142,7 @@ export default function ComputationTSP(): JSX.Element {
 		} else {
 			/** If the graph nodes are unknown, then it gets fetched */
 			if (nodes.length === 0) {
-				invoke<Node[]>("get_perm_genes")
+				invoke<Node[]>("get_graph_nodes")
 					.then((data) => {
 						setNodes(data);
 					})
@@ -173,15 +159,15 @@ export default function ComputationTSP(): JSX.Element {
 						setDone(gen.done);
 						doneRequesting = gen.done;
 						setSolutions((previousSolutions) => [...previousSolutions, gen.solution]);
-						setCurrentMeasurement(gen.fitness);
-						setCurrentGeneration(gen.generation);
+						setCurrentMeasurement(gen.measurement);
+						setGenerations(gen.generation);
 						setDataPoints((previousFitnesses) => [
 							...previousFitnesses,
-							{xAxis: String(gen.generation), measurement: gen.fitness}
+							{xAxis: String(gen.generation), measurement: gen.measurement}
 						]);
 						setTimeSpent(gen.timeSpent);
-						if (gen.optimalFitness !== 0) {
-							setOptimalFitness(gen.optimalFitness);
+						if (gen.optimalMeasurement !== 0) {
+							setOptimalFitness(gen.optimalMeasurement);
 							setAbsoluteDifference(gen.absoluteDifference);
 							setPercentageDifference(gen.percentageDifference);
 						} else {

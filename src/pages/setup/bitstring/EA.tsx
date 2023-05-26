@@ -5,7 +5,7 @@
 import {Stack, NumberInput, Select, Grid, TextInput, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
-import type {EABitsSetup} from "../../../rustTypes";
+import type {BenchFileData, EABitsSetup, KSFileData, TSPFileData} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
@@ -16,9 +16,6 @@ import {
 	bitstringProblems
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
-import {type KSFileData} from "../../computation/KS";
-import {type TSPFileData} from "../../computation/TSP";
-import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupBitstringEA(): JSX.Element {
 	// Default values

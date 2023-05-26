@@ -101,8 +101,8 @@ impl Instance<TSPInstance> for TSPInstance {
                 if let Some(caps) = re.captures(&line) {
                     tsp.nodes.push(Node {
                         index: caps[1].parse::<usize>().unwrap(),
-                        x: caps[2].parse::<f32>().unwrap(),
-                        y: caps[3].parse::<f32>().unwrap(),
+                        x: caps[2].parse::<f64>().unwrap(),
+                        y: caps[3].parse::<f64>().unwrap(),
                     });
                 }
             }

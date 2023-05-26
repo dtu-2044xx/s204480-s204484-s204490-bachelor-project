@@ -2,9 +2,8 @@
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";
-import type {data_point} from "../../functions";
 import {exportData, strToBits} from "../../functions";
-import type {BitGenData} from "../../rustTypes";
+import type {BenchFileData, BitGenData, DataPoint} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
 import Hypercube from "../../components/Hypercube";
@@ -12,15 +11,6 @@ import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
 import {Button, LoadingOverlay} from "@mantine/core";
-
-export interface BenchFileData {
-	problemType: string;
-	bitstrSize: number;
-	solutions: number[][];
-	fitnesses: data_point[];
-	timeSpent: number;
-	bestFitness: number;
-}
 
 export default function ComputationBenchmark(): JSX.Element {
 	/** Used to receive data from the previously visited page */
@@ -32,7 +22,7 @@ export default function ComputationBenchmark(): JSX.Element {
 	/** The list of the best solution per generation */
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
 	/** A list of x,y coordinates used by the measurement plot. On this page its a plot of fitness over generations */
-	const [dataPoints, setDataPoints] = useState<data_point[]>([]);
+	const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
 	/** How much CPU time was used for the computation, measured by the backend */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
 	/** Indicates which solutions from the `solutions` list, should be drawn. */
@@ -54,7 +44,7 @@ export default function ComputationBenchmark(): JSX.Element {
 		problemType: "benchmark",
 		bitstrSize,
 		solutions,
-		fitnesses: dataPoints,
+		dataPoints,
 		timeSpent,
 		bestFitness: currentMeasurement
 	};
@@ -120,7 +110,7 @@ export default function ComputationBenchmark(): JSX.Element {
 		} else {
 			setBitstrSize(fileDataIn.bitstrSize);
 			setSolutions(fileDataIn.solutions);
-			setDataPoints(fileDataIn.fitnesses);
+			setDataPoints(fileDataIn.dataPoints);
 			setTimeSpent(fileDataIn.timeSpent);
 			setCurrentMeasurement(fileDataIn.bestFitness);
 			setDone(true);
@@ -166,9 +156,9 @@ export default function ComputationBenchmark(): JSX.Element {
 						setTimeSpent(gen.timeSpent);
 						setDataPoints((previousMeasurements) => [
 							...previousMeasurements,
-							{xAxis: String(gen.generation), measurement: gen.fitness}
+							{xAxis: String(gen.generation), measurement: gen.measurement}
 						]);
-						setCurrentMeasurement(gen.fitness);
+						setCurrentMeasurement(gen.measurement);
 					});
 					setSolutions(solutionHistory);
 				})

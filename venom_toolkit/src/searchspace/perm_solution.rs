@@ -1,20 +1,25 @@
-use rand::Rng;
-use serde::{Deserialize, Serialize};
-
+// File written by Peter (s204484)
+// new_props function is written by Gustav (s204490)
+use super::{graph::Node, Solution};
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
     helper_functions::generate_numbers,
     problems::ProblemInstances,
 };
+use rand::Rng;
+use serde::{Deserialize, Serialize};
 
-use super::{graph::Node, Solution};
-
+/// Represents a solution in the permutation search space.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PermSolution {
+    /// The permutation solution
     solution: Vec<f64>,
+    /// The solution's fitness value
     fitness: f64,
+    /// The problem instance, e.g. a TSP instance
     problem_instance: ProblemInstances,
+    /// The mutation function the solution needs to use
     mutate_func: MutateFunction,
 }
 
@@ -29,8 +34,6 @@ impl Solution<Vec<f64>> for PermSolution {
         self.fitness
     }
 
-    /// Calculates the fitness value of the caller based on its solution value.
-    /// Takes no arguments.
     fn calculate_fitness(&mut self) {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
@@ -51,9 +54,7 @@ impl Solution<Vec<f64>> for PermSolution {
             }
         }
     }
-    /// Mutates the TSPSolutionPerm it is called upon.
-    /// Does not return anything.
-    /// IMPORTANT: Probably leaves and incorrect fitness, so call its calculate_fitness method afterwards.
+
     fn mutate(&mut self) {
         match self.mutate_func {
             MutateFunction::Exchange => {
@@ -75,6 +76,7 @@ impl Solution<Vec<f64>> for PermSolution {
                 self.solution.insert(index_2, city);
             }
             MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
+                // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
                 ProblemInstances::TSP(tsp_instance) => {
                     for index_1 in 0..self.solution.len() {
                         for index_2 in (index_1 + 1)..self.solution.len() {
@@ -106,6 +108,7 @@ impl Solution<Vec<f64>> for PermSolution {
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
             MutateFunction::TwoOpt => match self.problem_instance.clone() {
+                // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
                 ProblemInstances::TSP(tsp_instance) => {
                     let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
                     let index_1: usize = numbers[0];
@@ -142,9 +145,10 @@ impl Solution<Vec<f64>> for PermSolution {
 }
 
 impl PermSolution {
-    /// Returns a TSPSolution with its solution being a random order of cities.
-    /// Takes one argument: The path for the TSPInstance file.
-    /// Does not automatically call its calculate_fitness method.
+    /// Returns a PermSolution object with its solution being a random order of node indices
+    /// # Arguments
+    /// * `problem_instance` - The run's problem whic is used to determine how to make the solution
+    /// * `mutate_func` - The mutation function the solution should use
     pub fn new(problem_instance: ProblemInstances, mutate_func: MutateFunction) -> Self {
         match problem_instance {
             ProblemInstances::TSP(tsp_instance) => {
@@ -172,6 +176,7 @@ impl PermSolution {
         }
     }
 
+    /// Creates a PermSolution object where each attribute is specified with parameters
     pub fn new_raw(
         solution: Vec<f64>,
         fitness: f64,
@@ -186,6 +191,12 @@ impl PermSolution {
         }
     }
 
+    /// Creates a new PermSolution where each edge in the graph has a certain probability of being chosen. Used by MMAS
+    /// # Arguments
+    /// * `problem_instance` - The run's problem whic is used to determine how to make the solution
+    /// * `alpha` - the MMAS alpha value
+    /// * `beta` - the MMAS beta value
+    /// * `pheromones` - the MMAS pheromone table
     pub fn new_probs(
         problem_instance: &ProblemInstances,
         alpha: f64,
@@ -194,15 +205,15 @@ impl PermSolution {
     ) -> Self {
         match problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
-                let mut solution: Vec<f64> = vec![0.]; // Gene_0 is always the starting gene
+                let mut solution: Vec<f64> = vec![0.]; // Node with index 0 is always the starting point
                 let size = tsp_instance.get_matrix_dim();
-                let mut genes_left: Vec<usize> = (1..tsp_instance.get_matrix_dim()).collect();
+                let mut nodes_left: Vec<usize> = (1..tsp_instance.get_matrix_dim()).collect();
 
-                while genes_left.len() != 1 {
+                while nodes_left.len() != 1 {
                     // Calculate R
                     let src = *solution.last().unwrap();
                     let mut r = 0.;
-                    let mut edge_probs: Vec<(usize, f64)> = vec![];
+                    let mut edge_probs: Vec<(usize, f64)> = vec![]; // The usize is the index of the node we want to go to. The f64 is the corresponding edge's probability value
                     for dest in 0..size {
                         // Check if destination node is already in the solution
                         let mut visited = solution.iter();
@@ -254,13 +265,13 @@ impl PermSolution {
                     }
 
                     let chosen_gene_idx =
-                        genes_left.iter().position(|&x| x == chosen_gene).unwrap();
+                        nodes_left.iter().position(|&x| x == chosen_gene).unwrap();
 
-                    solution.append(&mut vec![genes_left.remove(chosen_gene_idx) as f64]);
+                    solution.append(&mut vec![nodes_left.remove(chosen_gene_idx) as f64]);
                 }
 
                 // Complete the solution
-                solution.append(&mut vec![genes_left.pop().unwrap() as f64]);
+                solution.append(&mut vec![nodes_left.pop().unwrap() as f64]);
 
                 Self {
                     solution,
@@ -272,15 +283,18 @@ impl PermSolution {
             _ => panic!("Other problems do not support this constructor"),
         }
     }
+
     pub fn set_mutation_function(&mut self, mutate_function: MutateFunction) {
         self.mutate_func = mutate_function;
     }
+
     pub fn get_mutation_function(&self) -> MutateFunction {
         self.mutate_func.clone()
     }
-    /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
-    /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
+
+    /// Reverses the order of the nodes from index_1 + 1 to index_2 (including both)
     /// index_1 has to be smaller than index_2
+    // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
     fn two_opt_swap(&mut self, index_1: usize, index_2: usize) {
         let solution_part_1: Vec<f64> = self.solution[0..=index_1].to_vec();
         let mut solution_part_2: Vec<f64> = self.solution[(index_1 + 1)..=index_2].to_vec();
@@ -296,9 +310,11 @@ impl PermSolution {
     pub fn set_solution_index(&mut self, index: usize, elem: f64) {
         self.solution[index] = elem;
     }
+
     pub fn get_prob_instance(&self) -> &ProblemInstances {
         &self.problem_instance
     }
+
     pub fn get_instance_graph_nodes(&self) -> Vec<Node> {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => tsp_instance.get_nodes(),

@@ -1,3 +1,5 @@
+// File written by everyone
+//! Contains some helper functions used to reduce redundant code
 use crate::{
     algorithms::sa::computation_sa_bits::CoolingSchedule,
     enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
@@ -9,6 +11,7 @@ use std::{
     path::Path,
 };
 
+// Written by Peter (s204484)
 /// Returns the index of the first element in the second argument.
 /// Takes two arguments: A usize for the integer to search for and a vector with usizes
 /// Delete this and use iter().position instead?
@@ -21,7 +24,8 @@ pub fn index_of(elem: f64, vec: &Vec<f64>) -> usize {
     vec.len()
 }
 
-/// Used for generating an amount of different numbers from zero to max (max not included).
+// Written by Peter (s204484)
+/// Used for generating an amount of unique random numbers from zero to max (max not included).
 /// Takes two integers as arguments: an amount and the max.
 /// Returns a Vec with the numbers in sorted order.
 pub fn generate_numbers(amount: usize, max: usize) -> Vec<usize> {
@@ -36,13 +40,18 @@ pub fn generate_numbers(amount: usize, max: usize) -> Vec<usize> {
     numbers
 }
 
+// Written by Peter (s204484)
+/// Given a string the corresponding fitness function enumrator value is returned
 pub fn string_to_fitness_enum(string: String) -> FitnessFunction {
     match string.as_str() {
         "OneMax" => FitnessFunction::OneMax,
         "LeadingOnes" => FitnessFunction::LeadingOnes,
-        _ => panic!("Unknoen fitness function"),
+        _ => panic!("Unknown fitness function"),
     }
 }
+
+// Written by Peter (s204484)
+/// Given a string the corresponding mutation function enumrator value is returned
 pub fn string_to_mutate_enum(string: String) -> MutateFunction {
     match string.as_str() {
         "EqualDistFlip" => MutateFunction::EqualDistFlip,
@@ -56,6 +65,9 @@ pub fn string_to_mutate_enum(string: String) -> MutateFunction {
         _ => panic!("Unknown mutation method"),
     }
 }
+
+// Written by Peter (s204484)
+/// Given a string the corresponding cooling schedule enumrator value is returned
 pub fn string_to_cooling_enum(string: String) -> CoolingSchedule {
     match string.as_str() {
         "linear" => CoolingSchedule::Linear,
@@ -63,6 +75,9 @@ pub fn string_to_cooling_enum(string: String) -> CoolingSchedule {
         _ => panic!("Unknown cooling schedule"),
     }
 }
+
+// Written by Peter (s204484)
+/// Given a string the crossover fitness function enumrator value is returned
 pub fn string_to_crossover_enum(string: String) -> CrossOverFunction {
     match string.as_str() {
         "order" => CrossOverFunction::Order,
@@ -71,6 +86,8 @@ pub fn string_to_crossover_enum(string: String) -> CrossOverFunction {
         _ => panic!("Unknown crossover method"),
     }
 }
+
+// Written by Peter (s204484)
 /// Calculates the absolute and percentage difference
 /// Returns a tuple: (absolute_difference, percentage_difference)
 pub fn calculate_differences(fitness: f64, optimal_fitness: f64, minimize: bool) -> (f64, f64) {
@@ -79,6 +96,8 @@ pub fn calculate_differences(fitness: f64, optimal_fitness: f64, minimize: bool)
     if optimal_fitness != 0. {
         if minimize {
             absolute_difference = fitness - optimal_fitness;
+            // The percentage difference calculation includes a multiplication with `10000.` so that the divsion with `100` gives a float with two numbers after the decimal point.
+            // This is done because `.round()` goes to the nearest whole number
             percentage_difference = (absolute_difference * 10000. / fitness).round() / 100.;
         } else {
             absolute_difference = optimal_fitness - fitness;
@@ -91,6 +110,7 @@ pub fn calculate_differences(fitness: f64, optimal_fitness: f64, minimize: bool)
     (absolute_difference, percentage_difference)
 }
 
+// Writen by Mathias (s204480)
 /// The output is wrapped in a Result to allow matching on errors
 /// Returns an Iterator to the Reader of the lines of the file.
 pub fn read_lines<P>(filename: P) -> io::Result<io::Lines<io::BufReader<File>>>

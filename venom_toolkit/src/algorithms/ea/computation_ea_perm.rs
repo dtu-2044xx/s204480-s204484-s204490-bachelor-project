@@ -10,8 +10,8 @@ use ws::{connect, CloseCode, Message};
 use crate::{
     algorithms::end_conditions::EndConditions,
     communication::{cluster::MessageContent, PermGenData, PermState},
-    computations::{PermComputation, PermSetup, PermSetupEnum},
-    enumerators::{CrossOverFunction, MutateFunction},
+    computations::{PermComputation, PermSetup},
+    enumerators::{CrossOverFunction, MutateFunction, PermSetupEnum},
     helper_functions::{
         calculate_differences, generate_numbers, index_of, string_to_crossover_enum,
         string_to_mutate_enum,
@@ -176,7 +176,7 @@ impl PermComputation for ComputationEAPerm {
                     let state = MessageContent::EAPermReq {
                         amount: self.lambda,
                         parents: population.select(2),
-                        crossover_method: self.crossover_method.clone(),
+                        crossover_function: self.crossover_method.clone(),
                     };
                     let json = serde_json::to_string(&state).unwrap();
                     let _ = out.send(json);
@@ -300,9 +300,9 @@ impl PermComputation for ComputationEAPerm {
             let data: PermGenData = PermGenData {
                 done,
                 generation,
-                fitness,
+                measurement: fitness,
                 solution,
-                optimal_fitness,
+                optimal_measurement: optimal_fitness,
                 absolute_difference,
                 percentage_difference,
                 time_spent: self.start_time.elapsed().as_millis() as usize,
@@ -314,7 +314,7 @@ impl PermComputation for ComputationEAPerm {
             if !sent_immutable_data {
                 match self.problem_instance {
                     ProblemInstances::TSP(_) => {
-                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        let mut tsp_instance_lock = state.nodes.lock().unwrap();
                         *tsp_instance_lock = population.get_fittest().get_instance_graph_nodes();
                         drop(tsp_instance_lock);
                     }

@@ -7,8 +7,8 @@ use ts_rs::TS;
 use crate::{
     algorithms::end_conditions::EndConditions,
     communication::{BitGenData, BitState},
-    computations::{BitComputation, BitsSetup, BitsSetupEnum},
-    enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
+    computations::{BitComputation, BitsSetup},
+    enumerators::{BitsSetupEnum, CrossOverFunction, FitnessFunction, MutateFunction},
     helper_functions::{string_to_crossover_enum, string_to_fitness_enum, string_to_mutate_enum},
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
@@ -188,7 +188,7 @@ impl BitComputation for ComputationEABits {
 
             let data: BitGenData = BitGenData {
                 solution,
-                fitness,
+                measurement: fitness,
                 generation,
                 done,
                 time_spent: self.start_time.elapsed().as_millis() as usize,

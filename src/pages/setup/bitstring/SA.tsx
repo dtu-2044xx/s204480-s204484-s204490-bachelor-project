@@ -6,7 +6,7 @@ import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core"
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import type {SABitsSetup} from "../../../rustTypes";
+import type {BenchFileData, KSFileData, SABitsSetup, TSPFileData} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
 	coolingSchedules,
@@ -15,9 +15,6 @@ import {
 	bitstringProblems
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
-import {type KSFileData} from "../../computation/KS";
-import {type TSPFileData} from "../../computation/TSP";
-import {type BenchFileData} from "../../computation/Benchmark";
 
 export default function SetupBitstringSA(): JSX.Element {
 	// Default values

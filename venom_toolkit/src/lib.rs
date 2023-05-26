@@ -1,3 +1,4 @@
+//! The Venom toolkit
 pub mod algorithms;
 pub mod communication;
 pub mod computations;

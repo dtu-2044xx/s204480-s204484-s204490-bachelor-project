@@ -1,22 +1,29 @@
-use bit_vec::BitVec;
-use rand::{thread_rng, Rng};
-
+// File written by Gustav (s204490)
+// EqualDistFlipImproved mutation function is written by Peter (s204484)
+use super::Solution;
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     problems::ProblemInstances,
 };
+use bit_vec::BitVec;
+use rand::{thread_rng, Rng};
 
-use super::Solution;
-
-/// Represents a TSP Solution in a bitstring search space.
+/// Represents a solution in the bitstring search space.
 #[derive(Debug, PartialEq, Clone)]
 pub struct BitsSolution {
+    /// The bitstring solution
     solution: BitVec,
+    /// The solution's fitness value
     fitness: f64,
+    /// The fitness function the solution needs to use
     fitness_func: FitnessFunction,
+    /// The mutation function the solution needs to use
     mutate_func: MutateFunction,
+    /// The probability of a bit flipping
     mutation_probability: f64,
+    /// Used by the `EqualDistFlipImproved` mutation function
     mutation_site_constant: f64,
+    /// The problem instance, e.g. a TSP instance
     problem_instance: ProblemInstances,
 }
 
@@ -71,7 +78,6 @@ impl Solution<BitVec> for BitsSolution {
                     _ => panic!("Only the knapsack problem can use its fitness function"),
                 }
             }
-            FitnessFunction::TSP => panic!("TSP is not supported in the bitstring searchspace"),
         }
     }
 
@@ -122,7 +128,7 @@ impl BitsSolution {
         pos
     }
 
-    /// Creates a new TSPSolution object with a bitstring of given size. The fitness value will default to 0.
+    /// Creates a new BitsSolution object with a bitstring of given size. The fitness value will default to 0.
     pub fn new(
         size: usize,
         fitness_func: FitnessFunction,
@@ -149,7 +155,7 @@ impl BitsSolution {
         }
     }
 
-    /// Creates a new TSPSolution object with specific attribute values.
+    /// Creates a new BitsSolution object with specific attribute values.
     pub fn new_raw(
         solution: BitVec,
         fitness: f64,
@@ -168,7 +174,7 @@ impl BitsSolution {
         }
     }
 
-    // Creates a new TSPSolution object with specific flip probabilities for each bit.
+    /// Creates a new BitsSolution object with specific flip probabilities for each bit. Used by MMAS
     pub fn new_probs(
         probs: Vec<f64>,
         fitness_func: FitnessFunction,

@@ -6,8 +6,8 @@ use ts_rs::TS;
 use crate::{
     algorithms::aco::Pheromones,
     communication::{BitGenData, BitState},
-    computations::{BitComputation, BitsSetup, BitsSetupEnum},
-    enumerators::{FitnessFunction, MMASTypes},
+    computations::{BitComputation, BitsSetup},
+    enumerators::{BitsSetupEnum, FitnessFunction, MMASTypes},
     helper_functions::string_to_fitness_enum,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
@@ -185,7 +185,7 @@ impl BitComputation for ComputationMMASBits {
 
             let data: BitGenData = BitGenData {
                 solution,
-                fitness,
+                measurement: fitness,
                 generation,
                 done,
                 time_spent: self.start_time.elapsed().as_millis() as usize,

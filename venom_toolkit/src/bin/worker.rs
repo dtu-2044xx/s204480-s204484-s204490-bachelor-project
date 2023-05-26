@@ -13,7 +13,7 @@ use venom_toolkit::{
         sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
     },
     communication::{
-        cluster::{BenchFileData, DataPoint, KSFileData, MessageContent, StateData, TSPFileData},
+        cluster::{BenchFileData, DataPoint, KSFileData, MessageContent, TSPFileData},
         BitMultiData, BitState, PermMultiData, PermState,
     },
     computations::{BitComputation, PermComputation},
@@ -73,7 +73,7 @@ impl Handler for Worker {
                     MessageContent::EAPermReq {
                         amount,
                         parents,
-                        crossover_method,
+                        crossover_function: crossover_method,
                     } => {
                         let mut sols: Vec<PermSolution> = vec![];
                         for _ in 0..amount {
@@ -102,7 +102,7 @@ impl Handler for Worker {
                         };
                         let perm_state = PermState {
                             gen_data: Arc::new(Mutex::new(VecDeque::new())),
-                            tsp_instance: Arc::new(Mutex::new(vec![])),
+                            nodes: Arc::new(Mutex::new(vec![])),
                             next: Arc::new(Mutex::new(0)),
                             stop: Arc::new(Mutex::new(false)),
                             multi: Arc::new(Mutex::new(init_perm_multi_data)),
@@ -212,40 +212,32 @@ impl Handler for Worker {
                                     let mut fitnesses = vec![];
                                     let mut generations = vec![];
                                     let mut solution_history = vec![];
-                                    let mut fitness_data = vec![];
+                                    let mut data_points = vec![];
 
                                     for gen in gen_data_lock.iter() {
-                                        fitnesses.push(gen.fitness);
+                                        fitnesses.push(gen.measurement);
                                         generations.push(gen.generation);
                                         solution_history.push(gen.solution.clone());
-                                        fitness_data.push(DataPoint {
+                                        data_points.push(DataPoint {
                                             x_axis: gen.generation.to_string(),
-                                            measurement: gen.fitness,
+                                            measurement: gen.measurement,
                                         });
                                     }
 
-                                    let state_data = StateData {
-                                        done: true,
-                                        fitnesses,
-                                        generations,
-                                        solution: last_gen.solution.clone(),
-                                    };
-
-                                    let genes_lock = perm_state.tsp_instance.lock().unwrap();
+                                    let nodes_lock = perm_state.nodes.lock().unwrap();
 
                                     let filedata = TSPFileData {
                                         problem_type: "tsp".to_string(),
                                         absolute_difference: last_gen.absolute_difference,
                                         percentage_difference: last_gen.percentage_difference,
                                         time_spent: last_gen.time_spent,
-                                        optimal_fitness: last_gen.optimal_fitness,
-                                        best_fitness: last_gen.fitness,
-                                        generation: last_gen.generation,
+                                        optimal_fitness: last_gen.optimal_measurement,
+                                        best_fitness: last_gen.measurement,
+                                        generations: last_gen.generation,
                                         start_drawing: true,
-                                        fitness_data,
                                         solution_history,
-                                        state_data,
-                                        genes: genes_lock.clone(),
+                                        data_points,
+                                        nodes: nodes_lock.clone(),
                                     };
 
                                     // Send data file to central
@@ -260,16 +252,13 @@ impl Handler for Worker {
                             let gen_data_lock = bit_state.gen_data.lock().unwrap();
                             let last_gen = gen_data_lock.back().unwrap();
 
-                            let bitstr_size = *bit_state.bitstr_size.lock().unwrap();
-                            let optimal_sol = vec![1; bitstr_size];
-
-                            let mut fitnesses = vec![];
+                            let mut data_points = vec![];
                             let mut solutions = vec![];
 
                             for gen in gen_data_lock.iter() {
-                                fitnesses.push(DataPoint {
+                                data_points.push(DataPoint {
                                     x_axis: gen.generation.to_string(),
-                                    measurement: gen.fitness,
+                                    measurement: gen.measurement,
                                 });
                                 // Convert vector of bytes into bitstring
                                 let mut bitstring = String::new();
@@ -289,13 +278,12 @@ impl Handler for Worker {
                             }
 
                             let filedata = BenchFileData {
-                                best_fitness: last_gen.fitness,
-                                bitstr_size,
-                                optimal_sol,
+                                best_fitness: last_gen.measurement,
+                                bitstr_size: *bit_state.bitstr_size.lock().unwrap(),
                                 time_spent: last_gen.time_spent,
                                 problem_type: "benchmark".to_string(),
-                                fitnesses,
                                 solutions,
+                                data_points,
                             };
 
                             // Send data file to central
@@ -310,13 +298,13 @@ impl Handler for Worker {
                                     let gen_data_lock = bit_state.gen_data.lock().unwrap();
                                     let last_gen = gen_data_lock.back().unwrap();
 
-                                    let mut fitnesses = vec![];
+                                    let mut data_points = vec![];
                                     let mut solutions = vec![];
 
                                     for gen in gen_data_lock.iter() {
-                                        fitnesses.push(DataPoint {
+                                        data_points.push(DataPoint {
                                             x_axis: gen.generation.to_string(),
-                                            measurement: gen.fitness,
+                                            measurement: gen.measurement,
                                         });
                                         // Convert vector of bytes into bitstring
                                         let mut bitstring = String::new();
@@ -335,10 +323,10 @@ impl Handler for Worker {
 
                                     let filedata = KSFileData {
                                         problem_type: "ks".to_string(),
-                                        best_fitness: last_gen.fitness,
-                                        current_generation: last_gen.generation,
+                                        best_fitness: last_gen.measurement,
+                                        generations: last_gen.generation,
                                         time_spent: last_gen.time_spent,
-                                        fitnesses,
+                                        data_points,
                                         solutions,
                                     };
 

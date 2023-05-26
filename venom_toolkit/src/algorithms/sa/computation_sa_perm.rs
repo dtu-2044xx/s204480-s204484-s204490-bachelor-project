@@ -5,8 +5,8 @@ use ts_rs::TS;
 
 use crate::{
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup, PermSetupEnum},
-    enumerators::MutateFunction,
+    computations::{PermComputation, PermSetup},
+    enumerators::{MutateFunction, PermSetupEnum},
     helper_functions::{calculate_differences, string_to_cooling_enum, string_to_mutate_enum},
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
@@ -183,9 +183,9 @@ impl PermComputation for ComputationSAPerm {
             let data: PermGenData = PermGenData {
                 done,
                 generation,
-                fitness,
+                measurement: fitness,
                 solution: solution_u8,
-                optimal_fitness,
+                optimal_measurement: optimal_fitness,
                 absolute_difference,
                 percentage_difference,
                 time_spent: self.start_time.elapsed().as_millis() as usize,
@@ -197,7 +197,7 @@ impl PermComputation for ComputationSAPerm {
             if !sent_immutable_data {
                 match self.problem_instance {
                     ProblemInstances::TSP(_) => {
-                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
+                        let mut tsp_instance_lock = state.nodes.lock().unwrap();
                         *tsp_instance_lock = solution.get_instance_graph_nodes();
                         drop(tsp_instance_lock);
                     }

@@ -1,40 +1,36 @@
+// File written by Gustav (s204490)
+//! Contains traits for our computation and setup structs
 use crate::{
-    algorithms::{
-        aco::mmas::{computation_mmas_bits::MMASBitsSetup, computation_mmas_perm::MMASPermSetup},
-        ea::{computation_ea_bits::EABitsSetup, computation_ea_perm::EAPermSetup},
-        sa::{computation_sa_bits::SABitsSetup, computation_sa_perm::SAPermSetup},
-    },
     communication::{BitState, PermState},
+    enumerators::{BitsSetupEnum, PermSetupEnum},
 };
 
+/// Trait for permutation computation struct
 pub trait PermComputation {
+    /// When this method is called the computation starts. The results are all saved in the given `state` variable
     fn run(&mut self, state: &PermState);
 }
 
+/// Trait for bitstring computation strct
 pub trait BitComputation {
+    /// When this method is called the computation starts. The results are all saved in the given `state` variable
     fn run(&mut self, state: &BitState);
 }
 
-pub enum BitsSetupEnum {
-    EABitsSetup(EABitsSetup),
-    MMASBitsSetup(MMASBitsSetup),
-    SABitsSetup(SABitsSetup),
-}
-
-pub trait BitsSetup {
-    fn get_amount_of_runs(self) -> usize;
-
-    fn get_setup_obj(self) -> BitsSetupEnum;
-}
-
-pub enum PermSetupEnum {
-    EAPermSetup(EAPermSetup),
-    MMASPermSetup(MMASPermSetup),
-    SAPermSetup(SAPermSetup),
-}
-
+/// Trait for permutation setup struct
 pub trait PermSetup {
+    /// Returns the amount of runs the user desires
     fn get_setup_obj(self) -> PermSetupEnum;
 
+    /// Returns the setup object as an enumerator value
     fn get_amount_of_runs(self) -> usize;
+}
+
+/// Trait for bitstring setup struct
+pub trait BitsSetup {
+    /// Returns the amount of runs the user desires
+    fn get_amount_of_runs(self) -> usize;
+
+    /// Returns the setup object as an enumerator value
+    fn get_setup_obj(self) -> BitsSetupEnum;
 }

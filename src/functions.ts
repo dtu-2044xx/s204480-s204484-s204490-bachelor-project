@@ -1,8 +1,6 @@
 /** File written by everyone */
 import {type SelectItem} from "@mantine/core";
-import {type KSFileData} from "./pages/computation/KS";
-import {type TSPFileData} from "./pages/computation/TSP";
-import {type BenchFileData} from "./pages/computation/Benchmark";
+import type {BenchFileData, KSFileData, TSPFileData} from "./rustTypes";
 
 /** Convert string containing a binary number into an array of integers, with a given size.
  * Function written by Gustav (s204490)
@@ -199,12 +197,6 @@ export const exportData = (fileDataOut: KSFileData | TSPFileData | BenchFileData
 	link.download = "data.venom.json";
 	link.click();
 };
-
-/* Interface for a (x,y) point on the fitness plot */
-export interface data_point {
-	xAxis: string;
-	measurement: number;
-}
 
 /* Enumerator for the different permutation problems our program supports */
 export enum permutationProblems {

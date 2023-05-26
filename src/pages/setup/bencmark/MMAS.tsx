@@ -7,11 +7,8 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {type MMASBitsSetup} from "../../../rustTypes";
+import type {KSFileData, TSPFileData, MMASBitsSetup, BenchFileData} from "../../../rustTypes";
 import {fitnessFunctions} from "../../../functions";
-import {type BenchFileData} from "../../computation/Benchmark";
-import {type KSFileData} from "../../computation/KS";
-import {type TSPFileData} from "../../computation/TSP";
 import FilePicker from "../../../components/FilePicker";
 
 export default function SetupBencmarkMMAS(): JSX.Element {
