@@ -238,7 +238,12 @@ impl PermSolution {
                     edge_probs.sort_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap());
 
                     // Create cumulitative sum
+                    // Example:
+                    // If the edge probabilities are {(1,0.20), (2,0.35), (3,0.45)}
+                    // The cumulitative sum becomes: {(3,1.0), (2,0.55), (1,0.20), (0,0)}
+                    // The last element is not an edge, but used to include the number 0 in the cumulitative sum which is used later when choosing an edge
                     let mut cumul_sum: Vec<(usize, f64)> = vec![];
+                    // The edge with the highest probability is the first element
                     for i in (0..edge_probs.len()).rev() {
                         let mut sum = 0.;
                         let mut idx = 0;
@@ -251,26 +256,30 @@ impl PermSolution {
                     cumul_sum.push((0, 0.));
 
                     // Choose an edge based on probabilities
-                    let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-                    let mut chosen_gene = 0;
+                    // Example:
+                    // A random number in the range [0;1] is choosen, e.g. 0.70
+                    // If the cumulitative sum is: {(3,1.0), (2,0.55), (1,0.20), (0,0)}
+                    // Then the edge with index 3 is chosen
+                    let rn: f64 = rand::thread_rng().gen_range(0.0..1.0);
+                    let mut chosen_node = 0;
                     for i in 0..cumul_sum.len() - 1 {
-                        if cumul_sum[(i + 1) % cumul_sum.len()].1 == 0. {
-                            if cumul_sum[i].1 >= r && r >= cumul_sum[(i + 1) % cumul_sum.len()].1 {
-                                chosen_gene = cumul_sum[i].0;
+                        if cumul_sum[i + 1].1 == 0. {
+                            if cumul_sum[i].1 >= rn && rn >= cumul_sum[i + 1].1 {
+                                chosen_node = cumul_sum[i].0;
                             }
-                        } else if cumul_sum[i].1 >= r && r > cumul_sum[(i + 1) % cumul_sum.len()].1
-                        {
-                            chosen_gene = cumul_sum[i].0;
+                        } else if cumul_sum[i].1 >= rn && rn > cumul_sum[i + 1].1 {
+                            chosen_node = cumul_sum[i].0;
                         }
                     }
 
-                    let chosen_gene_idx =
-                        nodes_left.iter().position(|&x| x == chosen_gene).unwrap();
-
-                    solution.append(&mut vec![nodes_left.remove(chosen_gene_idx) as f64]);
+                    // Find the chosen node's index in the vector of remaining nodes
+                    let chosen_node_vec_idx =
+                        nodes_left.iter().position(|&x| x == chosen_node).unwrap();
+                    // Remove the node from the list and add it to the solution
+                    solution.append(&mut vec![nodes_left.remove(chosen_node_vec_idx) as f64]);
                 }
 
-                // Complete the solution
+                // Complete the solution with the remaining node
                 solution.append(&mut vec![nodes_left.pop().unwrap() as f64]);
 
                 Self {
