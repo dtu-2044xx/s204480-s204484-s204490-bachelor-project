@@ -102,6 +102,22 @@ export default function SetupPermutationEA(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
 				<Button
 					onClick={() => {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
