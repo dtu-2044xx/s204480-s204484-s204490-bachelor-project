@@ -43,5 +43,3 @@ export default function Start(): JSX.Element {
 		</Stack>
 	);
 }
-
-
