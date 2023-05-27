@@ -1,31 +1,40 @@
+// File written by Peter (s204484)
+use bit_vec::BitVec;
 use std::time::{Duration, Instant};
 
-use bit_vec::BitVec;
-
+/// Contains desired end conditions
 #[derive(Debug, PartialEq, Clone)]
 pub struct EndConditions {
+    /// A bitstring that indicates which end conditions should be used
     end_conditions: BitVec,
+    /// A generation limit enabled by the first bit
     generation_limit: usize,
+    /// A time limit enabled by the second bit
     time_limit: Duration,
-    desired_fitness: f64,
+    /// A measurement value limit enabled by the third bit
+    measurement_limit: f64,
+    /// A limit of how many generation can be made without any changes in measurement value. Enabled by the fourth
     amount_without_changes: usize,
+    /// Indicates if the measurement value should be minimized, otherwise it should be maximized
     minimize: bool,
+    /// A timestamp for when the object was created, it is used by the time limit check
     time_of_initialization: Instant,
 }
 
 impl EndConditions {
     /// Used for initializing end conditions for algorithm.
-    /// Takes six arguments:
-    /// A BitVec, where each bit tells whether or not to use associated end condition.
-    /// 0: Generation limit, 1: Time limit, 2: Desired fitness, 3: No changes.
-    /// Five remaining arguments are four integers and a boolean, specifying the generation limit, time limit, desired fitness, allowed amount of generations without improvements and whether a high or low fitness is best, respectively.
-    /// The integer for the time limit is a duration in seconds.
-    /// True means a low fitness is better, and false means a high fitness is better.
+    /// # Arguments
+    /// * `end_conditions` - A BitVec, where each bit tells whether or not to use associated end condition. 0: Generation limit, 1: Time limit, 2: Desired measurement value, 3: No changes.
+    /// * `generation_limit` - how many generations the run can make
+    /// * `time_limit` - how long the run can execute for. Given in seconds
+    /// * `measurement_limit` - what measurement value the run needs to stop at
+    /// * `amount_without_changes` - how many generations that can be made without any change in measurement value
+    /// * `minimize` - `true` if the measurement value should be minimized, otherwise `false` if it should be maximized
     pub fn new(
         end_conditions: BitVec,
         generation_limit: usize,
         time_limit: usize,
-        desired_fitness: f64,
+        measurement_limit: f64,
         amount_without_changes: usize,
         minimize: bool,
     ) -> Self {
@@ -33,53 +42,66 @@ impl EndConditions {
             end_conditions,
             generation_limit,
             time_limit: Duration::from_secs(time_limit as u64),
-            desired_fitness,
+            measurement_limit,
             amount_without_changes,
             minimize,
             time_of_initialization: Instant::now(),
         }
     }
-    /// Takes one argument: The fitness of the best solution so far.
-    /// Return true if an end condition has been reached, and false otherwise
+
+    /// Returns `true` if any of the enabled end conditions has been reached, otherwise `false`
+    /// # Arguments
+    /// * `current_generation` - the run's current generation number
+    /// * `best_current_measurement` - the current best measurement value of the run
+    /// * `last_generation_change` - which generation the last change in `best_current_measurement` occured
     pub fn end_condition_reached(
         &self,
-        generation_count: usize,
-        best_current_fitness: f64,
+        current_generation: usize,
+        best_current_measurement: f64,
         last_generation_change: usize,
     ) -> bool {
-        self.reached_generation_limit(generation_count)
+        self.reached_generation_limit(current_generation)
             || self.reached_time_limit()
-            || self.reached_no_changes(last_generation_change, generation_count)
-            || self.reached_desired_fitness(best_current_fitness)
+            || self.reached_no_changes(last_generation_change, current_generation)
+            || self.reached_desired_fitness(best_current_measurement)
     }
 
     /// Returns whether or not the generation limit has been reached.
-    /// Always returns false if option not enabled.
-    /// Takes one argument: The current generation count.
-    pub fn reached_generation_limit(&self, generation_count: usize) -> bool {
-        self.end_conditions[0] && generation_count >= self.generation_limit
+    /// Always returns `false` if option not enabled.
+    /// # Arguments
+    /// * `current_generation` - the run's current generation number
+    pub fn reached_generation_limit(&self, current_generation: usize) -> bool {
+        self.end_conditions[0] && current_generation >= self.generation_limit
     }
+
+    /// Returns whether or not the time limit has been reached.
+    /// Always returns `false` if option not enabled.
     pub fn reached_time_limit(&self) -> bool {
         self.end_conditions[1] && self.time_of_initialization.elapsed() >= self.time_limit
     }
-    /// Returns whether or not the desired fitness has been reached.
+
+    /// Returns whether or not the measurement limit has been reached.
     /// Always returns false if option not enabled.
-    /// Takes one argument: The fitness of the currently best individual.
-    pub fn reached_desired_fitness(&self, best_current_fitness: f64) -> bool {
+    /// # Arguments
+    /// * `best_current_measurement` - the current best measurement value of the run
+    pub fn reached_desired_fitness(&self, best_current_measurement: f64) -> bool {
         self.end_conditions[2]
-            && (self.desired_fitness == best_current_fitness
-                || (self.minimize ^ (best_current_fitness > self.desired_fitness)))
+            && (self.measurement_limit == best_current_measurement
+                || (self.minimize ^ (best_current_measurement > self.measurement_limit)))
     }
-    /// Returns whether or not there have been x generations without any improvement to the fitness.
+
+    /// Returns whether or not there have been x generations without any improvement to the measurement value.
     /// Always returns false if option not enabled.
-    /// Takes two argument: The generation number of the last generation making a change, and the current generation.
+    /// # Arguments
+    /// * `current_generation` - the run's current generation number
+    /// * `last_generation_change` - which generation the last change in `best_current_measurement` occured
     pub fn reached_no_changes(
         &self,
+        current_generation: usize,
         last_generation_change: usize,
-        generation_count: usize,
     ) -> bool {
         self.end_conditions[3]
-            && (generation_count - last_generation_change >= self.amount_without_changes)
+            && (current_generation - last_generation_change >= self.amount_without_changes)
     }
 }
 

@@ -247,7 +247,7 @@ fn main() {
     let tsp_files = Arc::new(Mutex::new(vec![]));
     let bench_files = Arc::new(Mutex::new(vec![]));
     let ks_files = Arc::new(Mutex::new(vec![]));
-    
+
     listen(addr, |out| Central {
         out,
         sols: Arc::clone(&sols),
