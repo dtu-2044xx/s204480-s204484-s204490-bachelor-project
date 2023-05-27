@@ -124,6 +124,16 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_index_of() {
+        let v = vec![21.,4.,1.,24.];
+        assert_eq!(index_of(21., &v), 0);
+        assert_eq!(index_of(4., &v), 1);
+        assert_eq!(index_of(1., &v), 2);
+        assert_eq!(index_of(24., &v), 3);
+    }
+
     #[test]
     fn test_generate_numbers() {
         let numbers_1: Vec<usize> = generate_numbers(3, 10);
@@ -133,5 +143,13 @@ mod tests {
         assert_eq!(numbers_2[0], 0);
         assert_eq!(numbers_2[1], 1);
         assert_eq!(numbers_2[2], 2);
+    }
+
+    #[test]
+    fn test_calculate_differences() {
+        let t = calculate_differences(115., 27., true);
+        assert_eq!(t, (88.,76.52));
+        let t = calculate_differences(25., 70., false);
+        assert_eq!(t,(45.0, 64.29));
     }
 }
