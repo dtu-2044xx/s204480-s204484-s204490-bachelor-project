@@ -93,12 +93,12 @@ impl EndConditions {
     /// Returns whether or not there have been x generations without any improvement to the measurement value.
     /// Always returns false if option not enabled.
     /// # Arguments
-    /// * `current_generation` - the run's current generation number
     /// * `last_generation_change` - which generation the last change in `best_current_measurement` occured
+    /// * `current_generation` - the run's current generation number
     pub fn reached_no_changes(
         &self,
-        current_generation: usize,
         last_generation_change: usize,
+        current_generation: usize,
     ) -> bool {
         self.end_conditions[3]
             && (current_generation - last_generation_change >= self.amount_without_changes)

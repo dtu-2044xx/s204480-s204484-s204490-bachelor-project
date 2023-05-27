@@ -87,31 +87,38 @@ impl Instance<TSPInstance> for TSPInstance {
         let mut tsp_instance: TSPInstance = TSPInstance::mock();
 
         // If the file exists it is read
-        if let Ok(lines) = read_lines(filename) {
-            // Regex for parsing the nodes section of a tsp file
-            let re = Regex::new(
-                r"\s*(\d+)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s*$",
-            )
-            .unwrap();
+        match read_lines(filename) {
+            Ok(lines) => {
+                // Regex for parsing the nodes section of a tsp file
+                let re = Regex::new(
+                    r"\s*(\d+)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s*$",
+                )
+                .unwrap();
 
-            // Goes through the problem file and parses the nodes into our `Node` struct
-            for line in lines.flatten() {
-                if let Some(caps) = re.captures(&line) {
-                    tsp_instance.nodes.push(Node {
-                        index: caps[1].parse::<usize>().unwrap(),
-                        x: caps[2].parse::<f64>().unwrap(),
-                        y: caps[3].parse::<f64>().unwrap(),
-                    });
+                // Goes through the problem file and parses the nodes into our `Node` struct
+                for line in lines.flatten() {
+                    if let Some(caps) = re.captures(&line) {
+                        tsp_instance.nodes.push(Node {
+                            index: caps[1].parse::<usize>().unwrap(),
+                            x: caps[2].parse::<f64>().unwrap(),
+                            y: caps[3].parse::<f64>().unwrap(),
+                        });
+                    }
                 }
+
+                tsp_instance.calculate_distance_matrix();
+            }
+            Err(e) => {
+                panic!("Encountered error: {}", e)
             }
         }
-        tsp_instance.calculate_distance_matrix();
 
         // Regex for extracting the filename without the file extension
         let regex = Regex::new(r".*\.").unwrap();
         let name_without_extension = regex.find(filename).unwrap().as_str();
         let extension = "opt.tour";
         let path_to_optimal = format!("{}{}", name_without_extension, extension);
+
         // If the optimal solution file exsists, it will be read
         if let Ok(lines) = read_lines(path_to_optimal) {
             let mut solution: Vec<f64> = vec![];
@@ -144,6 +151,7 @@ impl Instance<TSPInstance> for TSPInstance {
             tsp_instance.optimal_fitness = tsp_solution.get_fitness() as usize;
             tsp_instance.optimal_solution = solution;
         }
+
         tsp_instance
     }
 }
