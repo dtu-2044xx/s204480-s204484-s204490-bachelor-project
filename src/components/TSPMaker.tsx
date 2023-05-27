@@ -1,10 +1,22 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
-import {writeTextFile, BaseDirectory} from "@tauri-apps/api/fs";
+import {writeTextFile, BaseDirectory, exists, createDir} from "@tauri-apps/api/fs";
 import {invoke} from "@tauri-apps/api";
 import type {MMASPermSetup, EAPermSetup, PermGenData, SAPermSetup} from "../rustTypes";
 import {useEffect, useState} from "react";
 import {stopPerm} from "../services";
+import {appDataDir} from "@tauri-apps/api/path";
+
+let filePath: string;
+
+function CreateFilePath(): void {
+	(async () => {
+		await createDir("", {dir: BaseDirectory.AppData, recursive: true});
+		filePath = (await appDataDir()) + "CustomTSP.tsp";
+	})().catch((error) => {
+		console.log(error);
+	});	
+}
 
 function writeTSP(nodes: Node[]): void {
 	let tsp: string = "";
@@ -13,7 +25,7 @@ function writeTSP(nodes: Node[]): void {
 	});
 
 	(async () => {
-		await writeTextFile("TEST.tsp", tsp, {dir: BaseDirectory.Desktop});
+		await writeTextFile(filePath, tsp);
 	})().catch((error) => {
 		console.log(error);
 	});
@@ -33,30 +45,6 @@ function startPerm(
 		});
 }
 
-function fetchFromBackend(
-	setSolutions: React.Dispatch<React.SetStateAction<number[][]>>,
-	setUpdate: React.Dispatch<React.SetStateAction<number>>
-): void {
-	invoke<PermGenData[]>("get_perm_gens")
-		.then((data) => {
-			console.log("from fetch: ", data);
-			const isDone = data.some((gen) => gen.done);
-			console.log("is done: ", isDone);
-			if (!isDone) {
-				setTimeout(() => {
-					setUpdate((prevState: number) => prevState + 1);
-				}, 30);
-			}
-			const solutions: number[][] = data.map((gen) => gen.solution);
-			// setSolutions((previousSolutions) => [...previousSolutions, ...solutions]);
-			setSolutions(solutions);
-			console.log("solutions form fetch: ", solutions);
-		})
-		.catch((err) => {
-			console.log("Failed to send permutation data request to backend: ", err);
-		});
-}
-
 interface NodeProps {
 	p5: p5Types;
 	x: number;
@@ -67,7 +55,7 @@ class Node {
 	p5: p5Types;
 	x: number;
 	y: number;
-	r: number = 10;
+	r: number = 5;
 
 	constructor({p5, x, y}: NodeProps) {
 		this.p5 = p5;
@@ -76,9 +64,11 @@ class Node {
 	}
 
 	draw(color: number): void {
+		this.p5.push();
 		this.p5.fill(color);
 		this.p5.noStroke();
 		this.p5.ellipse(this.x, this.y, this.r * 2);
+		this.p5.pop();
 	}
 
 	contains(x: number, y: number): boolean {
@@ -87,6 +77,8 @@ class Node {
 }
 
 const nodes: Node[] = [];
+let isNotDone: boolean = true;
+let edges: number[][] = [];
 
 interface TSPMakerProps {
 	setupObj: EAPermSetup | MMASPermSetup | SAPermSetup;
@@ -96,26 +88,40 @@ interface TSPMakerProps {
 export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX.Element {
 	const container = document.querySelector(".react-p5");
 	const [update, setUpdate] = useState<number>(0);
-	const [solutions, setSolutions] = useState<number[][]>([]);
-	const [edges, setEdges] = useState<number[][]>([]);
+	console.log(setupObj);
 
 	useEffect(() => {
 		if (nodes.length > 1) {
-			fetchFromBackend(setSolutions, setUpdate);
-		}
-		console.log("solutions: ", solutions, "nodes: ", nodes);
-		if (solutions.length > 0 /* && solutions[solutions.length - 1].length === nodes.length */) {
-			const newEdges = solutions[solutions.length - 1].map((index) => [
-				nodes[index - 1].x,
-				nodes[index - 1].y
-			]);
-			setEdges(newEdges);
+			invoke<PermGenData[]>("get_perm_gens")
+				.then((data) => {
+					isNotDone = data.length === 0 || data.every((gen) => !gen.done);
+					if (isNotDone) {
+						setTimeout(() => {
+							setUpdate((prevState: number) => prevState + 1);
+						}, 30);
+					}
+					const solutions: number[][] = data.map((gen) => gen.solution);
+					if (
+						solutions.length > 0 &&
+						solutions[solutions.length - 1].length === nodes.length
+					) {
+						edges = solutions[solutions.length - 1].map((index) => [
+							nodes[index - 1].x,
+							nodes[index - 1].y
+						]);
+					}
+				})
+				.catch((err) => {
+					console.log("Failed to send permutation data request to backend: ", err);
+				});
 		}
 	}, [update]);
 
 	useEffect(() => {
+		CreateFilePath();
 		return () => {
 			nodes.splice(0);
+			edges.splice(0);
 			stopPerm();
 		};
 	}, []);
@@ -138,11 +144,12 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 			if (nodes.length > 1) {
 				startPerm(algorithmToRun, {
 					...setupObj,
-					filePath: "/Users/mathias/Desktop/TEST.tsp"
+					filePath
 				});
+			} else {
+				edges.splice(0);
 			}
 			setUpdate((prevState) => prevState + 1);
-			setSolutions([]);
 		});
 	}
 
@@ -152,14 +159,8 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 
 	function draw(p5: p5Types): void {
 		p5.background(240);
-		nodes.forEach((node) => {
-			if (node.contains(p5.mouseX, p5.mouseY)) {
-				node.draw(255);
-			} else {
-				node.draw(0);
-			}
-		});
 
+		// draw edges
 		p5.push();
 		p5.noFill();
 		p5.stroke(0);
@@ -169,6 +170,15 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 		});
 		p5.endShape(p5.CLOSE);
 		p5.pop();
+
+		// draw nodes
+		nodes.forEach((node) => {
+			if (node.contains(p5.mouseX, p5.mouseY)) {
+				node.draw(255);
+			} else {
+				node.draw(0);
+			}
+		});
 	}
 
 	return <Sketch setup={setup} windowResized={windowResized} draw={draw} />;

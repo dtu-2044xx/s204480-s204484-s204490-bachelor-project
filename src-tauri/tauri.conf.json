@@ -16,6 +16,9 @@
 				"all": true,
 				"scope": ["**"]
 			},
+			"path": {
+				"all": true
+			},
 			"notification": {
 				"all": true
 			}
