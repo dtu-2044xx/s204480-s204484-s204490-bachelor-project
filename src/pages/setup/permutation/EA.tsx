@@ -16,6 +16,7 @@ import {
 	premadeFiles,
 	permutationProblems
 } from "../../../functions";
+import TSPMaker from "../../../components/TSPMaker";
 
 export default function SetupPermutationEA(): JSX.Element {
 	// Default values
@@ -215,6 +216,7 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack className="page">
+			<TSPMaker algorithmToRun="setup_perm_ea" setupObj={setupObj} />
 			<FilePicker
 				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {

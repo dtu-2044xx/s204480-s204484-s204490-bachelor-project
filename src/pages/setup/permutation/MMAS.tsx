@@ -6,6 +6,7 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles, permutationProblems, convertTimeLimit} from "../../../functions";
+import TSPMaker from "../../../components/TSPMaker";
 
 export default function SetupPermutationMMAS(): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -192,6 +193,7 @@ export default function SetupPermutationMMAS(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<TSPMaker algorithmToRun="setup_perm_mmas" setupObj={setupObj}/>
 			<FilePicker
 				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
