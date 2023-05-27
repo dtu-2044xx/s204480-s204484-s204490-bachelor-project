@@ -54,10 +54,9 @@ RS-testing:
     - apt-get update
     - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
     - mkdir junitReports
-    - cd ./src-tauri/
     - cargo install cargo2junit
   script:
-    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
+    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ./junitReports/cargo.xml
   artifacts:
     when: always
     reports:

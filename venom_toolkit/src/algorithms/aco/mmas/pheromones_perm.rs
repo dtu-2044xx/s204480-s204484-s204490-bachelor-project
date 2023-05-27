@@ -1,17 +1,29 @@
+// File written by Gustav (s204490)
+use crate::algorithms::aco::Pheromones;
 use serde::{Deserialize, Serialize};
 
-use crate::algorithms::aco::Pheromones;
-
+/// The pheromone table object
 #[derive(Debug, PartialEq, Clone, Serialize, Deserialize)]
 pub struct PheromonesPerm {
+    /// Pheromone values in a 2d vector format
     values: Vec<Vec<f64>>,
+    /// The evaporation factor
     evaporation: f64,
+    /// Maximum pheromone value
     max_phero: f64,
+    /// Minimum pheromone value
     min_phero: f64,
+    /// Size of pheromone table, i.e. its dimension
     size: usize,
 }
 
 impl PheromonesPerm {
+    /// Creates a new `PheromonesBits` object
+    /// # Arguments
+    /// * `size` - the size of the pheromone table
+    /// * `evaporation` - the evaporation factor
+    /// * `max_phero` - the maximum pheromone value allowed
+    /// * `min_phero` - the minimum pheromone value allowed
     pub fn new(size: usize, evaporation: f64, max_phero: f64, min_phero: f64) -> Self {
         let mut values: Vec<Vec<f64>> = Vec::new();
         for i in 0..size {
@@ -40,7 +52,7 @@ impl PheromonesPerm {
 
 impl Pheromones<Vec<f64>> for PheromonesPerm {
     fn update(&mut self, solution: Vec<f64>) {
-        // Find edges that are part of given solution
+        // Find edges that are part of given solution. The f64 tuple includes the edge's source and destination nodes
         let mut sol_edges: Vec<(f64, f64)> = Vec::with_capacity(self.size);
         for i in 0..self.size {
             sol_edges.push((solution[i], solution[(i + 1) % self.size]));
@@ -51,7 +63,7 @@ impl Pheromones<Vec<f64>> for PheromonesPerm {
             for dest in 0..self.size {
                 let mut iter = sol_edges.clone().into_iter();
                 match iter
-                    .find(|&e| e == (src as f64, dest as f64) || e == (dest as f64, src as f64))
+                    .find(|&e| e == (src as f64, dest as f64) || e == (dest as f64, src as f64)) // The edge (1,2) is the same as (2,1) since the graph is undirected, therefore both options has to be checked
                 {
                     // Edge is in solution
                     Some(_) => {
@@ -70,6 +82,7 @@ impl Pheromones<Vec<f64>> for PheromonesPerm {
         }
     }
 
+    /// Given two node indices the pheromone value of the edge between them is returned
     fn lookup(&self, src: usize, dest: usize) -> f64 {
         self.values[src][dest]
     }

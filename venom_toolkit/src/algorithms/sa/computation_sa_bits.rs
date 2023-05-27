@@ -1,25 +1,21 @@
-use std::time::Instant;
-
-use bit_vec::BitVec;
-use rand::Rng;
-use ts_rs::TS;
-
+// File written by Peter (s204484)
 use crate::{
     communication::{BitGenData, BitState},
     computations::{BitComputation, BitsSetup},
-    enumerators::{BitsSetupEnum, FitnessFunction, MutateFunction},
+    enumerators::{BitsSetupEnum, CoolingSchedule, FitnessFunction, MutateFunction},
     helper_functions::{string_to_cooling_enum, string_to_fitness_enum, string_to_mutate_enum},
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
 };
+use bit_vec::BitVec;
+use rand::Rng;
+use serde::{Deserialize, Serialize};
+use std::f64::consts::E;
+use std::time::Instant;
+use ts_rs::TS;
 
-#[derive(Debug, PartialEq, Clone)]
-pub enum CoolingSchedule {
-    Linear,
-    Exponential,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+/// Used to initialize an SA bitstring Computation.
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SABitsSetup {
@@ -53,33 +49,41 @@ impl BitsSetup for SABitsSetup {
     }
 }
 
-#[derive(Debug, PartialEq, Clone)]
+/// Represents an object that computes SA with bitstrings
 pub struct ComputationSABits {
+    /// The temperature's initial value
     start_temperature: f64,
+    /// The cooling schedule that should be used
     cooling_schedule: CoolingSchedule,
+    /// The fitness function that should be used
     fitness_function: FitnessFunction,
+    /// The mutation function that should be used
     mutate_function: MutateFunction,
+    /// The mutation probability that should be used
     mutation_probability: f64,
+    /// The optimal fitness value
     optimal_fitness: f64,
+    /// The optimal solution
     optimal_solution: BitVec,
+    /// A value between 0 and 1 used by the exponential cooling schedule. It is stored here in order to avoid recomputation
     alpha: f64,
+    /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
+    /// The problem the algoritm needs to solve
     problem_instance: ProblemInstances,
     /// Used to keep track of when the computation object was created so CPU time can be calculated
-    pub start_time: Instant,
+    start_time: Instant,
 }
 
 impl BitComputation for ComputationSABits {
+    /// Runs the algorithm and stores results in the given `BitState` variable
     fn run(&mut self, state: &BitState) {
-        let mut sent_immutable_data = false;
-        let euler: f64 = std::f64::consts::E;
         let mut temperature: f64 = self.start_temperature;
         let mut solution: BitsSolution;
         let end_temperature: f64 = 10_f64.powi(-20);
         let mut current_generation: usize = 0;
-
-        let mut end: bool;
-
+        let mut end_condition_not_reached: bool;
+        // Create first solution
         match self.problem_instance.clone() {
             ProblemInstances::Benchmark => {
                 solution = BitsSolution::new(
@@ -89,7 +93,7 @@ impl BitComputation for ComputationSABits {
                     self.mutation_probability,
                     self.problem_instance.clone(),
                 );
-                end = solution.get_fitness() < self.optimal_fitness;
+                end_condition_not_reached = solution.get_fitness() < self.optimal_fitness;
             }
             ProblemInstances::KS(ks_instance) => {
                 solution = BitsSolution::new(
@@ -99,12 +103,25 @@ impl BitComputation for ComputationSABits {
                     self.mutation_probability,
                     self.problem_instance.clone(),
                 );
-                end = temperature > end_temperature;
+                end_condition_not_reached = temperature > end_temperature;
             }
             ProblemInstances::TSP(_) => panic!("TSP is not supported in the bitstring searchspace"),
         }
 
-        while end {
+        // Save the bitstring size in the state variable
+        match self.problem_instance {
+            ProblemInstances::Benchmark => {
+                let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
+                *bitstr_size_front_lock = solution.get_solution().len();
+                drop(bitstr_size_front_lock);
+            }
+            ProblemInstances::KS(_) => {}
+            ProblemInstances::TSP(_) => {
+                panic!("TSP is not supported in the bitstring searchspace")
+            }
+        }
+
+        while end_condition_not_reached {
             // Check if the current run needs to be terminated now
             let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
@@ -112,14 +129,18 @@ impl BitComputation for ComputationSABits {
             if stop_value {
                 break;
             }
+
+            // Create new solution
             let mut new_solution: BitsSolution = solution.clone();
             new_solution.mutate();
-            new_solution.calculate_fitness();
+
+            // Determine if new solution should be kept for next generation
             if new_solution.get_fitness() >= solution.get_fitness() {
                 solution = new_solution;
             } else {
+                // If the new solution is not better, determine if it should still be used based on temperature
                 let diff: f64 = solution.get_fitness() - new_solution.get_fitness();
-                let p: f64 = euler.powf(-diff / temperature);
+                let p: f64 = E.powf(-diff / temperature);
                 let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
                 if r <= p {
                     solution = new_solution;
@@ -127,21 +148,24 @@ impl BitComputation for ComputationSABits {
             }
             current_generation += 1;
             temperature = self.cool(temperature);
-            // Write data
+
+            // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
 
             match self.problem_instance.clone() {
                 ProblemInstances::Benchmark => {
-                    end = solution.get_fitness() < self.optimal_fitness;
+                    end_condition_not_reached = solution.get_fitness() < self.optimal_fitness;
                 }
-                ProblemInstances::KS(_) => end = temperature > end_temperature,
+                ProblemInstances::KS(_) => {
+                    end_condition_not_reached = temperature > end_temperature
+                }
                 ProblemInstances::TSP(_) => {
                     panic!("TSP is not supported in the bitstring searchspace")
                 }
             }
 
-            if end {
+            if end_condition_not_reached {
                 done = false
             } else {
                 multi_lock.finished_runs[self.index] = true;
@@ -169,46 +193,28 @@ impl BitComputation for ComputationSABits {
             multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let solution_front = solution.get_solution().to_bytes();
-            let generation = current_generation;
+            let solution_as_bytes = solution.get_solution().to_bytes();
 
             let data: BitGenData = BitGenData {
-                solution: solution_front,
+                solution: solution_as_bytes,
                 measurement: fitness,
-                generation,
+                generation: current_generation,
                 done,
                 time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
+            // Acquire the lock in order to write to the state variable
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
-
-            if !sent_immutable_data {
-                match self.problem_instance {
-                    ProblemInstances::Benchmark => {
-                        let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
-                        *bitstr_size_front_lock = solution.get_solution().len();
-                        drop(bitstr_size_front_lock);
-                    }
-                    ProblemInstances::KS(_) => {}
-                    ProblemInstances::TSP(_) => {
-                        panic!("TSP is not supported in the bitstring searchspace")
-                    }
-                }
-                sent_immutable_data = true;
-            }
-
             drop(next_lock);
-
             gen_data_lock.push_back(data);
-
             drop(gen_data_lock);
         }
     }
 }
 
 impl ComputationSABits {
-    /// Creates a new SAComputation object based on parameters that will be sent from the frontend.
+    /// Given a `SABitsSetup` object a `ComputationSABits` object is returned with the desired parameters
     pub fn new(mut setup: SABitsSetup) -> Self {
         let fitness_func: FitnessFunction;
         let problem_instance: ProblemInstances;
@@ -261,7 +267,8 @@ impl ComputationSABits {
         self.start_time = start_time;
     }
 
-    pub fn cool(&self, temperature: f64) -> f64 {
+    /// Decreases the temperature based on the chosen cooling schedule
+    fn cool(&self, temperature: f64) -> f64 {
         match self.cooling_schedule {
             CoolingSchedule::Linear => {
                 if temperature < 1. {

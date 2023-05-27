@@ -1,8 +1,5 @@
-use std::time::Instant;
-
-use bit_vec::BitVec;
-use ts_rs::TS;
-
+// File written by Gustav (s204490)
+use super::pheromones_bits::PheromonesBits;
 use crate::{
     algorithms::aco::Pheromones,
     communication::{BitGenData, BitState},
@@ -11,11 +8,12 @@ use crate::{
     helper_functions::string_to_fitness_enum,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
-
-use super::pheromones_bits::PheromonesBits;
+use serde::{Deserialize, Serialize};
+use std::time::Instant;
+use ts_rs::TS;
 
 /// Used to initialize an MMAS bitstring Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MMASBitsSetup {
@@ -25,7 +23,7 @@ pub struct MMASBitsSetup {
     pub bitstr_size: usize,
     /// Determines the type of MMAS to use. E.g. MMAS or MMAS*
     pub mmas_type_str: String,
-    /// Which fitness method to use, e.g. OneMax or LeadingOnes
+    /// Which fitness function to use, e.g. OneMax or LeadingOnes
     pub fitness_func_str: String,
     /// How many runs should be started in parallel
     pub amount_of_runs: usize,
@@ -42,22 +40,30 @@ impl BitsSetup for MMASBitsSetup {
 }
 
 /// Represents an object that computes MMAS with bitstrings
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug)]
 pub struct ComputationMMASBits {
+    /// The current generation number
     current_generation: usize,
+    /// The optimal fitness value
     optimal_fitness: f64,
-    optimal_solution: BitVec,
+    /// The pheromone table
     pheromones: PheromonesBits,
+    /// The type of MMAS used
     mmas_type: MMASTypes,
+    /// The currently best solution
     solution: BitsSolution,
+    /// The fitness function used
     fitness_func: FitnessFunction,
+    /// The size of the bitstring
     bitstr_size: usize,
+    /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
     /// Used to keep track of when the computation object was created so CPU time can be calculated
-    pub start_time: Instant,
+    start_time: Instant,
 }
 
 impl ComputationMMASBits {
+    /// Given a `MMASBitsSetup` object a `ComputationMMASBits` object is returned with the desired parameters
     pub fn new(setup: MMASBitsSetup) -> Self {
         let mmas_type: MMASTypes = match setup.mmas_type_str.as_str() {
             "NonStar" => MMASTypes::NonStar,
@@ -72,27 +78,19 @@ impl ComputationMMASBits {
             PheromonesBits::new(setup.bitstr_size, setup.evaporation);
 
         // Construct first solution
-        let mut probs: Vec<f64> = Vec::with_capacity(setup.bitstr_size);
-        for i in 0..setup.bitstr_size {
-            probs.push(
-                (pheromones.lookup(i, true as usize))
-                    / (pheromones.lookup(i, false as usize) + pheromones.lookup(i, true as usize)),
-            )
-        }
         let mut solution: BitsSolution = BitsSolution::new_probs(
-            probs,
+            vec![0.5; setup.bitstr_size],
             fitness_func.clone(),
             crate::enumerators::MutateFunction::None,
         );
         solution.calculate_fitness();
 
-        // Update pheromone w.r.t the solution
+        // Update pheromone table w.r.t the first solution
         pheromones.update(solution.get_solution().clone());
 
         Self {
             current_generation: 0,
             optimal_fitness: setup.bitstr_size as f64,
-            optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             pheromones,
             mmas_type,
             solution,
@@ -113,8 +111,13 @@ impl ComputationMMASBits {
 }
 
 impl BitComputation for ComputationMMASBits {
+    /// Runs the algorithm and stores results in the given `BitState` variable
     fn run(&mut self, state: &BitState) {
-        let mut sent_bitstr_size = false;
+        // Save the bitstring size in the state variable
+        let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
+        *bitstr_size_front_lock = self.solution.get_solution().len();
+        drop(bitstr_size_front_lock);
+
         let mut best_fitness: f64 = self.solution.get_fitness();
         while best_fitness != self.optimal_fitness {
             // Check if the current run needs to be terminated now
@@ -124,6 +127,7 @@ impl BitComputation for ComputationMMASBits {
             if stop_value {
                 break;
             }
+
             // Construct new solution
             let mut probs: Vec<f64> = Vec::with_capacity(self.bitstr_size);
             for i in 0..self.bitstr_size {
@@ -140,7 +144,7 @@ impl BitComputation for ComputationMMASBits {
             );
             new_sol.calculate_fitness();
 
-            // compare fitness and save best
+            // Compare fitness and save best
             match self.mmas_type {
                 MMASTypes::NonStar => {
                     if new_sol.get_fitness() >= self.solution.get_fitness() {
@@ -153,13 +157,14 @@ impl BitComputation for ComputationMMASBits {
                     }
                 }
             }
+
             self.current_generation += 1;
             best_fitness = self.solution.get_fitness();
 
             // Update pheromones w.r.t. best solution
             self.pheromones.update(self.solution.get_solution().clone());
 
-            // Write data
+            // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
             if best_fitness != self.optimal_fitness {
@@ -191,20 +196,11 @@ impl BitComputation for ComputationMMASBits {
                 time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
+            // Acquire the lock in order to write to the state variable
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
-
-            if !sent_bitstr_size {
-                let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
-                *bitstr_size_front_lock = self.solution.get_solution().len();
-                drop(bitstr_size_front_lock);
-                sent_bitstr_size = true;
-            }
-
             drop(next_lock);
-
             gen_data_lock.push_back(data);
-
             drop(gen_data_lock);
         }
     }
@@ -227,7 +223,6 @@ mod tests {
         let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
         assert_eq!(aco.current_generation, 0);
         assert_eq!(aco.optimal_fitness, 4.);
-        assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));
         assert_eq!(aco.mmas_type, MMASTypes::Star);
         assert_eq!(aco.fitness_func, FitnessFunction::OneMax);
         assert_eq!(aco.bitstr_size, 4);

@@ -61,15 +61,12 @@ pub enum MMASTypes {
 /// Enumerator of all the different setup objects
 #[derive(Debug, Serialize, Deserialize)]
 pub enum SetupObjs {
-    EAPerm(EAPermSetup),
-    MMASPerm(MMASPermSetup),
-    SAPerm(SAPermSetup),
-    EABits(EABitsSetup),
-    MMASBits(MMASBitsSetup),
-    SABits(SABitsSetup),
+    PermSetup(PermSetupEnum),
+    BitsSetup(BitsSetupEnum),
 }
 
 /// Enumerator of all the permutation setup structs
+#[derive(Debug, Serialize, Deserialize)]
 pub enum PermSetupEnum {
     EAPermSetup(EAPermSetup),
     MMASPermSetup(MMASPermSetup),
@@ -77,8 +74,16 @@ pub enum PermSetupEnum {
 }
 
 /// Enumerator of all the bitstring setup structs
+#[derive(Debug, Serialize, Deserialize)]
 pub enum BitsSetupEnum {
     EABitsSetup(EABitsSetup),
     MMASBitsSetup(MMASBitsSetup),
     SABitsSetup(SABitsSetup),
+}
+
+// Enumerator of all the cooling schedule SA supports
+#[derive(Debug, PartialEq)]
+pub enum CoolingSchedule {
+    Linear,
+    Exponential,
 }

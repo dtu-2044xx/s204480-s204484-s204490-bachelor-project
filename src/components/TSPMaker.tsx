@@ -88,7 +88,6 @@ interface TSPMakerProps {
 export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX.Element {
 	const container = document.querySelector(".react-p5");
 	const [update, setUpdate] = useState<number>(0);
-	console.log(setupObj);
 
 	useEffect(() => {
 		if (nodes.length > 1) {

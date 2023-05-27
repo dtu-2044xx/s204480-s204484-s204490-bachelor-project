@@ -76,21 +76,76 @@ export default function App(): JSX.Element {
 								/>
 								<Route
 									path="/SetupPermutationMMAS"
-									element={<SetupPermutationMMAS />}
+									element={
+										<SetupPermutationMMAS
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
 								<Route
 									path="/SetupPermutationEA"
-									element={<SetupPermutationEA />}
+									element={
+										<SetupPermutationEA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
 								<Route
 									path="/SetupPermutationSA"
-									element={<SetupPermutationSA />}
+									element={
+										<SetupPermutationSA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
-								<Route path="/SetupBitstringEA" element={<SetupBitstringEA />} />
-								<Route path="/SetupBitstringSA" element={<SetupBitstringSA />} />
-								<Route path="/SetupBenchmarkMMAS" element={<SetupBencmarkMMAS />} />
-								<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
-								<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
+								<Route
+									path="/SetupBitstringEA"
+									element={
+										<SetupBitstringEA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBitstringSA"
+									element={
+										<SetupBitstringSA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBenchmarkMMAS"
+									element={
+										<SetupBencmarkMMAS
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBenchmarkEA"
+									element={
+										<SetupBenchmarkEA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBenchmarkSA"
+									element={
+										<SetupBenchmarkSA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
 								<Route path="/ComputationTSP" element={<ComputationTSP />} />
 								<Route path="/ComputationKS" element={<ComputationKnapsack />} />
 								<Route
@@ -101,7 +156,15 @@ export default function App(): JSX.Element {
 									path="/ComputationMultiple"
 									element={<MultipleComputation />}
 								/>
-								<Route path="/ClusterResults" element={<ClusterResults />} />
+								<Route
+									path="/ClusterResults"
+									element={
+										<ClusterResults
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
 							</Route>
 						</Routes>
 					</MemoryRouter>

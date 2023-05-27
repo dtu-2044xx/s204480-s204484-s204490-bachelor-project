@@ -17,8 +17,9 @@ import {
 	permutationProblems
 } from "../../../functions";
 import TSPMaker from "../../../components/TSPMaker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupPermutationEA(): JSX.Element {
+export default function SetupPermutationEA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
@@ -84,7 +85,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Checkbox
 					disabled={preComputed || setupObj.amountOfRuns > 1}
 					id="clusterComputation"
-					label="Use cluster computation"
+					label="Use cluster computation to make solutions"
 					checked={clusterComputation}
 					onChange={(event) => {
 						setClusterComputation(event.currentTarget.checked);
@@ -103,16 +104,53 @@ export default function SetupPermutationEA(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
 
-						ws.onopen = () => {
-							ws.send('{"SetupObj":{"EAPerm":' + JSON.stringify(setupObj) + "}}");
-						};
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"EAPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
 					}}
 				>
-					Send to cluster
+					Execute run on cluster
 				</Button>
 			</Stack>
 		),

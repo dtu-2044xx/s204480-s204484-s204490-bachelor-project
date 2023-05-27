@@ -132,15 +132,20 @@ export default function ComputationKnapsack(): JSX.Element {
 						 * Then the indices with a 1-bit gets some text saying that the item is in the knapsack
 						 * This is then pushed to the local solutionHistory variable
 						 */
-						let b: string = "";
-						gen.solution.forEach((byte) => {
-							b = b.concat((byte >>> 0).toString(2));
-						});
 						let items = "";
-						for (let i = 0; i < b.length; i++) {
-							if (b.charAt(i) === "1") {
-								items = items + " Item nr. " + i.toString();
+						if (gen.measurement !== 0) {
+							let b: string = "";
+							gen.solution.forEach((byte) => {
+								b = b.concat((byte >>> 0).toString(2));
+							});
+							for (let i = 0; i < b.length; i++) {
+								if (b.charAt(i) === "1") {
+									items = items + " Item nr. " + i.toString();
+								}
 							}
+						} else {
+							items =
+								"No items could be chosen, such that the weight capacity was not exceeded";
 						}
 						solutionHistory.push(items);
 

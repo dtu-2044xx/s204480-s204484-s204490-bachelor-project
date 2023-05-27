@@ -15,9 +15,10 @@ import {
 	premadeFiles,
 	permutationProblems
 } from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 import TSPMaker from "../../../components/TSPMaker";
 
-export default function SetupPermutationSA(): JSX.Element {
+export default function SetupPermutationSA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
@@ -74,17 +75,53 @@ export default function SetupPermutationSA(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + String(settings.settingsParam.centralIp)
+									);
 
-						ws.onopen = () => {
-							// eslint-disable-next-line @typescript-eslint/quotes
-							ws.send('{"SetupObj":{"SAPerm":' + JSON.stringify(setupObj) + "}}");
-						};
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"SAPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
 					}}
 				>
-					Send to cluster
+					Execute run on cluster
 				</Button>
 			</Stack>
 		),

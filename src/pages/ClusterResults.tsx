@@ -3,6 +3,7 @@ import {useState, useEffect} from "react";
 import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
 
 import {appShellPropsSetter} from "../components/AppShellProps";
+import {type Settings} from "./SettingsPage";
 
 /* Interfaces for the data structure received by Central */
 interface tsp {
@@ -17,18 +18,18 @@ interface ks {
 	KSFiles: KSFileData[];
 }
 
-export default function ClusterResults(): JSX.Element {
+export default function ClusterResults(settings: Settings): JSX.Element {
 	/* Arrays for containing all the files */
 	const [tspFiles, setTspFiles] = useState<TSPFileData[]>([]);
 	const [benchFiles, setBenchFiles] = useState<BenchFileData[]>([]);
 	const [ksFiles, setKsFiles] = useState<KSFileData[]>([]);
 
-	const ws = new WebSocket("ws://127.0.0.1:5556");
+	const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 	appShellPropsSetter({
 		headerText: "Results",
 		hide: {
-			burger: true,
+			burger: false,
 			aside: true,
 			startComputation: true
 		}

@@ -75,13 +75,17 @@ impl Solution<BitVec> for BitsSolution {
                             self.fitness = 0.
                         }
                     }
-                    _ => panic!("Only the knapsack problem can use its fitness function"),
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problems are not supported by knapsack")
+                    }
+                    ProblemInstances::TSP(_) => {
+                        panic!("TSP problems are not supported by knapsack")
+                    }
                 }
             }
         }
     }
 
-    /// Mutates itself according to function designated by the `mutate_func` attribute
     fn mutate(&mut self) {
         match self.mutate_func {
             MutateFunction::EqualDistFlip => {
@@ -92,6 +96,7 @@ impl Solution<BitVec> for BitsSolution {
                         self.solution.set(i, val);
                     }
                 }
+                self.calculate_fitness()
             }
             MutateFunction::EqualDistFlipImproved => {
                 let mut start: isize = 0;
@@ -109,8 +114,19 @@ impl Solution<BitVec> for BitsSolution {
             MutateFunction::RLS => {
                 let index = thread_rng().gen_range(0..self.solution.len());
                 self.solution.set(index, !self.solution[index]);
+                self.calculate_fitness()
             }
-            _ => panic!("This mutation function is not supported in the bitstring searchspace"),
+            MutateFunction::None => self.calculate_fitness(),
+            MutateFunction::DeterministicLocalSearch => {
+                panic!("DLS is not supported in the bitstring searchspace")
+            }
+            MutateFunction::Exchange => {
+                panic!("Exchange is not supported in the bitstring searchspace")
+            }
+            MutateFunction::Jump => panic!("Jump is not supported in the bitstring searchspace"),
+            MutateFunction::TwoOpt => {
+                panic!("Two-opt is not supported in the bitstring searchspace")
+            }
         }
     }
 }

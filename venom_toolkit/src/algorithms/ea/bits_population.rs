@@ -42,14 +42,14 @@ impl Population<BitsSolution> for BitsPopulation {
             .collect()
     }
 
-    /// Calculates the fitness for each `TSPSolutionBits` in the population
+    /// Calculates the fitness for each `BitsSolution` in the population
     fn calculate_fitness(&mut self) {
-        let mut best_fitness: isize = -1;
+        let mut best_fitness = -1.;
         for sol in &mut self.population {
             sol.calculate_fitness();
-            if sol.get_fitness() as isize > best_fitness {
+            if sol.get_fitness() > best_fitness {
                 self.fittest = sol.clone();
-                best_fitness = self.fittest.get_fitness() as isize;
+                best_fitness = self.fittest.get_fitness();
             }
         }
     }

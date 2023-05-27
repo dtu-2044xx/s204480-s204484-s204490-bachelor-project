@@ -16,7 +16,7 @@ pub trait Solution<Data> {
     fn calculate_fitness(&mut self);
     /// Mutates the solution with the mutation function given to struct's constructor
     ///
-    /// It does not update the fitness value
+    /// It updates the fitness value
     fn mutate(&mut self);
 }
 
@@ -25,7 +25,7 @@ pub mod graph {
     use ts_rs::TS;
 
     /// Represents a node in a graph
-    #[derive(Clone, Debug, Serialize, Copy, TS, Deserialize, PartialEq)]
+    #[derive(Clone, Debug, Serialize, TS, Deserialize, PartialEq)]
     #[serde(rename_all = "camelCase")]
     #[ts(export)]
     pub struct Node {

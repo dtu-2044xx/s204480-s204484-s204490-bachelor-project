@@ -1,28 +1,12 @@
 // File written by everyone
 //! Contains some helper functions used to reduce redundant code
-use crate::{
-    algorithms::sa::computation_sa_bits::CoolingSchedule,
-    enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
-};
+use crate::enumerators::{CoolingSchedule, CrossOverFunction, FitnessFunction, MutateFunction};
 use rand::Rng;
 use std::{
     fs::File,
     io::{self, BufRead},
     path::Path,
 };
-
-// Written by Peter (s204484)
-/// Returns the index of the first element in the second argument.
-/// Takes two arguments: A usize for the integer to search for and a vector with usizes
-/// Delete this and use iter().position instead?
-pub fn index_of(elem: f64, vec: &Vec<f64>) -> usize {
-    for (i, e) in vec.iter().enumerate() {
-        if *e == elem {
-            return i;
-        }
-    }
-    vec.len()
-}
 
 // Written by Peter (s204484)
 /// Used for generating an amount of unique random numbers from zero to max (max not included).
@@ -124,6 +108,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+
     #[test]
     fn test_generate_numbers() {
         let numbers_1: Vec<usize> = generate_numbers(3, 10);
@@ -133,5 +118,13 @@ mod tests {
         assert_eq!(numbers_2[0], 0);
         assert_eq!(numbers_2[1], 1);
         assert_eq!(numbers_2[2], 2);
+    }
+
+    #[test]
+    fn test_calculate_differences() {
+        let t = calculate_differences(115., 27., true);
+        assert_eq!(t, (88., 76.52));
+        let t = calculate_differences(25., 70., false);
+        assert_eq!(t, (45.0, 64.29));
     }
 }

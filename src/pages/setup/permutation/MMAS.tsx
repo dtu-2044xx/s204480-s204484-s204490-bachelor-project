@@ -7,8 +7,9 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles, permutationProblems, convertTimeLimit} from "../../../functions";
 import TSPMaker from "../../../components/TSPMaker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupPermutationMMAS(): JSX.Element {
+export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
@@ -76,7 +77,7 @@ export default function SetupPermutationMMAS(): JSX.Element {
 				<Checkbox
 					disabled={preComputed || setupObj.amountOfRuns > 1}
 					id="clusterComputation"
-					label="Use cluster computation"
+					label="Use cluster computation to make solutions"
 					checked={clusterComputation}
 					onChange={(event) => {
 						setClusterComputation(event.currentTarget.checked);
@@ -95,16 +96,53 @@ export default function SetupPermutationMMAS(): JSX.Element {
 						setTurnOffComputationPage(event.currentTarget.checked);
 					}}
 				/>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
 
-						ws.onopen = () => {
-							ws.send('{"SetupObj":{"MMASPerm":' + JSON.stringify(setupObj) + "}}");
-						};
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"MMASPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
 					}}
 				>
-					Send to cluster
+					Execute run on cluster
 				</Button>
 			</Stack>
 		),
@@ -193,7 +231,7 @@ export default function SetupPermutationMMAS(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<TSPMaker algorithmToRun="setup_perm_mmas" setupObj={setupObj}/>
+			<TSPMaker algorithmToRun="setup_perm_mmas" setupObj={setupObj} />
 			<FilePicker
 				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
