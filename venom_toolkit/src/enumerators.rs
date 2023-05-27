@@ -80,3 +80,10 @@ pub enum BitsSetupEnum {
     MMASBitsSetup(MMASBitsSetup),
     SABitsSetup(SABitsSetup),
 }
+
+// Enumerator of all the cooling schedule SA supports
+#[derive(Debug, PartialEq, Clone)]
+pub enum CoolingSchedule {
+    Linear,
+    Exponential,
+}

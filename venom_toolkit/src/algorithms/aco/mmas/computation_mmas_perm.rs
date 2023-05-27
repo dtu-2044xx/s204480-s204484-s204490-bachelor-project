@@ -460,6 +460,7 @@ impl PermComputation for ComputationMMASPerm {
 
             let mut solution = sol_lock.get_solution().clone();
             for node_index in solution.iter_mut() {
+                // Convert indices from 0-index to 1-index
                 *node_index += 1.
             }
             multi_lock.measurements[self.index] = fitness;

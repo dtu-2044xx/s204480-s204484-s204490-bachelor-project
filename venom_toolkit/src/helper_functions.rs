@@ -1,9 +1,6 @@
 // File written by everyone
 //! Contains some helper functions used to reduce redundant code
-use crate::{
-    algorithms::sa::computation_sa_bits::CoolingSchedule,
-    enumerators::{CrossOverFunction, FitnessFunction, MutateFunction},
-};
+use crate::enumerators::{CoolingSchedule, CrossOverFunction, FitnessFunction, MutateFunction};
 use rand::Rng;
 use std::{
     fs::File,
