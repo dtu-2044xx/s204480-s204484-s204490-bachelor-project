@@ -48,311 +48,321 @@ impl Handler for Worker {
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
             match serde_json::from_str::<MessageContent>(&text) {
-                Ok(state) => match state {
-                    MessageContent::MMASPermReq {
-                        amount,
-                        problem_instance,
-                        alpha,
-                        beta,
-                        phero,
-                    } => {
-                        let mut sols: Vec<PermSolution> = vec![];
-                        for _ in 0..amount {
-                            ComputationMMASPerm::create_new_solution(
-                                &problem_instance,
-                                alpha,
-                                beta,
-                                &phero,
-                                &mut sols,
-                            );
-                        }
-                        let state = MessageContent::PermSols { sols };
-                        let json = serde_json::to_string(&state).unwrap();
-                        let _ = self.out.send(json);
-                    }
-                    MessageContent::EAPermReq {
-                        amount,
-                        parents,
-                        crossover_function: crossover_method,
-                    } => {
-                        let mut sols: Vec<PermSolution> = vec![];
-                        for _ in 0..amount {
-                            sols.push(ComputationEAPerm::create_new_solution(
-                                parents.clone(),
-                                &crossover_method,
-                            ));
-                        }
-                        let state = MessageContent::PermSols { sols };
-                        let json = serde_json::to_string(&state).unwrap();
-                        let _ = self.out.send(json);
-                    }
-                    MessageContent::NotifyWorkers => {
-                        let state = MessageContent::AskedForWork;
-                        let json = serde_json::to_string(&state).unwrap();
-                        let _ = self.out.send(json);
-                    }
-                    MessageContent::SetupObj(setup) => {
-                        let init_perm_multi_data = PermMultiData {
-                            measurements: vec![0.; 1],
-                            solutions: vec![vec![]; 1],
-                            begun_runs: vec![false; 1],
-                            finished_runs: vec![false; 1],
-                            done: false,
-                            time_spent: 0,
-                        };
-                        let perm_state = PermState {
-                            gen_data: Arc::new(Mutex::new(VecDeque::new())),
-                            nodes: Arc::new(Mutex::new(vec![])),
-                            next: Arc::new(Mutex::new(0)),
-                            stop: Arc::new(Mutex::new(false)),
-                            multi: Arc::new(Mutex::new(init_perm_multi_data)),
-                            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
-                        };
-
-                        let init_bit_multi_data = BitMultiData {
-                            measurements: vec![0.; 1],
-                            begun_runs: vec![false; 1],
-                            finished_runs: vec![false; 1],
-                            done: false,
-                            time_spent: 0,
-                        };
-
-                        let bit_state = BitState {
-                            gen_data: Arc::new(Mutex::new(VecDeque::new())),
-                            bitstr_size: Arc::new(Mutex::new(0)),
-                            next: Arc::new(Mutex::new(0)),
-                            stop: Arc::new(Mutex::new(false)),
-                            multi: Arc::new(Mutex::new(init_bit_multi_data)),
-                        };
-
-                        let is_perm_run: bool;
-                        let mut is_bench_run = true;
-                        let problem_type: String;
-                        // Run the correct algorithm
-                        match setup {
-                            venom_toolkit::enumerators::SetupObjs::EAPerm(mut setup) => {
-                                problem_type = setup.problem_type.clone();
-                                is_perm_run = true;
-                                setup.cluster_computation = false;
-                                setup.file_path = format!("src-tauri/{}", setup.file_path);
-                                let mut ea = ComputationEAPerm::new(setup);
-                                ea.set_index(0);
-                                ea.run(&perm_state);
+                Ok(state) => {
+                    match state {
+                        MessageContent::MMASPermReq {
+                            amount,
+                            problem_instance,
+                            alpha,
+                            beta,
+                            phero,
+                        } => {
+                            let mut sols: Vec<PermSolution> = vec![];
+                            for _ in 0..amount {
+                                ComputationMMASPerm::create_new_solution(
+                                    &problem_instance,
+                                    alpha,
+                                    beta,
+                                    &phero,
+                                    &mut sols,
+                                );
                             }
-                            venom_toolkit::enumerators::SetupObjs::MMASPerm(mut setup) => {
-                                problem_type = setup.problem_type.clone();
-                                is_perm_run = true;
-                                setup.cluster_computation = false;
-                                setup.file_path = format!("src-tauri/{}", setup.file_path);
-                                let mut mmas = ComputationMMASPerm::new(setup);
-                                mmas.set_index(0);
-                                mmas.run(&perm_state);
-                            }
-                            venom_toolkit::enumerators::SetupObjs::SAPerm(mut setup) => {
-                                problem_type = setup.problem_type.clone();
-                                is_perm_run = true;
-                                setup.file_path = format!("src-tauri/{}", setup.file_path);
-                                let mut sa = ComputationSAPerm::new(setup);
-                                sa.set_index(0);
-                                sa.run(&perm_state);
-                            }
-                            venom_toolkit::enumerators::SetupObjs::EABits(mut setup) => {
-                                is_perm_run = false;
-                                setup.path = format!("src-tauri/{}", setup.path);
-                                match setup.problem_type.as_str() {
-                                    "benchmark" => {
-                                        problem_type = "benchmark".to_string();
-                                        is_bench_run = true;
-                                    }
-                                    "ks" => {
-                                        problem_type = "ks".to_string();
-                                        is_bench_run = false;
-                                    }
-                                    _ => panic!("Unknown problem for the bitstring searchspace"),
-                                }
-                                let mut ea = ComputationEABits::new(setup);
-                                ea.set_index(0);
-                                ea.run(&bit_state);
-                            }
-                            venom_toolkit::enumerators::SetupObjs::SABits(mut setup) => {
-                                is_perm_run = false;
-                                setup.path = format!("src-tauri/{}", setup.path);
-                                match setup.problem_type.as_str() {
-                                    "benchmark" => {
-                                        problem_type = "benchmark".to_string();
-                                        is_bench_run = true;
-                                    }
-                                    "ks" => {
-                                        problem_type = "ks".to_string();
-                                        is_bench_run = false;
-                                    }
-                                    _ => panic!("Unknown problem for the bitstring searchspace"),
-                                }
-                                let mut sa = ComputationSABits::new(setup);
-                                sa.set_index(0);
-                                sa.run(&bit_state);
-                            }
-                            venom_toolkit::enumerators::SetupObjs::MMASBits(setup) => {
-                                is_perm_run = false;
-                                is_bench_run = true;
-                                problem_type = "benchmark".to_string();
-                                let mut mmas = ComputationMMASBits::new(setup);
-                                mmas.set_index(0);
-                                mmas.run(&bit_state);
-                            }
-                        }
-                        if is_perm_run {
-                            match problem_type.as_str() {
-                                "tsp" => {
-                                    // Create data file
-                                    let gen_data_lock = perm_state.gen_data.lock().unwrap();
-
-                                    let last_gen = gen_data_lock.back().unwrap();
-
-                                    let mut fitnesses = vec![];
-                                    let mut generations = vec![];
-                                    let mut solution_history = vec![];
-                                    let mut data_points = vec![];
-
-                                    for gen in gen_data_lock.iter() {
-                                        fitnesses.push(gen.measurement);
-                                        generations.push(gen.generation);
-                                        solution_history.push(gen.solution.clone());
-                                        data_points.push(DataPoint {
-                                            x_axis: gen.generation.to_string(),
-                                            measurement: gen.measurement,
-                                        });
-                                    }
-
-                                    let nodes_lock = perm_state.nodes.lock().unwrap();
-
-                                    let filedata = TSPFileData {
-                                        problem_type: "tsp".to_string(),
-                                        absolute_difference: last_gen.absolute_difference,
-                                        percentage_difference: last_gen.percentage_difference,
-                                        time_spent: last_gen.time_spent,
-                                        optimal_fitness: last_gen.optimal_measurement,
-                                        best_fitness: last_gen.measurement,
-                                        generations: last_gen.generation,
-                                        start_drawing: true,
-                                        solution_history,
-                                        data_points,
-                                        nodes: nodes_lock.clone(),
-                                    };
-
-                                    // Send data file to central
-                                    let state = MessageContent::TSPFileData(filedata);
-                                    let json = serde_json::to_string(&state).unwrap();
-                                    let _ = self.out.send(json);
-                                }
-                                _ => panic!("Unknown problem for the permutation searchspace"),
-                            }
-                        } else if is_bench_run {
-                            // Create data file
-                            let gen_data_lock = bit_state.gen_data.lock().unwrap();
-                            let last_gen = gen_data_lock.back().unwrap();
-
-                            let mut data_points = vec![];
-                            let mut solutions = vec![];
-
-                            for gen in gen_data_lock.iter() {
-                                data_points.push(DataPoint {
-                                    x_axis: gen.generation.to_string(),
-                                    measurement: gen.measurement,
-                                });
-                                // Convert vector of bytes into bitstring
-                                let mut bitstring = String::new();
-                                for byte in gen.solution.iter() {
-                                    bitstring = format!("{bitstring}{:08b}", byte);
-                                }
-                                // Convert bitstring to vector of usize
-                                let mut solution = vec![];
-                                for c in bitstring.chars() {
-                                    if c == '1' {
-                                        solution.push(1)
-                                    } else {
-                                        solution.push(0)
-                                    }
-                                }
-                                solutions.push(solution);
-                            }
-
-                            let filedata = BenchFileData {
-                                best_fitness: last_gen.measurement,
-                                bitstr_size: *bit_state.bitstr_size.lock().unwrap(),
-                                time_spent: last_gen.time_spent,
-                                problem_type: "benchmark".to_string(),
-                                solutions,
-                                data_points,
-                            };
-
-                            // Send data file to central
-                            let state = MessageContent::BenchFileData(filedata);
+                            let state = MessageContent::PermSols { sols };
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
-                        } else {
-                            // Bitstring problem
-                            match problem_type.as_str() {
-                                "ks" => {
-                                    // Create data file
-                                    let gen_data_lock = bit_state.gen_data.lock().unwrap();
-                                    let last_gen = gen_data_lock.back().unwrap();
+                        }
+                        MessageContent::EAPermReq {
+                            amount,
+                            parents,
+                            crossover_function: crossover_method,
+                        } => {
+                            let mut sols: Vec<PermSolution> = vec![];
+                            for _ in 0..amount {
+                                sols.push(ComputationEAPerm::create_new_solution(
+                                    parents.clone(),
+                                    &crossover_method,
+                                ));
+                            }
+                            let state = MessageContent::PermSols { sols };
+                            let json = serde_json::to_string(&state).unwrap();
+                            let _ = self.out.send(json);
+                        }
+                        MessageContent::NotifyWorkers => {
+                            let state = MessageContent::AskedForWork;
+                            let json = serde_json::to_string(&state).unwrap();
+                            let _ = self.out.send(json);
+                        }
+                        MessageContent::SetupObj(setup) => {
+                            let init_perm_multi_data = PermMultiData {
+                                measurements: vec![0.; 1],
+                                solutions: vec![vec![]; 1],
+                                begun_runs: vec![false; 1],
+                                finished_runs: vec![false; 1],
+                                done: false,
+                                time_spent: 0,
+                            };
+                            let perm_state = PermState {
+                                gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                                nodes: Arc::new(Mutex::new(vec![])),
+                                next: Arc::new(Mutex::new(0)),
+                                stop: Arc::new(Mutex::new(false)),
+                                multi: Arc::new(Mutex::new(init_perm_multi_data)),
+                                ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+                            };
 
-                                    let mut data_points = vec![];
-                                    let mut solutions = vec![];
+                            let init_bit_multi_data = BitMultiData {
+                                measurements: vec![0.; 1],
+                                begun_runs: vec![false; 1],
+                                finished_runs: vec![false; 1],
+                                done: false,
+                                time_spent: 0,
+                            };
 
-                                    for gen in gen_data_lock.iter() {
-                                        data_points.push(DataPoint {
-                                            x_axis: gen.generation.to_string(),
-                                            measurement: gen.measurement,
-                                        });
-                                        // Convert vector of bytes into bitstring
-                                        let mut bitstring = String::new();
-                                        for byte in gen.solution.iter() {
-                                            bitstring = format!("{bitstring}{:08b}", byte);
+                            let bit_state = BitState {
+                                gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                                bitstr_size: Arc::new(Mutex::new(0)),
+                                next: Arc::new(Mutex::new(0)),
+                                stop: Arc::new(Mutex::new(false)),
+                                multi: Arc::new(Mutex::new(init_bit_multi_data)),
+                            };
+
+                            let is_bench_run: bool;
+                            let problem_type: String;
+                            // Run the correct algorithm
+                            match setup {
+                                venom_toolkit::enumerators::SetupObjs::PermSetup(perm_setup) => {
+                                    match perm_setup {
+                                        venom_toolkit::enumerators::PermSetupEnum::EAPermSetup(mut setup) => {
+                                            problem_type = setup.problem_type.clone();
+                                            setup.cluster_computation = false;
+                                            setup.file_path = format!("src-tauri/{}", setup.file_path);
+                                            let mut ea = ComputationEAPerm::new(setup);
+                                            ea.set_index(0);
+                                            ea.run(&perm_state);
                                         }
-                                        // Convert bitstring to vector of usize
-                                        let mut solution = String::new();
-                                        for (i, c) in bitstring.chars().enumerate() {
-                                            if c == '1' {
-                                                solution = format!("{solution} Item nr. {i}");
-                                            }
+                                        venom_toolkit::enumerators::PermSetupEnum::MMASPermSetup(mut setup) => {
+                                            problem_type = setup.problem_type.clone();
+                                            setup.cluster_computation = false;
+                                            setup.file_path = format!("src-tauri/{}", setup.file_path);
+                                            let mut mmas = ComputationMMASPerm::new(setup);
+                                            mmas.set_index(0);
+                                            mmas.run(&perm_state);
                                         }
-                                        solutions.push(solution);
+                                        venom_toolkit::enumerators::PermSetupEnum::SAPermSetup(mut setup) => {
+                                            problem_type = setup.problem_type.clone();
+                                            setup.file_path = format!("src-tauri/{}", setup.file_path);
+                                            let mut sa = ComputationSAPerm::new(setup);
+                                            sa.set_index(0);
+                                            sa.run(&perm_state);
+                                        }
                                     }
+                                    match problem_type.as_str() {
+                                        "tsp" => {
+                                            // Create data file
+                                            let gen_data_lock = perm_state.gen_data.lock().unwrap();
 
-                                    let filedata = KSFileData {
-                                        problem_type: "ks".to_string(),
-                                        best_fitness: last_gen.measurement,
-                                        generations: last_gen.generation,
-                                        time_spent: last_gen.time_spent,
-                                        data_points,
-                                        solutions,
-                                    };
+                                            let last_gen = gen_data_lock.back().unwrap();
 
-                                    // Send data file to central
-                                    let state = MessageContent::KSFileData(filedata);
-                                    let json = serde_json::to_string(&state).unwrap();
-                                    let _ = self.out.send(json);
+                                            let mut fitnesses = vec![];
+                                            let mut generations = vec![];
+                                            let mut solution_history = vec![];
+                                            let mut data_points = vec![];
+
+                                            for gen in gen_data_lock.iter() {
+                                                fitnesses.push(gen.measurement);
+                                                generations.push(gen.generation);
+                                                solution_history.push(gen.solution.clone());
+                                                data_points.push(DataPoint {
+                                                    x_axis: gen.generation.to_string(),
+                                                    measurement: gen.measurement,
+                                                });
+                                            }
+
+                                            let nodes_lock = perm_state.nodes.lock().unwrap();
+
+                                            let filedata = TSPFileData {
+                                                problem_type: "tsp".to_string(),
+                                                absolute_difference: last_gen.absolute_difference,
+                                                percentage_difference: last_gen
+                                                    .percentage_difference,
+                                                time_spent: last_gen.time_spent,
+                                                optimal_fitness: last_gen.optimal_measurement,
+                                                best_fitness: last_gen.measurement,
+                                                generations: last_gen.generation,
+                                                start_drawing: true,
+                                                solution_history,
+                                                data_points,
+                                                nodes: nodes_lock.clone(),
+                                            };
+
+                                            // Send data file to central
+                                            let state = MessageContent::TSPFileData(filedata);
+                                            let json = serde_json::to_string(&state).unwrap();
+                                            let _ = self.out.send(json);
+                                        }
+                                        _ => panic!(
+                                            "Unknown problem for the permutation searchspace"
+                                        ),
+                                    }
                                 }
-                                _ => panic!("Unknown problem for the bitstring searchspace"),
+                                venom_toolkit::enumerators::SetupObjs::BitsSetup(bits_setup) => {
+                                    match bits_setup {
+                                        venom_toolkit::enumerators::BitsSetupEnum::EABitsSetup(mut setup) => {
+                                            setup.path = format!("src-tauri/{}", setup.path);
+                                            match setup.problem_type.as_str() {
+                                                "benchmark" => {
+                                                    problem_type = "benchmark".to_string();
+                                                    is_bench_run = true;
+                                                }
+                                                "ks" => {
+                                                    problem_type = "ks".to_string();
+                                                    is_bench_run = false;
+                                                }
+                                                _ => panic!("Unknown problem for the bitstring searchspace"),
+                                            }
+                                            let mut ea = ComputationEABits::new(setup);
+                                            ea.set_index(0);
+                                            ea.run(&bit_state);
+                                        }
+                                        venom_toolkit::enumerators::BitsSetupEnum::MMASBitsSetup(setup) => {
+                                            is_bench_run = true;
+                                            problem_type = "benchmark".to_string();
+                                            let mut mmas = ComputationMMASBits::new(setup);
+                                            mmas.set_index(0);
+                                            mmas.run(&bit_state);
+                                        }
+                                        venom_toolkit::enumerators::BitsSetupEnum::SABitsSetup(mut setup) => {
+                                            setup.path = format!("src-tauri/{}", setup.path);
+                                            match setup.problem_type.as_str() {
+                                                "benchmark" => {
+                                                    problem_type = "benchmark".to_string();
+                                                    is_bench_run = true;
+                                                }
+                                                "ks" => {
+                                                    problem_type = "ks".to_string();
+                                                    is_bench_run = false;
+                                                }
+                                                _ => panic!("Unknown problem for the bitstring searchspace"),
+                                            }
+                                            let mut sa = ComputationSABits::new(setup);
+                                            sa.set_index(0);
+                                            sa.run(&bit_state);
+                                        }
+                                    }
+                                    if is_bench_run {
+                                        // Create data file
+                                        let gen_data_lock = bit_state.gen_data.lock().unwrap();
+                                        let last_gen = gen_data_lock.back().unwrap();
+
+                                        let mut data_points = vec![];
+                                        let mut solutions = vec![];
+
+                                        for gen in gen_data_lock.iter() {
+                                            data_points.push(DataPoint {
+                                                x_axis: gen.generation.to_string(),
+                                                measurement: gen.measurement,
+                                            });
+                                            // Convert vector of bytes into bitstring
+                                            let mut bitstring = String::new();
+                                            for byte in gen.solution.iter() {
+                                                bitstring = format!("{bitstring}{:08b}", byte);
+                                            }
+                                            // Convert bitstring to vector of usize
+                                            let mut solution = vec![];
+                                            for c in bitstring.chars() {
+                                                if c == '1' {
+                                                    solution.push(1)
+                                                } else {
+                                                    solution.push(0)
+                                                }
+                                            }
+                                            solutions.push(solution);
+                                        }
+
+                                        let filedata = BenchFileData {
+                                            best_fitness: last_gen.measurement,
+                                            bitstr_size: *bit_state.bitstr_size.lock().unwrap(),
+                                            time_spent: last_gen.time_spent,
+                                            problem_type: "benchmark".to_string(),
+                                            solutions,
+                                            data_points,
+                                        };
+
+                                        // Send data file to central
+                                        let state = MessageContent::BenchFileData(filedata);
+                                        let json = serde_json::to_string(&state).unwrap();
+                                        let _ = self.out.send(json);
+                                    } else {
+                                        // Bitstring problem
+                                        match problem_type.as_str() {
+                                            "ks" => {
+                                                // Create data file
+                                                let gen_data_lock =
+                                                    bit_state.gen_data.lock().unwrap();
+                                                let last_gen = gen_data_lock.back().unwrap();
+
+                                                let mut data_points = vec![];
+                                                let mut solutions = vec![];
+
+                                                for gen in gen_data_lock.iter() {
+                                                    data_points.push(DataPoint {
+                                                        x_axis: gen.generation.to_string(),
+                                                        measurement: gen.measurement,
+                                                    });
+                                                    // Convert vector of bytes into bitstring
+                                                    let mut bitstring = String::new();
+                                                    for byte in gen.solution.iter() {
+                                                        bitstring =
+                                                            format!("{bitstring}{:08b}", byte);
+                                                    }
+                                                    // Convert bitstring to vector of usize
+                                                    let mut solution = String::new();
+                                                    for (i, c) in bitstring.chars().enumerate() {
+                                                        if c == '1' {
+                                                            solution =
+                                                                format!("{solution} Item nr. {i}");
+                                                        }
+                                                    }
+                                                    solutions.push(solution);
+                                                }
+
+                                                let filedata = KSFileData {
+                                                    problem_type: "ks".to_string(),
+                                                    best_fitness: last_gen.measurement,
+                                                    generations: last_gen.generation,
+                                                    time_spent: last_gen.time_spent,
+                                                    data_points,
+                                                    solutions,
+                                                };
+
+                                                // Send data file to central
+                                                let state = MessageContent::KSFileData(filedata);
+                                                let json = serde_json::to_string(&state).unwrap();
+                                                let _ = self.out.send(json);
+                                            }
+                                            _ => panic!(
+                                                "Unknown problem for the bitstring searchspace"
+                                            ),
+                                        }
+                                    }
+                                }
                             }
                         }
+                        MessageContent::AskedForWork => {}
+                        MessageContent::CheckStatus => {}
+                        MessageContent::PermSols { sols: _ } => {}
+                        MessageContent::TSPFileData(_) => {}
+                        MessageContent::WorkerConnected => {}
+                        MessageContent::AskedForTSP => {}
+                        MessageContent::TSPFiles(_) => {}
+                        MessageContent::BenchFileData(_) => {}
+                        MessageContent::BenchFiles(_) => {}
+                        MessageContent::AskedForBench => {}
+                        MessageContent::AskedForKS => {}
+                        MessageContent::KSFileData(_) => {}
+                        MessageContent::KSFiles(_) => {}
                     }
-                    MessageContent::AskedForWork => {}
-                    MessageContent::CheckStatus => {}
-                    MessageContent::PermSols { sols: _ } => {}
-                    MessageContent::TSPFileData(_) => {}
-                    MessageContent::WorkerConnected => {}
-                    MessageContent::AskedForTSP => {}
-                    MessageContent::TSPFiles(_) => {}
-                    MessageContent::BenchFileData(_) => {}
-                    MessageContent::BenchFiles(_) => {}
-                    MessageContent::AskedForBench => {}
-                    MessageContent::AskedForKS => {}
-                    MessageContent::KSFileData(_) => {}
-                    MessageContent::KSFiles(_) => {}
-                },
+                }
                 Err(e) => {
                     println!("Could not parse status: {}\n", e);
                 }

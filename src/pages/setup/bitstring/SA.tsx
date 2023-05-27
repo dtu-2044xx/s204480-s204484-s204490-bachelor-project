@@ -79,8 +79,11 @@ export default function SetupBitstringSA(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							// eslint-disable-next-line @typescript-eslint/quotes
-							ws.send('{"SetupObj":{"SABits":' + JSON.stringify(setupObj) + "}}");
+							ws.send(
+								'{"SetupObj":{"BitsSetup":{"SABitsSetup":' +
+									JSON.stringify(setupObj) +
+									"}}}"
+							);
 						};
 					}}
 				>

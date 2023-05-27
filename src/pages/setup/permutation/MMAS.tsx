@@ -115,7 +115,11 @@ export default function SetupPermutationMMAS(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							ws.send('{"SetupObj":{"MMASPerm":' + JSON.stringify(setupObj) + "}}");
+							ws.send(
+								'{"SetupObj":{"PermSetup":{"MMASPermSetup":' +
+									JSON.stringify(setupObj) +
+									"}}}"
+							);
 						};
 					}}
 				>

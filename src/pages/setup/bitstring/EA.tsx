@@ -92,7 +92,11 @@ export default function SetupBitstringEA(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							ws.send('{"SetupObj":{"EABits":' + JSON.stringify(setupObj) + "}}");
+							ws.send(
+								'{"SetupObj":{"BitsSetup":{"EABitsSetup":' +
+									JSON.stringify(setupObj) +
+									"}}}"
+							);
 						};
 					}}
 				>

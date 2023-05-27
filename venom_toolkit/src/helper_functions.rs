@@ -127,7 +127,7 @@ mod tests {
 
     #[test]
     fn test_index_of() {
-        let v = vec![21.,4.,1.,24.];
+        let v = vec![21., 4., 1., 24.];
         assert_eq!(index_of(21., &v), 0);
         assert_eq!(index_of(4., &v), 1);
         assert_eq!(index_of(1., &v), 2);
@@ -148,8 +148,8 @@ mod tests {
     #[test]
     fn test_calculate_differences() {
         let t = calculate_differences(115., 27., true);
-        assert_eq!(t, (88.,76.52));
+        assert_eq!(t, (88., 76.52));
         let t = calculate_differences(25., 70., false);
-        assert_eq!(t,(45.0, 64.29));
+        assert_eq!(t, (45.0, 64.29));
     }
 }

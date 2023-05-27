@@ -123,7 +123,11 @@ export default function SetupPermutationEA(): JSX.Element {
 						const ws = new WebSocket("ws://127.0.0.1:5556");
 
 						ws.onopen = () => {
-							ws.send('{"SetupObj":{"EAPerm":' + JSON.stringify(setupObj) + "}}");
+							ws.send(
+								'{"SetupObj":{"PermSetup":{"EAPermSetup":' +
+									JSON.stringify(setupObj) +
+									"}}}"
+							);
 						};
 					}}
 				>
