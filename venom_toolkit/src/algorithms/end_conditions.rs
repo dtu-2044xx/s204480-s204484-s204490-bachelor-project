@@ -53,16 +53,16 @@ impl EndConditions {
     /// # Arguments
     /// * `current_generation` - the run's current generation number
     /// * `best_current_measurement` - the current best measurement value of the run
-    /// * `last_generation_change` - which generation the last change in `best_current_measurement` occured
+    /// * `last_measurement_change` - which generation the last change in `best_current_measurement` occured
     pub fn end_condition_reached(
         &self,
         current_generation: usize,
         best_current_measurement: f64,
-        last_generation_change: usize,
+        last_measurement_change: usize,
     ) -> bool {
         self.reached_generation_limit(current_generation)
             || self.reached_time_limit()
-            || self.reached_no_changes(last_generation_change, current_generation)
+            || self.reached_no_changes(last_measurement_change, current_generation)
             || self.reached_desired_fitness(best_current_measurement)
     }
 
@@ -93,15 +93,15 @@ impl EndConditions {
     /// Returns whether or not there have been x generations without any improvement to the measurement value.
     /// Always returns false if option not enabled.
     /// # Arguments
-    /// * `last_generation_change` - which generation the last change in `best_current_measurement` occured
+    /// * `last_measurement_change` - which generation the last change in `best_current_measurement` occured
     /// * `current_generation` - the run's current generation number
     pub fn reached_no_changes(
         &self,
-        last_generation_change: usize,
+        last_measurement_change: usize,
         current_generation: usize,
     ) -> bool {
         self.end_conditions[3]
-            && (current_generation - last_generation_change >= self.amount_without_changes)
+            && (current_generation - last_measurement_change >= self.amount_without_changes)
     }
 }
 
