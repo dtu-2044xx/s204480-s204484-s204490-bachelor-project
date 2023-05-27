@@ -1,13 +1,13 @@
 // File written by Mathias (s204480)
 // Parsing the optimal solution file was added by Peter (s204484)
-use regex::Regex;
-use serde::{Deserialize, Serialize};
+use super::{Instance, ProblemInstances};
 use crate::{
     enumerators::MutateFunction,
     helper_functions::read_lines,
     searchspace::{graph::Node, perm_solution::PermSolution, Solution},
 };
-use super::{Instance, ProblemInstances};
+use regex::Regex;
+use serde::{Deserialize, Serialize};
 
 /// A data structure that represents a TSP problem
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]

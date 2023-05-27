@@ -1,3 +1,4 @@
+// File written by Gustav (s204490)
 use clap::Parser;
 use std::{
     collections::VecDeque,
@@ -21,6 +22,7 @@ use venom_toolkit::{
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 
+/// Represents the CLI arguments the executable can take
 #[derive(Debug, Parser)]
 struct Cli {
     /// Optional IP override. Default is 127.0.0.1
@@ -31,10 +33,14 @@ struct Cli {
     port: Option<u16>,
 }
 
+/// Struct containing the outgoing connection variable
 struct Worker {
+    /// Represents the outgoing connection. Use this to send outgoing data
     out: Sender,
 }
+
 impl Handler for Worker {
+    /// Upon establishing a connection to the central node, it tells it that its a worker
     fn on_open(&mut self, _: Handshake) -> Result<(), ws::Error> {
         println!("Connected to central");
 
@@ -45,11 +51,13 @@ impl Handler for Worker {
         Ok(())
     }
 
+    /// Upon receiving a message it is parsed as a `MessageContent` enum which is then matched in order to handle the request or response properly
     fn on_message(&mut self, msg: Message) -> Result<(), ws::Error> {
         if let Ok(text) = msg.into_text() {
             match serde_json::from_str::<MessageContent>(&text) {
                 Ok(state) => {
                     match state {
+                        // Creates the desired amount `PermSolution` objects based on the MMAS algorithm
                         MessageContent::MMASPermReq {
                             amount,
                             problem_instance,
@@ -71,6 +79,7 @@ impl Handler for Worker {
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
                         }
+                        // Creates the desired amount `PermSolution` objects based on EA
                         MessageContent::EAPermReq {
                             amount,
                             parents,
@@ -87,50 +96,36 @@ impl Handler for Worker {
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
                         }
+                        // Sent from central, it means that there is work available which the worker immediatly asks for
                         MessageContent::NotifyWorkers => {
                             let state = MessageContent::AskedForWork;
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
                         }
+                        // A setup object that this worker should compute from start to finish
                         MessageContent::SetupObj(setup) => {
-                            let init_perm_multi_data = PermMultiData {
-                                measurements: vec![0.; 1],
-                                solutions: vec![vec![]; 1],
-                                begun_runs: vec![false; 1],
-                                finished_runs: vec![false; 1],
-                                done: false,
-                                time_spent: 0,
-                            };
-                            let perm_state = PermState {
-                                gen_data: Arc::new(Mutex::new(VecDeque::new())),
-                                nodes: Arc::new(Mutex::new(vec![])),
-                                next: Arc::new(Mutex::new(0)),
-                                stop: Arc::new(Mutex::new(false)),
-                                multi: Arc::new(Mutex::new(init_perm_multi_data)),
-                                ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
-                            };
-
-                            let init_bit_multi_data = BitMultiData {
-                                measurements: vec![0.; 1],
-                                begun_runs: vec![false; 1],
-                                finished_runs: vec![false; 1],
-                                done: false,
-                                time_spent: 0,
-                            };
-
-                            let bit_state = BitState {
-                                gen_data: Arc::new(Mutex::new(VecDeque::new())),
-                                bitstr_size: Arc::new(Mutex::new(0)),
-                                next: Arc::new(Mutex::new(0)),
-                                stop: Arc::new(Mutex::new(false)),
-                                multi: Arc::new(Mutex::new(init_bit_multi_data)),
-                            };
-
                             let is_bench_run: bool;
                             let problem_type: String;
-                            // Run the correct algorithm
                             match setup {
                                 venom_toolkit::enumerators::SetupObjs::PermSetup(perm_setup) => {
+                                    // Initialize the `PermState` variable
+                                    let perm_multi = PermMultiData {
+                                        measurements: vec![0.; 1],
+                                        solutions: vec![vec![]; 1],
+                                        begun_runs: vec![false; 1],
+                                        finished_runs: vec![false; 1],
+                                        done: false,
+                                        time_spent: 0,
+                                    };
+                                    let perm_state = PermState {
+                                        gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                                        nodes: Arc::new(Mutex::new(vec![])),
+                                        next: Arc::new(Mutex::new(0)),
+                                        stop: Arc::new(Mutex::new(false)),
+                                        multi: Arc::new(Mutex::new(perm_multi)),
+                                        ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+                                    };
+                                    // Run the appropiate algorithm
                                     match perm_setup {
                                         venom_toolkit::enumerators::PermSetupEnum::EAPermSetup(mut setup) => {
                                             problem_type = setup.problem_type.clone();
@@ -158,9 +153,8 @@ impl Handler for Worker {
                                     }
                                     match problem_type.as_str() {
                                         "tsp" => {
-                                            // Create data file
+                                            // Create tsp data file
                                             let gen_data_lock = perm_state.gen_data.lock().unwrap();
-
                                             let last_gen = gen_data_lock.back().unwrap();
 
                                             let mut fitnesses = vec![];
@@ -206,6 +200,23 @@ impl Handler for Worker {
                                     }
                                 }
                                 venom_toolkit::enumerators::SetupObjs::BitsSetup(bits_setup) => {
+                                    // Initialize the `BitState` variable
+                                    let init_bit_multi_data = BitMultiData {
+                                        measurements: vec![0.; 1],
+                                        begun_runs: vec![false; 1],
+                                        finished_runs: vec![false; 1],
+                                        done: false,
+                                        time_spent: 0,
+                                    };
+
+                                    let bit_state = BitState {
+                                        gen_data: Arc::new(Mutex::new(VecDeque::new())),
+                                        bitstr_size: Arc::new(Mutex::new(0)),
+                                        next: Arc::new(Mutex::new(0)),
+                                        stop: Arc::new(Mutex::new(false)),
+                                        multi: Arc::new(Mutex::new(init_bit_multi_data)),
+                                    };
+                                    // Run the appropiate algorithm
                                     match bits_setup {
                                         venom_toolkit::enumerators::BitsSetupEnum::EABitsSetup(mut setup) => {
                                             setup.path = format!("src-tauri/{}", setup.path);
@@ -250,7 +261,7 @@ impl Handler for Worker {
                                         }
                                     }
                                     if is_bench_run {
-                                        // Create data file
+                                        // Create benchmark data file
                                         let gen_data_lock = bit_state.gen_data.lock().unwrap();
                                         let last_gen = gen_data_lock.back().unwrap();
 
@@ -293,10 +304,10 @@ impl Handler for Worker {
                                         let json = serde_json::to_string(&state).unwrap();
                                         let _ = self.out.send(json);
                                     } else {
-                                        // Bitstring problem
+                                        // Check which bitstring problem was computed
                                         match problem_type.as_str() {
                                             "ks" => {
-                                                // Create data file
+                                                // Create knapsack data file
                                                 let gen_data_lock =
                                                     bit_state.gen_data.lock().unwrap();
                                                 let last_gen = gen_data_lock.back().unwrap();

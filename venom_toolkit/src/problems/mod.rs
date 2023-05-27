@@ -1,6 +1,6 @@
 // File written by Gustav (s204490)
-use serde::{Deserialize, Serialize};
 use self::{ks_instance::KSInstance, tsp_instance::TSPInstance};
+use serde::{Deserialize, Serialize};
 
 pub mod ks_instance;
 pub mod tsp_instance;

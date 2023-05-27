@@ -1,6 +1,6 @@
 // File written by Gustav (s204490)
-use std::{fs::File, path::Path};
 use serde::{Deserialize, Serialize};
+use std::{fs::File, path::Path};
 
 /// A data structure that represents a Knapsack problem
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -27,7 +27,7 @@ impl KSInstance {
     pub fn get_weight_for(&self, item_index: usize) -> f64 {
         self.weights[item_index]
     }
-    
+
     /// Returns the value of the given item index
     pub fn get_value_for(&self, item_index: usize) -> f64 {
         self.values[item_index]
