@@ -13,7 +13,7 @@ use crate::{
     computations::{PermComputation, PermSetup},
     enumerators::{CrossOverFunction, MutateFunction, PermSetupEnum},
     helper_functions::{
-        calculate_differences, generate_numbers, index_of, string_to_crossover_enum,
+        calculate_differences, generate_numbers, string_to_crossover_enum,
         string_to_mutate_enum,
     },
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
@@ -416,7 +416,7 @@ impl ComputationEAPerm {
                 }
                 let mut offspring: PermSolution = parent_1.clone();
                 for i in (numbers[0] + 1)..numbers[1] {
-                    let index: usize = index_of(offspring.get_solution()[i], &missing_numbers);
+                    let index = missing_numbers.iter().position(|&num| num==offspring.get_solution()[i]).unwrap();
                     missing_numbers.remove(index);
                 }
                 let mut index: usize = numbers[1];

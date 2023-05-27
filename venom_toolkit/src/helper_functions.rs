@@ -12,19 +12,6 @@ use std::{
 };
 
 // Written by Peter (s204484)
-/// Returns the index of the first element in the second argument.
-/// Takes two arguments: A usize for the integer to search for and a vector with usizes
-/// Delete this and use iter().position instead?
-pub fn index_of(elem: f64, vec: &Vec<f64>) -> usize {
-    for (i, e) in vec.iter().enumerate() {
-        if *e == elem {
-            return i;
-        }
-    }
-    vec.len()
-}
-
-// Written by Peter (s204484)
 /// Used for generating an amount of unique random numbers from zero to max (max not included).
 /// Takes two integers as arguments: an amount and the max.
 /// Returns a Vec with the numbers in sorted order.
@@ -124,15 +111,6 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn test_index_of() {
-        let v = vec![21., 4., 1., 24.];
-        assert_eq!(index_of(21., &v), 0);
-        assert_eq!(index_of(4., &v), 1);
-        assert_eq!(index_of(1., &v), 2);
-        assert_eq!(index_of(24., &v), 3);
-    }
 
     #[test]
     fn test_generate_numbers() {
