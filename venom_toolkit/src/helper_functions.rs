@@ -104,7 +104,7 @@ pub fn read_lines<P>(filename: P) -> io::Result<io::Lines<io::BufReader<File>>>
 where
     P: AsRef<Path>,
 {
-    let file = File::open(filename)?;
+    let file = File::open(filename).expect("Error in opening problem file");
     Ok(io::BufReader::new(file).lines())
 }
 
