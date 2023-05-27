@@ -66,6 +66,7 @@ impl Solution<Vec<f64>> for PermSolution {
                 self.solution.insert(index_1, city_2);
                 let city_1: f64 = self.solution.remove(index_1 + 1);
                 self.solution.insert(index_2, city_1);
+                self.calculate_fitness()
             }
             MutateFunction::Jump => {
                 let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
@@ -74,6 +75,7 @@ impl Solution<Vec<f64>> for PermSolution {
 
                 let city: f64 = self.solution.remove(index_1);
                 self.solution.insert(index_2, city);
+                self.calculate_fitness()
             }
             MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
                 // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
@@ -136,10 +138,10 @@ impl Solution<Vec<f64>> for PermSolution {
                 }
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
-            _ => panic!(
-                "This mutation function ({:#?}) is not supported in the permutation searchspace",
-                self.mutate_func
-            ),
+            MutateFunction::None => {self.calculate_fitness()}
+            MutateFunction::EqualDistFlip => panic!("This mutation function is not supported in the permutation searchspace"),
+            MutateFunction::EqualDistFlipImproved => panic!("This mutation function is not supported in the permutation searchspace"),
+            MutateFunction::RLS => panic!("This mutation function is not supported in the permutation searchspace"),
         }
     }
 }
@@ -289,7 +291,8 @@ impl PermSolution {
                     mutate_func: MutateFunction::None,
                 }
             }
-            _ => panic!("Other problems do not support this constructor"),
+            ProblemInstances::Benchmark => panic!("Benchmark problems are not supported in the permutation searchspace"),
+            ProblemInstances::KS(_) => panic!("Knapsack problems are not supported in the permutation searchspace"),
         }
     }
 

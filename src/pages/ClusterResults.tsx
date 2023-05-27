@@ -28,7 +28,7 @@ export default function ClusterResults(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "Results",
 		hide: {
-			burger: true,
+			burger: false,
 			aside: true,
 			startComputation: true
 		}

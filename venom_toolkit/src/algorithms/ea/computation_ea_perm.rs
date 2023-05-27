@@ -443,7 +443,6 @@ impl ComputationEAPerm {
     ) -> PermSolution {
         let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, crossover_method);
         clone.mutate();
-        clone.calculate_fitness();
         clone
     }
 }

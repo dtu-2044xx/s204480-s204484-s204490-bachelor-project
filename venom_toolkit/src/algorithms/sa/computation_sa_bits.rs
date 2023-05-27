@@ -114,7 +114,6 @@ impl BitComputation for ComputationSABits {
             }
             let mut new_solution: BitsSolution = solution.clone();
             new_solution.mutate();
-            new_solution.calculate_fitness();
             if new_solution.get_fitness() >= solution.get_fitness() {
                 solution = new_solution;
             } else {

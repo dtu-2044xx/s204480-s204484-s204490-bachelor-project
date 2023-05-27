@@ -102,7 +102,6 @@ impl PermComputation for ComputationSAPerm {
 
             let mut new_solution: PermSolution = solution.clone();
             new_solution.mutate();
-            new_solution.calculate_fitness();
 
             if (self.minimize ^ (new_solution.get_fitness() > solution.get_fitness()))
                 || new_solution.get_fitness() == solution.get_fitness()

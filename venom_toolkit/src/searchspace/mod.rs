@@ -16,7 +16,7 @@ pub trait Solution<Data> {
     fn calculate_fitness(&mut self);
     /// Mutates the solution with the mutation function given to struct's constructor
     ///
-    /// It does not update the fitness value
+    /// It updates the fitness value
     fn mutate(&mut self);
 }
 
