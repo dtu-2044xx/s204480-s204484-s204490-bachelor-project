@@ -67,13 +67,12 @@ impl Handler for Worker {
                         } => {
                             let mut sols: Vec<PermSolution> = vec![];
                             for _ in 0..amount {
-                                ComputationMMASPerm::create_new_solution(
+                                sols.push(ComputationMMASPerm::create_new_solution(
                                     &problem_instance,
                                     alpha,
                                     beta,
                                     &phero,
-                                    &mut sols,
-                                );
+                                ));
                             }
                             let state = MessageContent::PermSols { sols };
                             let json = serde_json::to_string(&state).unwrap();
