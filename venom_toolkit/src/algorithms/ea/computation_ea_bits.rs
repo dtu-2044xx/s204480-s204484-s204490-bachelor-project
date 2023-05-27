@@ -2,6 +2,7 @@ use std::time::Instant;
 
 use bit_vec::BitVec;
 use rand::{thread_rng, Rng};
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::{
@@ -17,7 +18,7 @@ use crate::{
 use super::{bits_population::BitsPopulation, Population};
 
 /// Used to initialize an EA bitstring Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EABitsSetup {
@@ -65,19 +66,15 @@ impl BitsSetup for EABitsSetup {
 }
 
 /// Represents an object that computes EA with bitstrings
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug)]
 pub struct ComputationEABits {
     current_generation: usize,
     mu: usize,
     lambda: usize,
-    mutate_func: MutateFunction,
-    mutation_probability: f64,
     population: BitsPopulation,
-    fitness_func: FitnessFunction,
     crossover_func: CrossOverFunction,
     is_plus_ea: bool,
     optimal_fitness: f64,
-    optimal_solution: BitVec,
     index: usize,
     problem_instance: ProblemInstances,
     end_conditions: Option<EndConditions>,
@@ -225,7 +222,6 @@ impl BitComputation for ComputationEABits {
 impl ComputationEABits {
     /// Creates a new ComputationEABits object based on parameters that will be sent from the frontend.
     pub fn new(setup: EABitsSetup) -> Self {
-        let fitness_func: FitnessFunction;
         let mutate_func: MutateFunction = string_to_mutate_enum(setup.mutation_func);
         let population: BitsPopulation;
         let problem_instance: ProblemInstances;
@@ -235,15 +231,14 @@ impl ComputationEABits {
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
-                fitness_func = string_to_fitness_enum(setup.fitness_func);
                 if mutation_probability == 0. {
                     mutation_probability = 1. / setup.bitstr_size as f64;
                 }
                 population = BitsPopulation::new(
                     setup.mu,
                     setup.bitstr_size,
-                    fitness_func.clone(),
-                    mutate_func.clone(),
+                    string_to_fitness_enum(setup.fitness_func),
+                    mutate_func,
                     mutation_probability,
                     problem_instance.clone(),
                 );
@@ -258,11 +253,10 @@ impl ComputationEABits {
                     setup.mu,
                     ks_instance.get_item_amount(),
                     FitnessFunction::KS,
-                    mutate_func.clone(),
+                    mutate_func,
                     mutation_probability,
                     problem_instance.clone(),
                 );
-                fitness_func = FitnessFunction::KS;
                 let mut bit_vec: BitVec = BitVec::from_elem(4, false);
                 if setup.gen_count != 0 {
                     bit_vec.set(0, true);
@@ -292,13 +286,9 @@ impl ComputationEABits {
             current_generation: 0,
             mu: setup.mu,
             lambda: setup.lambda,
-            mutate_func,
-            mutation_probability,
             population,
-            fitness_func,
             is_plus_ea: setup.is_plus_ea,
             optimal_fitness: setup.bitstr_size as f64,
-            optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             index: 0,
             problem_instance,
             end_conditions,
@@ -374,11 +364,8 @@ mod test {
         assert_eq!(ea.current_generation, 0);
         assert_eq!(ea.mu, 1);
         assert_eq!(ea.lambda, 1);
-        assert_eq!(ea.mutate_func, MutateFunction::EqualDistFlip);
-        assert_eq!(ea.mutation_probability, 0.125);
         assert!(ea.is_plus_ea);
         assert_eq!(ea.population.get_population().len(), 1);
-        assert_eq!(ea.fitness_func, FitnessFunction::OneMax);
         assert_eq!(ea.optimal_fitness, 8.);
     }
 }

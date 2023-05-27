@@ -8,12 +8,12 @@ use crate::{
     helper_functions::string_to_fitness_enum,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
-use bit_vec::BitVec;
+use serde::{Deserialize, Serialize};
 use std::time::Instant;
 use ts_rs::TS;
 
 /// Used to initialize an MMAS bitstring Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MMASBitsSetup {
@@ -40,14 +40,12 @@ impl BitsSetup for MMASBitsSetup {
 }
 
 /// Represents an object that computes MMAS with bitstrings
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug)]
 pub struct ComputationMMASBits {
     /// The current generation number
     current_generation: usize,
     /// The optimal fitness value
     optimal_fitness: f64,
-    /// The optimal solution
-    optimal_solution: BitVec,
     /// The pheromone table
     pheromones: PheromonesBits,
     /// The type of MMAS used
@@ -93,7 +91,6 @@ impl ComputationMMASBits {
         Self {
             current_generation: 0,
             optimal_fitness: setup.bitstr_size as f64,
-            optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
             pheromones,
             mmas_type,
             solution,
@@ -226,7 +223,6 @@ mod tests {
         let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
         assert_eq!(aco.current_generation, 0);
         assert_eq!(aco.optimal_fitness, 4.);
-        assert!(aco.optimal_solution.eq_vec(&[true, true, true, true]));
         assert_eq!(aco.mmas_type, MMASTypes::Star);
         assert_eq!(aco.fitness_func, FitnessFunction::OneMax);
         assert_eq!(aco.bitstr_size, 4);

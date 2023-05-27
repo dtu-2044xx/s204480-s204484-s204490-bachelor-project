@@ -4,6 +4,7 @@ use std::{
 };
 
 use bit_vec::BitVec;
+use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
@@ -22,7 +23,7 @@ use crate::{
 use super::{perm_population::PermPopulation, Population};
 
 /// Used to initialize an EA Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct EAPermSetup {

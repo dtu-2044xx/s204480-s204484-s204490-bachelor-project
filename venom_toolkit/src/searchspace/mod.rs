@@ -25,7 +25,7 @@ pub mod graph {
     use ts_rs::TS;
 
     /// Represents a node in a graph
-    #[derive(Clone, Debug, Serialize, Copy, TS, Deserialize, PartialEq)]
+    #[derive(Clone, Debug, Serialize, TS, Deserialize, PartialEq)]
     #[serde(rename_all = "camelCase")]
     #[ts(export)]
     pub struct Node {

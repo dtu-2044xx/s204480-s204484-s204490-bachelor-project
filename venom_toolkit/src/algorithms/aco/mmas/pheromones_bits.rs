@@ -3,7 +3,7 @@ use crate::algorithms::aco::Pheromones;
 use bit_vec::BitVec;
 
 /// Represents an edge in the construction graph
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug)]
 pub struct Edge {
     /// The bit index this edge represents
     index: usize,
@@ -14,7 +14,7 @@ pub struct Edge {
 }
 
 /// The pheromone table object
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug)]
 pub struct PheromonesBits {
     /// Vector of `Edge` objects, which has the pheromone values
     pheromones: Vec<Edge>,

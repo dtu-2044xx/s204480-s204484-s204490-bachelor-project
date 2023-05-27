@@ -8,12 +8,13 @@ use crate::{
     searchspace::{perm_solution::PermSolution, Solution},
 };
 use rand::Rng;
+use serde::{Deserialize, Serialize};
 use std::f64::consts::E;
 use std::time::Instant;
 use ts_rs::TS;
 
 /// Used to create a new SA Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SAPermSetup {

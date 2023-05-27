@@ -11,6 +11,7 @@ use crate::{
     searchspace::{perm_solution::PermSolution, Solution},
 };
 use bit_vec::BitVec;
+use serde::{Deserialize, Serialize};
 use std::{
     sync::{mpsc::channel, Arc, Mutex},
     thread::{available_parallelism, spawn},
@@ -20,7 +21,7 @@ use ts_rs::TS;
 use ws::{connect, CloseCode, Message};
 
 /// Used to initialize an MMAS permutation Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MMASPermSetup {

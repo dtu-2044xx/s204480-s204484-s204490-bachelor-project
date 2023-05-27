@@ -82,7 +82,7 @@ pub enum BitsSetupEnum {
 }
 
 // Enumerator of all the cooling schedule SA supports
-#[derive(Debug, PartialEq, Clone)]
+#[derive(Debug, PartialEq)]
 pub enum CoolingSchedule {
     Linear,
     Exponential,

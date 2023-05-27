@@ -9,7 +9,7 @@ use std::{
 use ts_rs::TS;
 
 /// Object that contains information about a single generation from a permutation algorithm
-#[derive(Clone, serde::Serialize, TS)]
+#[derive(Serialize, TS, Debug)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PermGenData {
@@ -32,7 +32,7 @@ pub struct PermGenData {
 }
 
 /// Object that contains information about a batch of permutation runs
-#[derive(Clone, Serialize, TS)]
+#[derive(Serialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct PermMultiData {
@@ -67,7 +67,7 @@ pub struct PermState {
 }
 
 /// Object that contains information about a single generation from a bitstring/benchmark algorithm
-#[derive(Clone, serde::Serialize, TS, Debug)]
+#[derive(Serialize, TS, Debug)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct BitGenData {
@@ -84,7 +84,7 @@ pub struct BitGenData {
 }
 
 /// Object that contains information about a batch from a bitstring/benchmark algorithm
-#[derive(Clone, serde::Serialize, TS)]
+#[derive(Serialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct BitMultiData {
@@ -125,7 +125,7 @@ pub mod cluster {
     use ts_rs::TS;
 
     /// Interface for a (x,y) point on the measurements plot
-    #[derive(Serialize, Deserialize, Debug, Clone, TS)]
+    #[derive(Serialize, Deserialize, TS, Debug, Clone)]
     #[serde(rename_all = "camelCase")]
     #[ts(export)]
     pub struct DataPoint {
@@ -136,7 +136,7 @@ pub mod cluster {
     }
 
     /// Data structure of the data file used for saving a TSP run
-    #[derive(Serialize, Deserialize, Debug, Clone, TS)]
+    #[derive(Serialize, Deserialize, TS, Debug, Clone)]
     #[serde(rename_all = "camelCase")]
     #[ts(export)]
     pub struct TSPFileData {
@@ -164,7 +164,7 @@ pub mod cluster {
         pub solution_history: Vec<Vec<f64>>,
     }
     /// Data structure of the data file used for saving a knapsack run
-    #[derive(Serialize, Deserialize, Debug, Clone, TS)]
+    #[derive(Serialize, Deserialize, TS, Debug, Clone)]
     #[serde(rename_all = "camelCase")]
     #[ts(export)]
     pub struct KSFileData {
@@ -183,7 +183,7 @@ pub mod cluster {
     }
 
     /// Data structure of the data file used for saving a benchmark run
-    #[derive(Serialize, Deserialize, Debug, Clone, TS)]
+    #[derive(Serialize, Deserialize, TS, Debug, Clone)]
     #[serde(rename_all = "camelCase")]
     #[ts(export)]
     pub struct BenchFileData {

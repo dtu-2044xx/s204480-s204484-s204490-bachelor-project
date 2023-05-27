@@ -9,12 +9,13 @@ use crate::{
 };
 use bit_vec::BitVec;
 use rand::Rng;
+use serde::{Deserialize, Serialize};
 use std::f64::consts::E;
 use std::time::Instant;
 use ts_rs::TS;
 
 /// Used to initialize an SA bitstring Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct SABitsSetup {
