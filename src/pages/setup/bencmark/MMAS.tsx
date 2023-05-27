@@ -19,6 +19,8 @@ export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
 	const defaultMMASTypeStr = "Star";
 	const defaultFitnessFunc = fitnessFunctions[0].value;
 	const defaultAmountOfRuns = 1;
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	/** If a file was uploaded it is stored here */
@@ -38,6 +40,9 @@ export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
 	appShellPropsSetter({
 		headerText: "MMMAS Benchmark Setup",
 		backTo: "SetupBenchmarkMMAS",
+		footer: {
+			message: [{text: validityLabel}]
+		},
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
 				return {description: element[0], value: element[1]};
@@ -56,18 +61,35 @@ export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
 
-						ws.onopen = () => {
-							ws.send(
-								'{"SetupObj":{"BitsSetup":{"MMASBitsSetup":' +
-									JSON.stringify(setupObj) +
-									"}}}"
-							);
-						};
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"BitsSetup":{"MMASBitsSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
 					}}
 				>
-					Send to cluster
+					Execute run on cluster
 				</Button>
 			</Stack>
 		),

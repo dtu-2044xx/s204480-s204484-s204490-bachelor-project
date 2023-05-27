@@ -92,18 +92,35 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
 
-						ws.onopen = () => {
-							ws.send(
-								'{"SetupObj":{"PermSetup":{"SAPermSetup":' +
-									JSON.stringify(setupObj) +
-									"}}}"
-							);
-						};
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"SAPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
 					}}
 				>
-					Send to cluster
+					Execute run on cluster
 				</Button>
 			</Stack>
 		),
