@@ -75,8 +75,12 @@ impl Solution<BitVec> for BitsSolution {
                             self.fitness = 0.
                         }
                     }
-                    ProblemInstances::Benchmark => panic!("Benchmark problems are not supported by knapsack"),
-                    ProblemInstances::TSP(_) => panic!("TSP problems are not supported by knapsack"),
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problems are not supported by knapsack")
+                    }
+                    ProblemInstances::TSP(_) => {
+                        panic!("TSP problems are not supported by knapsack")
+                    }
                 }
             }
         }
@@ -112,11 +116,17 @@ impl Solution<BitVec> for BitsSolution {
                 self.solution.set(index, !self.solution[index]);
                 self.calculate_fitness()
             }
-            MutateFunction::None => {self.calculate_fitness()}
-            MutateFunction::DeterministicLocalSearch => panic!("DLS is not supported in the bitstring searchspace"),
-            MutateFunction::Exchange => panic!("Exchange is not supported in the bitstring searchspace"),
+            MutateFunction::None => self.calculate_fitness(),
+            MutateFunction::DeterministicLocalSearch => {
+                panic!("DLS is not supported in the bitstring searchspace")
+            }
+            MutateFunction::Exchange => {
+                panic!("Exchange is not supported in the bitstring searchspace")
+            }
             MutateFunction::Jump => panic!("Jump is not supported in the bitstring searchspace"),
-            MutateFunction::TwoOpt => panic!("Two-opt is not supported in the bitstring searchspace"),
+            MutateFunction::TwoOpt => {
+                panic!("Two-opt is not supported in the bitstring searchspace")
+            }
         }
     }
 }

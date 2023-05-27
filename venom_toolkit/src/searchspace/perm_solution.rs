@@ -138,10 +138,16 @@ impl Solution<Vec<f64>> for PermSolution {
                 }
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
-            MutateFunction::None => {self.calculate_fitness()}
-            MutateFunction::EqualDistFlip => panic!("This mutation function is not supported in the permutation searchspace"),
-            MutateFunction::EqualDistFlipImproved => panic!("This mutation function is not supported in the permutation searchspace"),
-            MutateFunction::RLS => panic!("This mutation function is not supported in the permutation searchspace"),
+            MutateFunction::None => self.calculate_fitness(),
+            MutateFunction::EqualDistFlip => {
+                panic!("This mutation function is not supported in the permutation searchspace")
+            }
+            MutateFunction::EqualDistFlipImproved => {
+                panic!("This mutation function is not supported in the permutation searchspace")
+            }
+            MutateFunction::RLS => {
+                panic!("This mutation function is not supported in the permutation searchspace")
+            }
         }
     }
 }
@@ -291,8 +297,12 @@ impl PermSolution {
                     mutate_func: MutateFunction::None,
                 }
             }
-            ProblemInstances::Benchmark => panic!("Benchmark problems are not supported in the permutation searchspace"),
-            ProblemInstances::KS(_) => panic!("Knapsack problems are not supported in the permutation searchspace"),
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problems are not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Knapsack problems are not supported in the permutation searchspace")
+            }
         }
     }
 
