@@ -16,8 +16,9 @@ import {
 	bitstringProblems
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBitstringEA(): JSX.Element {
+export default function SetupBitstringEA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultMu = 1;
 	const defaultLambda = 1;
@@ -89,7 +90,7 @@ export default function SetupBitstringEA(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(

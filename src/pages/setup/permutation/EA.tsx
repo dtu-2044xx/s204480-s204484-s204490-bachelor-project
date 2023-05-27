@@ -16,8 +16,9 @@ import {
 	premadeFiles,
 	permutationProblems
 } from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupPermutationEA(): JSX.Element {
+export default function SetupPermutationEA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
@@ -120,7 +121,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(

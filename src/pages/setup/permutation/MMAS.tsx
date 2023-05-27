@@ -6,8 +6,9 @@ import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles, permutationProblems, convertTimeLimit} from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupPermutationMMAS(): JSX.Element {
+export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
@@ -112,7 +113,7 @@ export default function SetupPermutationMMAS(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(

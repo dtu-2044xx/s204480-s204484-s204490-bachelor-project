@@ -15,8 +15,9 @@ import {
 	bitstringProblems
 } from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBitstringSA(): JSX.Element {
+export default function SetupBitstringSA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
@@ -76,7 +77,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(

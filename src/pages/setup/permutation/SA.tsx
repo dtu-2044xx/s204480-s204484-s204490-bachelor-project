@@ -15,8 +15,9 @@ import {
 	premadeFiles,
 	permutationProblems
 } from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupPermutationSA(): JSX.Element {
+export default function SetupPermutationSA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
@@ -91,7 +92,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(

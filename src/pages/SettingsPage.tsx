@@ -13,7 +13,7 @@ export interface SettingsParam {
 	centralIp: string;
 }
 
-interface Settings {
+export interface Settings {
 	setSettings: (val: SettingsParam | ((prevState: SettingsParam) => SettingsParam)) => void;
 	settingsParam: SettingsParam;
 }

@@ -10,8 +10,9 @@ import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {crossoverFunctions, fitnessFunctions, mutationFunctions} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBenchmarkEA(): JSX.Element {
+export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultMu = 1;
 	const defaultLambda = 1;
@@ -76,7 +77,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(

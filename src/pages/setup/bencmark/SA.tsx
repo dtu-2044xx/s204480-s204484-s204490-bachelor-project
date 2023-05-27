@@ -10,8 +10,9 @@ import type {BenchFileData, KSFileData, SABitsSetup, TSPFileData} from "../../..
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, fitnessFunctions, mutationFunctions} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBenchmarkSA(): JSX.Element {
+export default function SetupBenchmarkSA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
@@ -61,7 +62,8 @@ export default function SetupBenchmarkSA(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
+
 						ws.onopen = () => {
 							ws.send(
 								'{"SetupObj":{"BitsSetup":{"SABitsSetup":' +

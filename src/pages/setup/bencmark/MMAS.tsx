@@ -10,8 +10,9 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import type {KSFileData, TSPFileData, MMASBitsSetup, BenchFileData} from "../../../rustTypes";
 import {fitnessFunctions} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBencmarkMMAS(): JSX.Element {
+export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
 	/** Default parameter values */
 	const defaultEvaporation = 0.5;
 	const defaultBitstrSize = 24;
@@ -55,7 +56,7 @@ export default function SetupBencmarkMMAS(): JSX.Element {
 				/>
 				<Button
 					onClick={() => {
-						const ws = new WebSocket("ws://127.0.0.1:5556");
+						const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 
 						ws.onopen = () => {
 							ws.send(
