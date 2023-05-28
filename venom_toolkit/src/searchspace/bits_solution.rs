@@ -190,7 +190,11 @@ impl BitsSolution {
         }
     }
 
-    /// Creates a new BitsSolution object with specific flip probabilities for each bit. Used by MMAS
+    /// Creates a new BitsSolution object with specific flip probabilities for each bit.
+    ///
+    /// The fitness value will default to 0.
+    ///
+    /// Used by MMAS
     pub fn new_probs(
         probs: Vec<f64>,
         fitness_func: FitnessFunction,
