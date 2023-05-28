@@ -13,6 +13,8 @@ use std::f64::consts::E;
 use std::time::Instant;
 use ts_rs::TS;
 
+use super::cool;
+
 /// Used to create a new SA Computation.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +47,7 @@ impl PermSetup for SAPermSetup {
 }
 
 /// Represents an object that computes SA with bitstrings
+#[derive(Debug)]
 pub struct ComputationSAPerm {
     /// The temperature's initial value
     start_temperature: f64,
@@ -56,8 +59,8 @@ pub struct ComputationSAPerm {
     minimize: bool,
     /// Determines if the last solution made should be subjected to DLS
     deterministic_search: bool,
-    /// A value between 0 and 1 used by the exponential cooling schedule. It is stored here in order to avoid recomputation
-    alpha: f64,
+    /// Vector with constants used in the utilized cooling schedule
+    cooling_constants: Vec<f64>,
     /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
     /// The problem the algoritm needs to solve
@@ -103,16 +106,6 @@ impl PermComputation for ComputationSAPerm {
             }
         }
 
-        // Initialize start temperature if the setup object did not
-        let node_count: usize = solution.get_instance_graph_nodes().len();
-        if self.start_temperature == 0. {
-            self.start_temperature = node_count.pow(2) as f64;
-        }
-        // Initialize alpha if the exponential cooling schedule needs to be used
-        if self.cooling_schedule == CoolingSchedule::Exponential {
-            self.alpha = 1. - (1. / node_count as f64);
-        }
-
         let mut temperature: f64 = self.start_temperature;
         let end_temperature: f64 = 10_f64.powi(-20);
         let mut generation: usize = 1;
@@ -136,22 +129,25 @@ impl PermComputation for ComputationSAPerm {
             {
                 solution = new_solution;
             } else {
-                // If the new solution is not better, determine if it should still be used based on temperature
-                let mut diff: f64 = new_solution.get_fitness() - solution.get_fitness();
-                if diff < 0. {
-                    diff *= -1.;
+                // If the new solution is worse, determine if it should still be used based on current temperature
+                let mut difference: f64 = new_solution.get_fitness() - solution.get_fitness();
+                if difference < 0. {
+                    difference *= -1.;
                 }
-                let p: f64 = E.powf(-diff / temperature);
-                let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-                if r <= p {
+                let probability_to_accept: f64 = E.powf(-difference / temperature);
+                let random_number: f64 = rand::thread_rng().gen_range(0.0..1.0);
+                if random_number <= probability_to_accept {
                     solution = new_solution;
                 }
             }
 
-            // Check if DLS should be used, if this is the last generation
             let mut done: bool;
-            if self.cool(temperature) <= end_temperature {
+            let next_temperature: f64 =
+                cool(temperature, &self.cooling_schedule, &self.cooling_constants);
+            // Check if this is the last generation
+            if next_temperature <= end_temperature {
                 done = true;
+                // Check if DLS should be used
                 if self.deterministic_search {
                     let original_fitness_function: MutateFunction =
                         solution.get_mutation_function();
@@ -171,7 +167,7 @@ impl PermComputation for ComputationSAPerm {
 
             // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
-            // if done with this permutation run, check if it's the only remaining one
+            // If done with this permutation run, check if it's the only remaining one
             if done {
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
@@ -182,7 +178,7 @@ impl PermComputation for ComputationSAPerm {
                 }
             }
 
-            let fitness = solution.get_fitness();
+            let fitness: f64 = solution.get_fitness();
             let mut solution_u8 = solution.get_solution().clone();
             for node_index in solution_u8.iter_mut() {
                 // Convert indices from 0-index to 1-index
@@ -195,7 +191,7 @@ impl PermComputation for ComputationSAPerm {
             drop(multi_lock);
 
             let optimal_fitness: f64;
-            let problem = solution.get_prob_instance().clone();
+            let problem: ProblemInstances = solution.get_prob_instance().clone();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
@@ -228,7 +224,7 @@ impl PermComputation for ComputationSAPerm {
             drop(next_lock);
             gen_data_lock.push_back(data);
             drop(gen_data_lock);
-            temperature = self.cool(temperature);
+            temperature = next_temperature;
             generation += 1;
         }
     }
@@ -237,28 +233,43 @@ impl PermComputation for ComputationSAPerm {
 impl ComputationSAPerm {
     /// Given a `SAPermSetup` object a `ComputationSAPerm` object is returned with the desired parameters
     pub fn new(setup: SAPermSetup) -> Self {
-        let problem_instance: ProblemInstances = match setup.problem_type.as_str() {
-            "tsp" => ProblemInstances::TSP(TSPInstance::parse(&setup.file_path)),
+        let cooling_schedule: CoolingSchedule = string_to_cooling_enum(setup.cooling_schedule);
+        // Define the problem instance and needed constants
+        let mut start_temperature: f64 = setup.start_temperature;
+        let mut cooling_constants: Vec<f64> = vec![];
+        let problem_instance: ProblemInstances;
+        match setup.problem_type.as_str() {
+            "tsp" => {
+                let tsp_instance: TSPInstance = TSPInstance::parse(&setup.file_path);
+                let node_count: usize = tsp_instance.get_matrix_dim();
+                // Set start temperature if it's 0
+                if start_temperature == 0. {
+                    start_temperature = node_count.pow(2) as f64;
+                }
+                // Set the cooling constants the utilized cooling schedule uses
+                match cooling_schedule {
+                    // Linear cooling uses no constants
+                    CoolingSchedule::Linear => {}
+                    // If utilizing exponential cooling, add the alpha value
+                    CoolingSchedule::Exponential => {
+                        cooling_constants.push(1. - (1. / node_count as f64))
+                    }
+                }
+                problem_instance = ProblemInstances::TSP(tsp_instance);
+            }
             _ => panic!("Unknown problem type"),
         };
+
         Self {
-            start_temperature: setup.start_temperature,
-            cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
+            start_temperature,
+            cooling_schedule,
             mutate_function: string_to_mutate_enum(setup.mutation_method),
             minimize: true,
             deterministic_search: setup.deterministic_search,
-            alpha: 0.,
+            cooling_constants,
             index: 0,
             problem_instance,
             start_time: Instant::now(),
-        }
-    }
-
-    /// Decreases the temperature based on the chosen cooling schedule
-    fn cool(&self, temperature: f64) -> f64 {
-        match self.cooling_schedule {
-            CoolingSchedule::Linear => temperature - 1.,
-            CoolingSchedule::Exponential => temperature * self.alpha,
         }
     }
 

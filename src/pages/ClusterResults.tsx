@@ -46,14 +46,21 @@ export default function ClusterResults(settings: Settings): JSX.Element {
 
 		/* When Central response with the files, their data structure is checked in order to save the files in the correct array */
 		ws.onmessage = function (event) {
-			const tspJSON: tsp = JSON.parse(event.data);
-			if ("TSPFiles" in tspJSON) setTspFiles(tspJSON.TSPFiles);
+			try {
+				const tspJSON: tsp = JSON.parse(event.data);
+				if ("TSPFiles" in tspJSON) setTspFiles(tspJSON.TSPFiles);
 
-			const benchJSON: bench = JSON.parse(event.data);
-			if ("BenchFiles" in benchJSON) setBenchFiles(benchJSON.BenchFiles);
+				const benchJSON: bench = JSON.parse(event.data);
+				if ("BenchFiles" in benchJSON) setBenchFiles(benchJSON.BenchFiles);
 
-			const ksJSON: ks = JSON.parse(event.data);
-			if ("KSFiles" in benchJSON) setKsFiles(ksJSON.KSFiles);
+				const ksJSON: ks = JSON.parse(event.data);
+				if ("KSFiles" in benchJSON) setKsFiles(ksJSON.KSFiles);
+			} catch (e) {
+				console.log(
+					"Caught an error, most likely from receiving a message from the central node that is not meant for this client.\nError was: ",
+					e
+				);
+			}
 		};
 	}, []);
 
@@ -78,7 +85,6 @@ export default function ClusterResults(settings: Settings): JSX.Element {
 			const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
 				JSON.stringify(item)
 			)}`;
-			console.log(item.bestFitness);
 			return (
 				<div key={index}>
 					<a href={jsonString} download={String(item.bestFitness) + ".json"}>
@@ -93,7 +99,6 @@ export default function ClusterResults(settings: Settings): JSX.Element {
 			const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
 				JSON.stringify(item)
 			)}`;
-			console.log(item.bestFitness);
 			return (
 				<div key={index}>
 					<a href={jsonString} download={String(item.bestFitness) + ".json"}>
@@ -103,6 +108,15 @@ export default function ClusterResults(settings: Settings): JSX.Element {
 			);
 		})
 	);
-
-	return <div>{fileList}</div>;
+	const noFiles: boolean = fileList
+		.map((l) => {
+			return l.length === 0;
+		})
+		.every(Boolean);
+	return (
+		<div>
+			{noFiles && <div>No files</div>}
+			{!noFiles && fileList}
+		</div>
+	);
 }

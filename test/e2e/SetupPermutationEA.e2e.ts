@@ -170,7 +170,7 @@ describe("EA permutation setup page", () => {
 			await changeSelect(page.mutateMethod, "Jump");
 			await page.clusterComputation.click();
 			await expect(page.validity).toHaveText(
-				"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+				"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
