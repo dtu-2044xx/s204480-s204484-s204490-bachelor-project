@@ -60,13 +60,21 @@ class Node {
 	draw(color: number): void {
 		this.p5.push();
 		this.p5.fill(color);
-		this.p5.noStroke();
+		if (color > 100) {
+			this.p5.stroke(150);
+		} else {
+			this.p5.noStroke();
+		}
 		this.p5.ellipse(this.x, this.y, this.r * 2);
 		this.p5.pop();
 	}
 
 	contains(x: number, y: number): boolean {
 		return this.p5.dist(x, y, this.x, this.y) < this.r;
+	}
+
+	covered(x: number, y: number, r: number): boolean {
+		return this.p5.dist(x, y, this.x, this.y) < r;
 	}
 }
 
@@ -88,6 +96,7 @@ export default function TSPMaker({
 	validInput
 }: TSPMakerProps): JSX.Element {
 	const [update, setUpdate] = useState<number>(0);
+	let nodesWasDeleted = false;
 	tspMakerSetupObj = setupObj;
 	tspMakerValidInput = validInput;
 
@@ -123,18 +132,36 @@ export default function TSPMaker({
 		return () => {
 			nodes.splice(0);
 			edges.splice(0);
-			// stopPerm();
 		};
 	}, []);
+
+	function writeTSPfileThenRun(): void {
+		stopPerm();
+		writeTSP(nodes)
+			.then(() => {
+				if (nodes.length > 1 && tspMakerValidInput) {
+					startPerm(algorithmToRun, {
+						...tspMakerSetupObj,
+						filePath,
+						amountOfRuns: 1
+					});
+				} else {
+					edges.splice(0);
+				}
+			})
+			.catch((error) => {
+				console.log(error);
+			});
+		setUpdate((prevState) => prevState + 1);
+	}
 
 	function setup(p5: p5Types, canvasParentRef: Element): void {
 		const container = document.querySelector(".customTSP-container");
 		const canvas = p5
 			.createCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300)
 			.parent(canvasParentRef);
-		canvas.mouseClicked(() => {
+		canvas.mousePressed(() => {
 			const noNodesUnderMouse = nodes.every((node) => !node.contains(p5.mouseX, p5.mouseY));
-
 			if (noNodesUnderMouse) {
 				nodes.push(new Node({p5, x: p5.mouseX, y: p5.mouseY}));
 			} else {
@@ -144,25 +171,32 @@ export default function TSPMaker({
 					}
 				}
 			}
-			stopPerm();
-			writeTSP(nodes)
-				.then(() => {
-					if (nodes.length > 1 && tspMakerValidInput) {
-						startPerm(algorithmToRun, {
-							...tspMakerSetupObj,
-							filePath,
-							amountOfRuns: 1
-						});
-					} else {
-						edges.splice(0);
-					}
-				})
-				.catch((error) => {
-					console.log(error);
-				});
-
-			setUpdate((prevState) => prevState + 1);
 		});
+		canvas.mouseReleased(() => {
+			writeTSPfileThenRun();
+		});
+	}
+
+	function mouseDragged(p5: p5Types): void {
+		if (p5.mouseX < p5.width && p5.mouseX > 0 && p5.mouseY < p5.height && p5.mouseY > 0) {
+			const noNodesUnderMouse = nodes.every((node) => !node.contains(p5.mouseX, p5.mouseY));
+			if (noNodesUnderMouse) {
+				nodes.push(new Node({p5, x: p5.mouseX, y: p5.mouseY}));
+			}
+		}
+	}
+
+	function keyReleased(p5: p5Types): void {
+		if (
+			p5.mouseX < p5.width &&
+			p5.mouseX > 0 &&
+			p5.mouseY < p5.height &&
+			p5.mouseY > 0 &&
+			nodesWasDeleted
+		) {
+			writeTSPfileThenRun();
+			nodesWasDeleted = false;
+		}
 	}
 
 	function draw(p5: p5Types): void {
@@ -188,12 +222,39 @@ export default function TSPMaker({
 				node.draw(0);
 			}
 		});
+
+		if (p5.keyIsPressed) {
+			const radius = 25;
+			for (let i = nodes.length - 1; i >= 0; i--) {
+				if (nodes[i].covered(p5.mouseX, p5.mouseY, radius)) {
+					nodes.splice(i, 1);
+					nodesWasDeleted = true;
+				}
+			}
+			p5.push();
+			p5.stroke(150);
+			p5.ellipse(p5.mouseX, p5.mouseY, 2 * radius);
+			p5.pop();
+		}
 	}
 
 	return (
 		<div>
-			<div className="mantine-ittua2 ">Live Draw TSP</div>
-			<Sketch className="customTSP-container" setup={setup} draw={draw} />
+			<div className="mantine-ittua2 ">
+				Live Draw TSP{" "}
+				{nodes.length > 0 &&
+					" - " +
+						String(nodes.length) +
+						String(nodes.length > 1 ? " nodes " : " node ") +
+						"drawn"}
+			</div>
+			<Sketch
+				className="customTSP-container"
+				setup={setup}
+				draw={draw}
+				mouseDragged={mouseDragged}
+				keyReleased={keyReleased}
+			/>
 		</div>
 	);
 }
