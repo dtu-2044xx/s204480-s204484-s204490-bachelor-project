@@ -1,6 +1,6 @@
 import Sketch from "react-p5";
 import type p5Types from "p5";
-import {writeTextFile, BaseDirectory, exists, createDir} from "@tauri-apps/api/fs";
+import {writeTextFile, BaseDirectory, createDir} from "@tauri-apps/api/fs";
 import {invoke} from "@tauri-apps/api";
 import type {MMASPermSetup, EAPermSetup, PermGenData, SAPermSetup} from "../rustTypes";
 import {useEffect, useState} from "react";
@@ -15,7 +15,7 @@ function CreateFilePath(): void {
 		filePath = (await appDataDir()) + "CustomTSP.tsp";
 	})().catch((error) => {
 		console.log(error);
-	});	
+	});
 }
 
 function writeTSP(nodes: Node[]): void {
@@ -86,7 +86,6 @@ interface TSPMakerProps {
 }
 
 export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX.Element {
-	const container = document.querySelector(".react-p5");
 	const [update, setUpdate] = useState<number>(0);
 
 	useEffect(() => {
@@ -109,6 +108,7 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 							nodes[index - 1].y
 						]);
 					}
+					// console.log("Fetched data: ", data, "Nodes: ,", nodes, "Edges: ", edges);
 				})
 				.catch((err) => {
 					console.log("Failed to send permutation data request to backend: ", err);
@@ -126,7 +126,11 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 	}, []);
 
 	function setup(p5: p5Types, canvasParentRef: Element): void {
-		const canvas = p5.createCanvas(canvasParentRef.clientWidth, 300).parent(canvasParentRef);
+		console.log("hej");
+		const container = document.querySelector(".customTSP-container");
+		const canvas = p5
+			.createCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300)
+			.parent(canvasParentRef);
 		canvas.mouseClicked(() => {
 			const noNodesUnderMouse = nodes.every((node) => !node.contains(p5.mouseX, p5.mouseY));
 
@@ -139,6 +143,7 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 					}
 				}
 			}
+			stopPerm();
 			writeTSP(nodes);
 			if (nodes.length > 1) {
 				startPerm(algorithmToRun, {
@@ -152,12 +157,10 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 		});
 	}
 
-	const windowResized = (p5: p5Types): void => {
-		p5.resizeCanvas(container?.clientWidth ?? 100, 300);
-	};
-
 	function draw(p5: p5Types): void {
-		p5.background(240);
+		const container = document.querySelector(".customTSP-container");
+		p5.resizeCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300);
+		// p5.background(240);
 
 		// draw edges
 		p5.push();
@@ -180,5 +183,18 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 		});
 	}
 
-	return <Sketch setup={setup} windowResized={windowResized} draw={draw} />;
+	return (
+		<Sketch
+			className="customTSP-container"
+			setup={setup}
+			draw={draw}
+			style={{
+				border: "1px solid lightgrey",
+				width: "100%",
+				height: "300px",
+				margin: "0",
+				padding: "0"
+			}}
+		/>
+	);
 }
