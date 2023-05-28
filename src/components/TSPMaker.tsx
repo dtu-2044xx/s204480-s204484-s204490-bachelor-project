@@ -79,15 +79,22 @@ const nodes: Node[] = [];
 let isNotDone: boolean = true;
 let edges: number[][] = [];
 let tspMakerSetupObj: EAPermSetup | MMASPermSetup | SAPermSetup;
+let tspMakerValidInput: boolean;
 
 interface TSPMakerProps {
 	setupObj: EAPermSetup | MMASPermSetup | SAPermSetup;
 	algorithmToRun: string;
+	validInput: boolean;
 }
 
-export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX.Element {
+export default function TSPMaker({
+	algorithmToRun,
+	setupObj,
+	validInput
+}: TSPMakerProps): JSX.Element {
 	const [update, setUpdate] = useState<number>(0);
 	tspMakerSetupObj = setupObj;
+	tspMakerValidInput = validInput;
 
 	useEffect(() => {
 		if (nodes.length > 1) {
@@ -144,7 +151,7 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 			}
 			stopPerm();
 			writeTSP(nodes);
-			if (nodes.length > 1) {
+			if (nodes.length > 1 && tspMakerValidInput) {
 				startPerm(algorithmToRun, {
 					...tspMakerSetupObj,
 					filePath,

@@ -321,7 +321,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<TSPMaker algorithmToRun="setup_perm_sa" setupObj={setupObj} />
+			<TSPMaker algorithmToRun="setup_perm_sa" setupObj={setupObj} validInput={validInput} />
 		</Stack>
 	);
 }

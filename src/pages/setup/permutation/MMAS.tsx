@@ -519,7 +519,11 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<TSPMaker algorithmToRun="setup_perm_mmas" setupObj={setupObj} />
+			<TSPMaker
+				algorithmToRun="setup_perm_mmas"
+				setupObj={setupObj}
+				validInput={validInput}
+			/>
 		</Stack>
 	);
 }

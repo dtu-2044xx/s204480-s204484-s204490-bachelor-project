@@ -500,8 +500,7 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-
-			<TSPMaker algorithmToRun="setup_perm_ea" setupObj={setupObj} />
+			<TSPMaker algorithmToRun="setup_perm_ea" setupObj={setupObj} validInput={validInput} />
 		</Stack>
 	);
 }
