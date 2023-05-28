@@ -403,10 +403,12 @@ impl ComputationEAPerm {
     /// Performs the crossover operation and returns the newly made solution
     ///
     /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
+    /// 
+    /// Fitness is automatically calculated for the new solution
     /// # Arguments
     /// * `crossover_func` - the crossover function to use
     /// * `parents` - the parents to the new solution
-    pub fn crossover_main(
+    pub fn crossover(
         parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
     ) -> PermSolution {
@@ -438,6 +440,7 @@ impl ComputationEAPerm {
                         .set_solution_index(index % amount_of_cities, missing_numbers.remove(0));
                     index += 1;
                 }
+                offspring.calculate_fitness();
                 offspring
             }
             CrossOverFunction::None => {
@@ -460,7 +463,7 @@ impl ComputationEAPerm {
         parents: Vec<PermSolution>,
         crossover_func: &CrossOverFunction,
     ) -> PermSolution {
-        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, crossover_func);
+        let mut clone: PermSolution = ComputationEAPerm::crossover(parents, crossover_func);
         clone.mutate();
         clone
     }
