@@ -77,6 +77,20 @@ impl Solution<Vec<f64>> for PermSolution {
                 self.solution.insert(index_2, city);
                 self.calculate_fitness()
             }
+            MutateFunction::TwoOpt => match self.problem_instance.clone() {
+                // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
+                ProblemInstances::TSP(tsp_instance) => {
+                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
+                    let difference: isize =
+                        self.two_opt_get_difference(numbers[0], numbers[1], &tsp_instance);
+                    self.two_opt_swap(numbers[0], numbers[1]);
+                    self.fitness -= difference as f64;
+                }
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmark problems has no support for two-opt")
+                }
+                ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
+            },
             MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
                 // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
                 ProblemInstances::TSP(tsp_instance) => {
@@ -91,20 +105,6 @@ impl Solution<Vec<f64>> for PermSolution {
                             }
                         }
                     }
-                }
-                ProblemInstances::Benchmark => {
-                    panic!("Benchmark problems has no support for two-opt")
-                }
-                ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
-            },
-            MutateFunction::TwoOpt => match self.problem_instance.clone() {
-                // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
-                ProblemInstances::TSP(tsp_instance) => {
-                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
-                    let difference: isize =
-                        self.two_opt_get_difference(numbers[0], numbers[1], &tsp_instance);
-                    self.two_opt_swap(numbers[0], numbers[1]);
-                    self.fitness -= difference as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmark problems has no support for two-opt")
