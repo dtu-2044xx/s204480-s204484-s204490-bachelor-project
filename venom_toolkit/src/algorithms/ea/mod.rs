@@ -25,4 +25,6 @@ pub trait Population<T> {
     fn select(&self, amount: usize) -> Vec<T>;
     /// Sorts the vector of solutions by fitness, the fittest solution is the first element
     fn sort_by_fitness(&mut self);
+    /// Sets the population's fittest solution to the given `solution`
+    fn set_fittest(&mut self, solution: T);
 }

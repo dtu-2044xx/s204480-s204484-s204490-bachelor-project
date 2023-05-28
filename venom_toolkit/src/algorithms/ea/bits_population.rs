@@ -56,6 +56,10 @@ impl Population<BitsSolution> for BitsPopulation {
         self.population
             .sort_by(|a, b| b.get_fitness().partial_cmp(&a.get_fitness()).unwrap());
     }
+
+    fn set_fittest(&mut self, solution: BitsSolution) {
+        self.fittest = solution;
+    }
 }
 
 impl BitsPopulation {
@@ -101,11 +105,6 @@ impl BitsPopulation {
             population,
             fittest,
         }
-    }
-
-    /// Sets the population's fittest solution to the given `solution`
-    pub fn set_fittest(&mut self, solution: BitsSolution) {
-        self.fittest = solution;
     }
 }
 

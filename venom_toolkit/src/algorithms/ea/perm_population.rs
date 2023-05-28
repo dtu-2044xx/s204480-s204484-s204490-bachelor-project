@@ -67,6 +67,10 @@ impl Population<PermSolution> for PermPopulation {
             self.population.reverse();
         }
     }
+
+    fn set_fittest(&mut self, solution: PermSolution) {
+        self.fittest = solution;
+    }
 }
 
 impl PermPopulation {
@@ -106,11 +110,6 @@ impl PermPopulation {
             fittest,
             minimize,
         }
-    }
-
-    /// Sets the population's fittest solution to the given `solution`
-    pub fn set_fittest(&mut self, solution: PermSolution) {
-        self.fittest = solution;
     }
 }
 
