@@ -5,7 +5,7 @@ use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
     helper_functions::generate_numbers,
-    problems::ProblemInstances,
+    problems::{tsp_instance::TSPInstance, ProblemInstances},
 };
 use rand::Rng;
 use serde::{Deserialize, Serialize};
@@ -77,61 +77,34 @@ impl Solution<Vec<f64>> for PermSolution {
                 self.solution.insert(index_2, city);
                 self.calculate_fitness()
             }
-            MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
+            MutateFunction::TwoOpt => match self.problem_instance.clone() {
                 // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
                 ProblemInstances::TSP(tsp_instance) => {
-                    for index_1 in 0..self.solution.len() {
-                        for index_2 in (index_1 + 1)..self.solution.len() {
-                            let old_distance: usize = tsp_instance.get_distance(
-                                self.solution[index_1],
-                                self.solution[(index_1 + 1) % self.solution.len()],
-                            ) + tsp_instance.get_distance(
-                                self.solution[index_2],
-                                self.solution[(index_2 + 1) % self.solution.len()],
-                            );
-                            let new_distance: usize = tsp_instance
-                                .get_distance(self.solution[index_1], self.solution[index_2])
-                                + tsp_instance.get_distance(
-                                    self.solution[(index_1 + 1) % self.solution.len()],
-                                    self.solution[(index_2 + 1) % self.solution.len()],
-                                );
-                            if new_distance < old_distance {
-                                self.two_opt_swap(index_1, index_2);
-                                let difference: usize = old_distance - new_distance;
-                                self.fitness -= difference as f64;
-                                return;
-                            }
-                        }
-                    }
+                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
+                    let difference: isize =
+                        self.two_opt_get_difference(numbers[0], numbers[1], &tsp_instance);
+                    self.two_opt_swap(numbers[0], numbers[1]);
+                    self.fitness -= difference as f64;
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmark problems has no support for two-opt")
                 }
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
-            MutateFunction::TwoOpt => match self.problem_instance.clone() {
+            MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
                 // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
                 ProblemInstances::TSP(tsp_instance) => {
-                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
-                    let index_1: usize = numbers[0];
-                    let index_2: usize = numbers[1];
-                    let old_distance: usize = tsp_instance.get_distance(
-                        self.solution[index_1],
-                        self.solution[(index_1 + 1) % self.solution.len()],
-                    ) + tsp_instance.get_distance(
-                        self.solution[index_2],
-                        self.solution[(index_2 + 1) % self.solution.len()],
-                    );
-                    let new_distance: usize = tsp_instance
-                        .get_distance(self.solution[index_1], self.solution[index_2])
-                        + tsp_instance.get_distance(
-                            self.solution[(index_1 + 1) % self.solution.len()],
-                            self.solution[(index_2 + 1) % self.solution.len()],
-                        );
-                    self.two_opt_swap(index_1, index_2);
-                    let difference: isize = old_distance as isize - new_distance as isize;
-                    let new_fitness: isize = self.fitness as isize - difference;
-                    self.fitness = new_fitness as f64
+                    for index_1 in 0..self.solution.len() {
+                        for index_2 in (index_1 + 1)..self.solution.len() {
+                            let difference: isize =
+                                self.two_opt_get_difference(index_1, index_2, &tsp_instance);
+                            if difference > 0 {
+                                self.two_opt_swap(index_1, index_2);
+                                self.fitness -= difference as f64;
+                                return;
+                            }
+                        }
+                    }
                 }
                 ProblemInstances::Benchmark => {
                     panic!("Benchmark problems has no support for two-opt")
@@ -318,9 +291,11 @@ impl PermSolution {
         self.mutate_func.clone()
     }
 
-    /// Reverses the order of the nodes from index_1 + 1 to index_2 (including both)
-    /// index_1 has to be smaller than index_2
-    // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
+    /// Reverses the order of the nodes from (index_1 + 1) to index_2 (including both)
+    /// # Arguments
+    /// * `index_1` - The smaller of the two indices of elements to swap
+    /// * `index_2` - The larger of the two indices of elements to swap
+    /// Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
     fn two_opt_swap(&mut self, index_1: usize, index_2: usize) {
         let solution_part_1: Vec<f64> = self.solution[0..=index_1].to_vec();
         let mut solution_part_2: Vec<f64> = self.solution[(index_1 + 1)..=index_2].to_vec();
@@ -331,6 +306,34 @@ impl PermSolution {
         self.solution = solution_part_1;
         self.solution.append(&mut solution_part_2);
         self.solution.append(&mut solution_part_3);
+    }
+
+    /// Returns the difference between the fitness of the old and the new soulution, if two_opt_swap were to be performed on the old solution with these indices.
+    /// The returned diffence is positive if the new solution would be better.
+    /// # Arguments
+    /// * `index_1` - The smaller of the two indices of elements to swap
+    /// * `index_2` - The larger of the two indices of elements to swap
+    /// * `tsp_instance` - A reference to the TSPInstance, so that the distance between the elements can be accessed
+    fn two_opt_get_difference(
+        &self,
+        index_1: usize,
+        index_2: usize,
+        tsp_instance: &TSPInstance,
+    ) -> isize {
+        let old_distance: isize = (tsp_instance.get_distance(
+            self.solution[index_1],
+            self.solution[(index_1 + 1) % self.solution.len()],
+        ) + tsp_instance.get_distance(
+            self.solution[index_2],
+            self.solution[(index_2 + 1) % self.solution.len()],
+        )) as isize;
+        let new_distance: isize = (tsp_instance
+            .get_distance(self.solution[index_1], self.solution[index_2])
+            + tsp_instance.get_distance(
+                self.solution[(index_1 + 1) % self.solution.len()],
+                self.solution[(index_2 + 1) % self.solution.len()],
+            )) as isize;
+        old_distance - new_distance
     }
 
     pub fn set_solution_index(&mut self, index: usize, elem: f64) {
