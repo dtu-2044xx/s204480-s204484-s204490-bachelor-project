@@ -7,8 +7,8 @@ class SetupBenchmarkSA {
 		return $("#title");
 	}
 
-	get temp(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#temp");
+	get startTemperature(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#startTemperature");
 	}
 
 	get cooling(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -25,10 +25,6 @@ class SetupBenchmarkSA {
 
 	get mutateMethod(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#mutateMethod");
-	}
-
-	get mutateProb(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#mutateProb");
 	}
 
 	get numberOfRuns(): ChainablePromiseElement<WebdriverIO.Element> {
@@ -62,19 +58,18 @@ describe("SA benchmark experiment", () => {
 	});
 
 	it("SA RLS should look like (1+1) EA with RLS, both with OneMax", async () => {
-		for (let index = 100; index <= 3000; index += 100) {
-			await page.temp.setValue(1);
+		for (let index = 100; index <= 200; index += 100) {
+			await page.startTemperature.setValue(1);
 			await changeSelect(page.cooling, "Exp");
 			await page.bitStrSize.setValue(index);
 			await changeSelect(page.fitnessFunc, "OneMax");
 			await changeSelect(page.mutateMethod, "RLS");
-			await page.mutateProb.setValue(0);
 			await page.numberOfRuns.setValue(100);
 			await page.startBtn.click();
-			const t = await $("#doneIndicator");
-			await t.waitUntil(
+			const checkmark = await $("#checkmark");
+			await checkmark.waitUntil(
 				async function () {
-					return (await t.getText()) === "true";
+					return await checkmark.isDisplayed();
 				},
 				{
 					timeout: 10000000
@@ -83,9 +78,9 @@ describe("SA benchmark experiment", () => {
 			rls.push(parseInt(await $("#averageNum").getText()));
 			await $("#backBtn").click();
 		}
-		writeFile("./sa-rls.txt", JSON.stringify(rls), function (err) {
+		writeFile("./experiment_results/sa-rls.txt", JSON.stringify(rls), function (err) {
 			if (err) {
-				console.error("Crap happens");
+				console.error("Could not write to experiment results file");
 			}
 		});
 	});

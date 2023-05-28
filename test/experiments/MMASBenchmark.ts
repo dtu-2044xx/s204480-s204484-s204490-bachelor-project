@@ -2,7 +2,7 @@ import {writeFile} from "fs";
 import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
-class SetupBenchmarkACO {
+class SetupBenchmarkMMAS {
 	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
@@ -32,7 +32,7 @@ class SetupBenchmarkACO {
 	}
 
 	async open(): Promise<void> {
-		await $("#SetupBenchmarkACO").click();
+		await $("#SetupBenchmarkMMAS").click();
 	}
 }
 
@@ -46,8 +46,8 @@ async function changeSelect(
 	await browser.keys([Key.ArrowDown, Key.Enter]);
 }
 
-describe("ACO benchmark experiment", () => {
-	const page = new SetupBenchmarkACO();
+describe("MMAS benchmark experiment", () => {
+	const page = new SetupBenchmarkMMAS();
 	const nonstar: number[] = [];
 	const star: number[] = [];
 
@@ -56,17 +56,17 @@ describe("ACO benchmark experiment", () => {
 	});
 
 	it("OneMax on MMAS", async () => {
-		for (let index = 100; index <= 3000; index += 100) {
+		for (let index = 100; index <= 200; index += 100) {
 			await page.bitStrSize.setValue(index);
 			await page.evaporation.setValue(0.5);
 			await changeSelect(page.fitnessFunc, "OneMax");
 			await changeSelect(page.mmasType, "MMAS");
 			await page.numberOfRuns.setValue(100);
 			await page.startBtn.click();
-			const t = await $("#doneIndicator");
-			await t.waitUntil(
+			const checkmark = await $("#checkmark");
+			await checkmark.waitUntil(
 				async function () {
-					return (await t.getText()) === "true";
+					return await checkmark.isDisplayed();
 				},
 				{
 					timeout: 10000000
@@ -77,17 +77,17 @@ describe("ACO benchmark experiment", () => {
 		}
 	});
 	it("OneMax on MMAS", async () => {
-		for (let index = 100; index <= 3000; index += 100) {
+		for (let index = 100; index <= 200; index += 100) {
 			await page.bitStrSize.setValue(index);
 			await page.evaporation.setValue(0.5);
 			await changeSelect(page.fitnessFunc, "OneMax");
 			await changeSelect(page.mmasType, "MMAS*");
 			await page.numberOfRuns.setValue(100);
 			await page.startBtn.click();
-			const t = await $("#doneIndicator");
-			await t.waitUntil(
+			const checkmark = await $("#checkmark");
+			await checkmark.waitUntil(
 				async function () {
-					return (await t.getText()) === "true";
+					return await checkmark.isDisplayed();
 				},
 				{
 					timeout: 10000000
@@ -96,14 +96,14 @@ describe("ACO benchmark experiment", () => {
 			star.push(parseInt(await $("#averageNum").getText()));
 			await $("#backBtn").click();
 		}
-		writeFile("./aco-star.txt", JSON.stringify(star), function (err) {
+		writeFile("./experiment_results/MMAS-star.txt", JSON.stringify(star), function (err) {
 			if (err) {
-				console.error("Crap happens");
+				console.error("Could not write to experiment results file");
 			}
 		});
-		writeFile("./aco-nonstar.txt", JSON.stringify(nonstar), function (err) {
+		writeFile("./experiment_results/MMAS-nonstar.txt", JSON.stringify(nonstar), function (err) {
 			if (err) {
-				console.error("Crap happens");
+				console.error("Could not write to experiment results file");
 			}
 		});
 	});
