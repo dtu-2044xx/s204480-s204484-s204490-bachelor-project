@@ -18,17 +18,12 @@ function CreateFilePath(): void {
 	});
 }
 
-function writeTSP(nodes: Node[]): void {
+async function writeTSP(nodes: Node[]): Promise<void> {
 	let tsp: string = "";
 	nodes.forEach((node, index) => {
 		tsp = tsp.concat(String(index + 1) + " " + String(node.x) + " " + String(node.y) + "\n");
 	});
-
-	(async () => {
-		await writeTextFile(filePath, tsp);
-	})().catch((error) => {
-		console.log(error);
-	});
+	await writeTextFile(filePath, tsp);
 }
 
 function startPerm(
@@ -150,16 +145,22 @@ export default function TSPMaker({
 				}
 			}
 			stopPerm();
-			writeTSP(nodes);
-			if (nodes.length > 1 && tspMakerValidInput) {
-				startPerm(algorithmToRun, {
-					...tspMakerSetupObj,
-					filePath,
-					amountOfRuns: 1
+			writeTSP(nodes)
+				.then(() => {
+					if (nodes.length > 1 && tspMakerValidInput) {
+						startPerm(algorithmToRun, {
+							...tspMakerSetupObj,
+							filePath,
+							amountOfRuns: 1
+						});
+					} else {
+						edges.splice(0);
+					}
+				})
+				.catch((error) => {
+					console.log(error);
 				});
-			} else {
-				edges.splice(0);
-			}
+
 			setUpdate((prevState) => prevState + 1);
 		});
 	}
@@ -192,18 +193,7 @@ export default function TSPMaker({
 	return (
 		<div>
 			<div className="mantine-ittua2 ">Live Draw TSP</div>
-			<Sketch
-				className="customTSP-container"
-				setup={setup}
-				draw={draw}
-				style={{
-					border: "1px solid lightgrey",
-					width: "100%",
-					height: "300px",
-					margin: "0",
-					padding: "0"
-				}}
-			/>
+			<Sketch className="customTSP-container" setup={setup} draw={draw} />
 		</div>
 	);
 }

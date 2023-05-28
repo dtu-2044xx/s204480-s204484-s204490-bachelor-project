@@ -193,12 +193,17 @@ export default function ComputationTSP(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<div className="TSP-container">
-			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph nodes={nodes} start={startDrawing} solution={sol} />
-			</div>
-			<div className="TSP-split">
-				<MeasurementPlot data={dataPoints} setHisGen={setWhichSolutionsToDraw} />
-			</div>
+			<SolutionGraph
+				nodes={nodes}
+				start={startDrawing}
+				solution={sol}
+				className="TSP-split"
+			/>
+			<MeasurementPlot
+				className="TSP-split"
+				data={dataPoints}
+				setHisGen={setWhichSolutionsToDraw}
+			/>
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
