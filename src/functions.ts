@@ -21,23 +21,51 @@ export function strToBits(str: string, size: number): number[] {
 }
 
 /**
- * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
- * Example inputs: '5s', '1h1m5s'.
- * Could probably be done in a better way.
- * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
- * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
- * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
  * Function written by Peter (s204484)
+ * Takes a string as argument and returns a boolean an integer being the amount of seconds specified in the string.
+ * @param input The input that should be parsed to a time in seconds
+ * @returns An array of two elements. The first being whether or not the input was valid, and the second being the time limit in seconds.
+ * Example inputs: '5', '5s', '1h1m5s'.
  */
-export function convertTimeLimit(val: string): number {
-	val = val.replaceAll(/\s/g, "");
-	let tmp: string[] | null = val.match(/\d*h/);
-	const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
-	tmp = val.match(/\d*m/);
-	const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
-	tmp = val.match(/\d*s/);
-	const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
-	return 3600 * hours + 60 * minutes + seconds;
+export function convertTimeLimit(input: string): [boolean, number] {
+	input = input.replaceAll(/\s/g, "");
+	// If input is simply a number, assume it's a time in seconds
+	if (!isNaN(parseInt(input)) && input.length === parseInt(input).toString().length) {
+		return [true, parseInt(input)];
+	}
+	// Parse hours and remove from original input
+	let tmp: string[] | null = input.match(/\d*h/);
+	const [newInput, hours] = timeLimitHelper(input, tmp);
+	input = newInput;
+
+	// Parse minutes and remove from original input
+	tmp = input.match(/\d*m/);
+	const [newInput2, minutes] = timeLimitHelper(input, tmp);
+	input = newInput2;
+
+	// Parse seconds and remove from original input
+	tmp = input.match(/\d*s/);
+	const [newInput3, seconds] = timeLimitHelper(input, tmp);
+	input = newInput3;
+
+	const timeInSeconds = 3600 * hours + 60 * minutes + seconds;
+	const valid = input === "" && timeInSeconds !== 0 && !isNaN(timeInSeconds);
+	return [valid, timeInSeconds];
+}
+/**
+ * Function written by Peter (s204484)
+ * Helper function for `convertTimeLimit`
+ * @param input The string including the value to find
+ * @param regEx The regEx used to search the input
+ * @returns An array of two elements. The first being the provided input without the matched regEx, and the second being the value that was matched without the time unit
+ */
+function timeLimitHelper(input: string, regEx: string[] | null): [string, number] {
+	let value: number = 0;
+	if (regEx !== null) {
+		input = input.replace(regEx.toString(), "");
+		value = parseInt(regEx.toString());
+	}
+	return [input, value];
 }
 
 export const premadeFiles = [
