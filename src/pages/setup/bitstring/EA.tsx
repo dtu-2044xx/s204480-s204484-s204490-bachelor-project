@@ -168,6 +168,9 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 			setValidityLabel(
 				"You have choosen a problem that is not supported for this bitstring algorithm"
 			);
+		} else if (setupObj.timeLimit === -1) {
+			setValidInput(false);
+			setValidityLabel("That is not a valid time limit.");
 		} else if (
 			setupObj.mutationFunc === "EqualDistFlipImproved" &&
 			(setupObj.mu !== 1 || setupObj.lambda !== 1)
@@ -280,7 +283,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
-								example="Examples: '5s', '1h1m5s'."
+								example="Examples: '5', '5s', '1h1m5s'."
 							/>
 						}
 						placeholder={String(defaultTimeLimit)}
@@ -289,7 +292,14 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
-							else timeLimit = convertTimeLimit(val);
+							else {
+								const [validTimeLimit, timeLimitInSeconds] = convertTimeLimit(val);
+								if (validTimeLimit) {
+									timeLimit = timeLimitInSeconds;
+								} else {
+									timeLimit = -1;
+								}
+							}
 							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>

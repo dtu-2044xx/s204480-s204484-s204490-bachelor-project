@@ -39,11 +39,6 @@ RS-linting:
   script:
     - cargo fmt --check
     - cargo clippy
-  artifacts:
-    when: always
-    expire_in: 1 hour
-    paths:
-      - "./target/"
 
 RS-testing:
   stage: "Testing"
