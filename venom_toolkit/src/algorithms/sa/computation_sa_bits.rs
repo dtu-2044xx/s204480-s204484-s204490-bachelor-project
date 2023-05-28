@@ -14,6 +14,8 @@ use std::f64::consts::E;
 use std::time::Instant;
 use ts_rs::TS;
 
+use super::cool;
+
 /// Used to initialize an SA bitstring Computation.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -66,8 +68,8 @@ pub struct ComputationSABits {
     optimal_fitness: f64,
     /// The optimal solution
     optimal_solution: BitVec,
-    /// A value between 0 and 1 used by the exponential cooling schedule. It is stored here in order to avoid recomputation
-    alpha: f64,
+    /// Vector with constants used in the utilized cooling schedule
+    cooling_constants: Vec<f64>,
     /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
     /// The problem the algoritm needs to solve
@@ -140,20 +142,20 @@ impl BitComputation for ComputationSABits {
             if new_solution.get_fitness() >= solution.get_fitness() {
                 solution = new_solution;
             } else {
-                // If the new solution is not better, determine if it should still be used based on temperature
-                let diff: f64 = solution.get_fitness() - new_solution.get_fitness();
-                let p: f64 = E.powf(-diff / temperature);
-                let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-                if r <= p {
+                // If the new solution is worse, determine if it should still be used based on current temperature
+                let difference: f64 = solution.get_fitness() - new_solution.get_fitness();
+                let probability_to_accept: f64 = E.powf(-difference / temperature);
+                let random_number: f64 = rand::thread_rng().gen_range(0.0..1.0);
+                if random_number <= probability_to_accept {
                     solution = new_solution;
                 }
             }
             current_generation += 1;
-            temperature = self.cool(temperature);
+            temperature = cool(temperature, &self.cooling_schedule, &self.cooling_constants);
 
             // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
-            let mut done = true;
+            let mut done: bool = true;
 
             match self.problem_instance.clone() {
                 ProblemInstances::Benchmark => {
@@ -221,44 +223,47 @@ impl ComputationSABits {
         let fitness_func: FitnessFunction;
         let problem_instance: ProblemInstances;
         let mut mutation_probability: f64 = setup.mutation_probability;
-        let alpha: f64;
-
+        let problem_size: usize;
         match setup.problem_type.as_str() {
             "benchmark" => {
                 problem_instance = ProblemInstances::Benchmark;
                 fitness_func = string_to_fitness_enum(setup.fitness_func);
-                if setup.mutation_probability == 0. {
-                    mutation_probability = 1. / setup.bitstr_size as f64;
-                }
-                if setup.start_temperature == 0. {
-                    setup.start_temperature = setup.bitstr_size.pow(2) as f64;
-                }
-                alpha = 1. - (1. / setup.bitstr_size as f64);
+                problem_size = setup.bitstr_size;
             }
             "ks" => {
-                let ks_instance = KSInstance::parse(&setup.path);
-                if mutation_probability == 0. {
-                    mutation_probability = 1. / ks_instance.get_item_amount() as f64;
-                }
+                let ks_instance: KSInstance = KSInstance::parse(&setup.path);
+
                 problem_instance = ProblemInstances::KS(ks_instance.clone());
                 fitness_func = FitnessFunction::KS;
-                if setup.start_temperature == 0. {
-                    setup.start_temperature = ks_instance.get_item_amount().pow(2) as f64;
-                }
-                alpha = 1. - (1. / ks_instance.get_item_amount() as f64);
+                problem_size = ks_instance.get_item_amount();
             }
             _ => panic!("Unknown problem for the bitstring searchspace"),
+        }
+        if mutation_probability == 0. {
+            mutation_probability = 1. / problem_size as f64;
+        }
+        if setup.start_temperature == 0. {
+            setup.start_temperature = problem_size.pow(2) as f64;
+        }
+        let cooling_schedule: CoolingSchedule = string_to_cooling_enum(setup.cooling_schedule);
+        let mut cooling_constants: Vec<f64> = vec![];
+        // Set the cooling constants the utilized cooling schedule uses
+        match cooling_schedule {
+            // Linear cooling uses no constants
+            CoolingSchedule::Linear => {}
+            // Exponential cooling needs the alpha value
+            CoolingSchedule::Exponential => cooling_constants.push(1. - (1. / problem_size as f64)),
         }
 
         Self {
             start_temperature: setup.start_temperature,
-            cooling_schedule: string_to_cooling_enum(setup.cooling_schedule),
+            cooling_schedule,
             mutate_function: string_to_mutate_enum(setup.mutation_func),
             mutation_probability,
             fitness_function: fitness_func,
             optimal_fitness: setup.bitstr_size as f64,
             optimal_solution: BitVec::from_elem(setup.bitstr_size, true),
-            alpha,
+            cooling_constants,
             index: 0,
             problem_instance,
             start_time: Instant::now(),
@@ -267,19 +272,6 @@ impl ComputationSABits {
 
     pub fn set_start_time(&mut self, start_time: Instant) {
         self.start_time = start_time;
-    }
-
-    /// Decreases the temperature based on the chosen cooling schedule
-    fn cool(&self, temperature: f64) -> f64 {
-        match self.cooling_schedule {
-            CoolingSchedule::Linear => {
-                if temperature < 1. {
-                    return 0.;
-                }
-                temperature - 1.
-            }
-            CoolingSchedule::Exponential => temperature * self.alpha,
-        }
     }
 
     pub fn set_index(&mut self, index: usize) {
@@ -325,12 +317,16 @@ mod test {
             fitness_function: FitnessFunction::LeadingOnes,
             optimal_fitness: 8.,
             optimal_solution: BitVec::from_elem(8, true),
-            alpha: 0.,
+            cooling_constants: vec![],
             index: 0,
             problem_instance: ProblemInstances::Benchmark,
             start_time: Instant::now(),
         };
-        let temperature_1: f64 = sa.cool(sa.start_temperature);
+        let temperature_1: f64 = cool(
+            sa.start_temperature,
+            &sa.cooling_schedule,
+            &sa.cooling_constants,
+        );
         assert_eq!(temperature_1, 1999.);
     }
 }
