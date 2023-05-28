@@ -306,6 +306,7 @@ impl PermComputation for ComputationMMASPerm {
                 // Using cluster
                 let ip = format!("ws://{}", state.ip.lock().unwrap());
                 connect(ip, |out| {
+                    // Sends request for lambda solutions
                     let phero_lock = self.pheromones.lock().unwrap();
                     let tsp_instance = &*self.problem_instance;
                     let state = MessageContent::MMASPermReq {
@@ -324,6 +325,7 @@ impl PermComputation for ComputationMMASPerm {
                         if let Ok(text) = msg.into_text() {
                             match serde_json::from_str::<MessageContent>(&text) {
                                 Ok(state) => match state {
+                                    // Listens for a `PermSols` message, which contains the solution and are saved
                                     MessageContent::PermSols { sols } => {
                                         let mut solutions_made_lock =
                                             solutions_made.lock().unwrap();

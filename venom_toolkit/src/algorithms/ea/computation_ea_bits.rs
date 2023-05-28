@@ -1,10 +1,5 @@
-use std::time::Instant;
-
-use bit_vec::BitVec;
-use rand::{thread_rng, Rng};
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-
+// File written by Gustav (s204490)
+use super::{bits_population::BitsPopulation, Population};
 use crate::{
     algorithms::end_conditions::EndConditions,
     communication::{BitGenData, BitState},
@@ -14,10 +9,13 @@ use crate::{
     problems::{ks_instance::KSInstance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
 };
+use bit_vec::BitVec;
+use rand::{thread_rng, Rng};
+use serde::{Deserialize, Serialize};
+use std::time::Instant;
+use ts_rs::TS;
 
-use super::{bits_population::BitsPopulation, Population};
-
-/// Used to initialize an EA bitstring Computation.
+/// Represents an object that computes EA with bitstrings
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -32,7 +30,6 @@ pub struct EABitsSetup {
     pub fitness_func: String,
     /// Which mutation method to use
     pub mutation_func: String,
-    /// Which crossover method to use
     /// Probability of each bit being mutated
     pub mutation_probability: f64,
     /// Which crossover function to use
@@ -68,39 +65,61 @@ impl BitsSetup for EABitsSetup {
 /// Represents an object that computes EA with bitstrings
 #[derive(Debug)]
 pub struct ComputationEABits {
+    /// The current generation number
     current_generation: usize,
+    /// The mu value (population size) used for the run
     mu: usize,
+    /// The lambda value (amount of offspring) used for the run
     lambda: usize,
+    /// The population used for the run
     population: BitsPopulation,
+    /// The crossover function used for the run
     crossover_func: CrossOverFunction,
+    /// Indicates if (mu + lambda) or (mu, lambda) should be used
     is_plus_ea: bool,
+    /// The optimal fitness of the run
     optimal_fitness: f64,
+    /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
+    /// The problem the algoritm needs to solve
     problem_instance: ProblemInstances,
+    /// The run's end conditions
     end_conditions: Option<EndConditions>,
     /// Used to keep track of when the computation object was created so CPU time can be calculated
-    pub start_time: Instant,
+    start_time: Instant,
 }
 
-/// ComputationEABits derives from the Computation interface
 impl BitComputation for ComputationEABits {
+    /// Runs the algorithm and stores results in the given `BitState` variable
     fn run(&mut self, state: &BitState) {
-        let mut sent_immutable_data = false;
-        self.population.calculate_fitness();
+        // Optionally save some immutable data to the state variable
+        match self.problem_instance {
+            ProblemInstances::Benchmark => {
+                // Save the bitstring size in the state variable
+                let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
+                *bitstr_size_front_lock = self.population.get_fittest().get_solution().len();
+                drop(bitstr_size_front_lock);
+            }
+            ProblemInstances::KS(_) => {}
+            ProblemInstances::TSP(_) => {
+                panic!("TSP is not supported in the bitstring searchspace")
+            }
+        }
         let mut best_fitness: f64 = self.population.get_fittest().get_fitness();
-        let mut last_generation_change = self.current_generation;
+        let mut last_measurement_change = self.current_generation;
 
-        let mut end = if self.end_conditions.is_some() {
+        // A benchmark run ends when the optimal fitness value has been reached. Other problems might use specific end conditions
+        let mut end_condition_not_reached = if self.end_conditions.is_some() {
             !self.end_conditions.clone().unwrap().end_condition_reached(
                 self.current_generation,
                 best_fitness,
-                last_generation_change,
+                last_measurement_change,
             )
         } else {
             best_fitness != self.optimal_fitness
         };
 
-        while end {
+        while end_condition_not_reached {
             // Check if the current run needs to be terminated now
             let stop_lock = state.stop.lock().unwrap();
             let stop_value = *stop_lock;
@@ -108,15 +127,16 @@ impl BitComputation for ComputationEABits {
             if stop_value {
                 break;
             }
+
+            // Create offsprings, which are all subjected to crossover and mutation
             let mut offsprings: Vec<BitsSolution> = vec![];
             for _ in 0..self.lambda {
-                let mut offspring: BitsSolution = self.population.select(1)[0].clone();
                 let parents = self.population.select(2);
-                ComputationEABits::crossover(&self.crossover_func, &mut offspring, parents);
+                let mut offspring = ComputationEABits::crossover(&self.crossover_func, parents);
                 offspring.mutate();
-                offspring.calculate_fitness();
                 offsprings.push(offspring);
             }
+
             // is mu + lambda EA
             if self.is_plus_ea {
                 self.population.get_mut_population().append(&mut offsprings);
@@ -125,36 +145,39 @@ impl BitComputation for ComputationEABits {
                 self.population.set_population(offsprings);
             }
             self.population.sort_by_fitness();
-            let mut next_generation: Vec<BitsSolution> = vec![];
-            for i in 0..self.mu {
-                next_generation.insert(i, self.population.get_population()[i].clone());
-            }
-            self.population.set_population(next_generation);
-            self.population.calculate_fitness();
-            self.current_generation += 1;
 
+            // The next generation contains the mu fittest solutions
+            let mut next_generation_population: Vec<BitsSolution> = vec![];
+            for i in 0..self.mu {
+                next_generation_population.push(self.population.get_population()[i].clone());
+            }
+            self.population.set_population(next_generation_population);
+            self.population
+                .set_fittest(self.population.get_population()[0].clone());
+            self.current_generation += 1;
             if best_fitness < self.population.get_fittest().get_fitness() {
-                last_generation_change = self.current_generation;
+                last_measurement_change = self.current_generation;
             }
             best_fitness = self.population.get_fittest().get_fitness();
 
-            // Write data
+            // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
             let mut done = true;
 
-            end = if self.end_conditions.is_some() {
+            end_condition_not_reached = if self.end_conditions.is_some() {
                 !self.end_conditions.clone().unwrap().end_condition_reached(
                     self.current_generation,
                     best_fitness,
-                    last_generation_change,
+                    last_measurement_change,
                 )
             } else {
                 best_fitness != self.optimal_fitness
             };
 
-            if end {
+            if end_condition_not_reached {
                 done = false
             } else {
+                // If done with this permutation run, check if it's the only remaining one
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
                     if !multi_lock.finished_runs[i] {
@@ -180,35 +203,16 @@ impl BitComputation for ComputationEABits {
             multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
-            let solution = self.population.get_fittest().get_solution().to_bytes();
-            let generation = self.current_generation;
-
             let data: BitGenData = BitGenData {
-                solution,
+                solution: self.population.get_fittest().get_solution().to_bytes(),
                 measurement: fitness,
-                generation,
+                generation: self.current_generation,
                 done,
                 time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
-
-            if !sent_immutable_data {
-                match self.problem_instance {
-                    ProblemInstances::Benchmark => {
-                        let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
-                        *bitstr_size_front_lock =
-                            self.population.get_fittest().get_solution().len();
-                        drop(bitstr_size_front_lock);
-                    }
-                    ProblemInstances::KS(_) => {}
-                    ProblemInstances::TSP(_) => {
-                        panic!("TSP is not supported in the bitstring searchspace")
-                    }
-                }
-                sent_immutable_data = true;
-            }
 
             drop(next_lock);
 
@@ -220,7 +224,7 @@ impl BitComputation for ComputationEABits {
 }
 
 impl ComputationEABits {
-    /// Creates a new ComputationEABits object based on parameters that will be sent from the frontend.
+    /// Given a `EABitsSetup` object a `ComputationEABits` object is returned with the desired parameters
     pub fn new(setup: EABitsSetup) -> Self {
         let mutate_func: MutateFunction = string_to_mutate_enum(setup.mutation_func);
         let population: BitsPopulation;
@@ -305,12 +309,17 @@ impl ComputationEABits {
         self.index = index;
     }
 
-    /// Performs the crossover operation on the given solution
+    /// Performs the crossover operation and returns the newly made solution
+    ///
+    /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
+    /// # Arguments
+    /// * `crossover_func` - the crossover function to use
+    /// * `parents` - the parents to the new solution
     pub fn crossover(
         crossover_func: &CrossOverFunction,
-        offspring: &mut BitsSolution,
         parents: Vec<BitsSolution>,
-    ) {
+    ) -> BitsSolution {
+        let mut offspring: BitsSolution = parents[0].clone();
         match crossover_func {
             CrossOverFunction::OnePoint => {
                 let point = thread_rng().gen_range(0..offspring.get_solution().len());
@@ -327,11 +336,12 @@ impl ComputationEABits {
                         .get_mut_solution()
                         .set(i, parents[1].get_solution()[i]);
                 }
+                offspring
             }
             CrossOverFunction::Order => {
                 panic!("The ordered crossover method is not supported in the bitstring searchspace")
             }
-            CrossOverFunction::None => (),
+            CrossOverFunction::None => parents[0].clone(),
         }
     }
 }

@@ -50,6 +50,7 @@ impl BitsSetup for SABitsSetup {
 }
 
 /// Represents an object that computes SA with bitstrings
+#[derive(Debug)]
 pub struct ComputationSABits {
     /// The temperature's initial value
     start_temperature: f64,

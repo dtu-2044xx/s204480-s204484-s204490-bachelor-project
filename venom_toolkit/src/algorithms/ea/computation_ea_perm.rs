@@ -1,13 +1,5 @@
-use std::{
-    sync::{mpsc, Arc, Mutex},
-    time::Instant,
-};
-
-use bit_vec::BitVec;
-use serde::{Deserialize, Serialize};
-use ts_rs::TS;
-use ws::{connect, CloseCode, Message};
-
+// File written by Peter (s204484)
+use super::{perm_population::PermPopulation, Population};
 use crate::{
     algorithms::end_conditions::EndConditions,
     communication::{cluster::MessageContent, PermGenData, PermState},
@@ -19,10 +11,16 @@ use crate::{
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
+use bit_vec::BitVec;
+use serde::{Deserialize, Serialize};
+use std::{
+    sync::{mpsc, Arc, Mutex},
+    time::Instant,
+};
+use ts_rs::TS;
+use ws::{connect, CloseCode, Message};
 
-use super::{perm_population::PermPopulation, Population};
-
-/// Used to initialize an EA Computation.
+/// Used to initialize an EA permutation Computation.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -67,29 +65,41 @@ impl PermSetup for EAPermSetup {
     }
 }
 
+/// Represents an object that computes MMAS with vectors of floats
+#[derive(Debug)]
 pub struct ComputationEAPerm {
-    generation_count: usize,
+    /// The current generation number
+    current_generation: usize,
+    /// The mu value (population size) used for the run
     mu: usize,
+    /// The lambda value (amount of offspring) used for the run
     lambda: usize,
+    /// The mutation function used for the run
     mutate_method: MutateFunction,
+    /// The crossover function used for the run
     crossover_method: CrossOverFunction,
+    /// Indicates if (mu + lambda) or (mu, lambda) should be used
     is_plus_ea: bool,
+    /// Determines if the fitness value should be minimzed or maximized
     minimize: bool,
+    /// The run's end conditions
     end_conditions: EndConditions,
+    /// Determines if the last solution made should be subjected to DLS
     deterministic_search: bool,
+    /// Determines if the solutions should be made on the cluster
     cluster_computation: bool,
+    /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
+    /// The problem the algoritm needs to solve
     problem_instance: ProblemInstances,
     /// Used to keep track of when the computation object was created so CPU time can be calculated
-    pub start_time: Instant,
+    start_time: Instant,
 }
 
 impl PermComputation for ComputationEAPerm {
-    /// Takes no arguments.
-    /// Creates offspring and then picks the best solutions out of both the offspring and the current generation to make a new generation.
-    /// Finishes when an end condition is reached.
+    /// Runs the algorithm and stores results in the given `PermState` variable
     fn run(&mut self, state: &PermState) {
-        let mut sent_immutable_data = false;
+        // Create the initial population
         let mut population: PermPopulation;
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
@@ -107,10 +117,24 @@ impl PermComputation for ComputationEAPerm {
                 panic!("Knapsack problem is not supported in the permutation searchspace")
             }
         }
-        population.calculate_fitness();
-        let mut generations: Vec<usize> = vec![self.generation_count];
-        let mut fitnesses: Vec<f64> = vec![population.get_fittest().get_fitness()];
+        // Optionally save some immutable data to the state variable
+        match self.problem_instance {
+            ProblemInstances::TSP(_) => {
+                // TSP needs to save its graph nodes
+                let mut tsp_instance_lock = state.nodes.lock().unwrap();
+                *tsp_instance_lock = population.get_fittest().get_instance_graph_nodes();
+                drop(tsp_instance_lock);
+            }
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problem is not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Benchmark problem is not supported in the permutation searchspace")
+            }
+        }
 
+        // Setup multithreading computation, if needed
+        // The three variables below has to be initialized no matter what, so they are in scope if they are needed later
         let mut transmitters = vec![];
         let mut receivers = vec![];
         let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
@@ -133,16 +157,19 @@ impl PermComputation for ComputationEAPerm {
                         Ok(vec) => vec,
                         Err(_) => break,
                     };
-                    let clone = ComputationEAPerm::create_new_solution(parents, &crossover_method);
-                    tx_thread.send(clone).unwrap();
+                    let offspring =
+                        ComputationEAPerm::create_new_solution(parents, &crossover_method);
+                    tx_thread.send(offspring).unwrap();
                 });
             }
         }
 
+        let mut best_fitness = population.get_fittest().get_fitness(); // Keeps track of the best so far fitness value
+        let mut last_measurement_change = self.current_generation; // Keeps track of the last generation that changed the best measurement value
         while !self.end_conditions.end_condition_reached(
-            self.generation_count,
-            fitnesses[fitnesses.len() - 1],
-            generations[generations.len() - 1],
+            self.current_generation,
+            best_fitness,
+            last_measurement_change,
         ) {
             // Check if the current run needs to be terminated now
             let stop_lock = state.stop.lock().unwrap();
@@ -152,13 +179,13 @@ impl PermComputation for ComputationEAPerm {
                 break;
             }
 
-            self.generation_count += 1;
+            // Create offsprings
+            self.current_generation += 1;
             let offspring = Arc::new(Mutex::new(vec![]));
-
             // Determine how to compute solutions
             if !self.cluster_computation {
                 // Using local multithreading
-                // Send set(s) of parents to each thread
+                // Send vector(s) of parents to each thread
                 for i in 0..self.lambda {
                     let parents: Vec<PermSolution> = population.select(2);
                     transmitters[i % amount_of_threads].send(parents).unwrap();
@@ -173,6 +200,7 @@ impl PermComputation for ComputationEAPerm {
                 // Using cluster
                 let ip = format!("ws://{}", state.ip.lock().unwrap());
                 connect(ip, |out| {
+                    // Sends request for lambda solutions
                     let state = MessageContent::EAPermReq {
                         amount: self.lambda,
                         parents: population.select(2),
@@ -187,6 +215,7 @@ impl PermComputation for ComputationEAPerm {
                         if let Ok(text) = msg.into_text() {
                             match serde_json::from_str::<MessageContent>(&text) {
                                 Ok(state) => match state {
+                                    // Listens for a `PermSols` message, which contains the solution and are saved
                                     MessageContent::PermSols { sols } => {
                                         let mut offspring_lock = offspring.lock().unwrap();
                                         *offspring_lock = sols;
@@ -211,6 +240,7 @@ impl PermComputation for ComputationEAPerm {
                 .unwrap();
             }
 
+            // Update the population and find the fittest solution
             let mut offspring_lock = offspring.lock().unwrap();
             if self.is_plus_ea {
                 // is mu + lambda ea
@@ -221,22 +251,22 @@ impl PermComputation for ComputationEAPerm {
             }
             drop(offspring_lock);
             population.sort_by_fitness();
-            let mut new_population: Vec<PermSolution> = vec![];
+            let mut next_generation_population: Vec<PermSolution> = vec![];
             for i in 0..self.mu {
-                new_population.push(population.get_population()[i].clone());
+                next_generation_population.push(population.get_population()[i].clone());
             }
-            population.set_population(new_population);
-            population.calculate_fitness();
+            population.set_population(next_generation_population);
+            population.set_fittest(population.get_population()[0].clone());
+            if population.get_fittest().get_fitness() != best_fitness {
+                best_fitness = population.get_fittest().get_fitness();
+                last_measurement_change = self.current_generation;
+            }
 
-            if population.get_fittest().get_fitness() != fitnesses[fitnesses.len() - 1] {
-                generations.push(self.generation_count);
-                fitnesses.push(population.get_fittest().get_fitness());
-            }
             let mut done: bool;
             if self.end_conditions.end_condition_reached(
-                self.generation_count,
-                fitnesses[fitnesses.len() - 1],
-                generations[generations.len() - 1],
+                self.current_generation,
+                best_fitness,
+                last_measurement_change,
             ) {
                 done = true;
                 if self.deterministic_search {
@@ -255,9 +285,10 @@ impl PermComputation for ComputationEAPerm {
             } else {
                 done = false;
             }
-            // Write data
+
+            // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
-            // if done with this permutation run, check if it's the only remaining one
+            // If done with this permutation run, check if it's the only remaining one
             if done {
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
@@ -268,14 +299,13 @@ impl PermComputation for ComputationEAPerm {
                 }
             }
 
-            let generation = self.generation_count;
             let fitness = population.get_fittest().get_fitness();
-            let mut solution = population.get_fittest().get_solution().clone();
-            for gene in solution.iter_mut() {
+            let mut solution_vec = population.get_fittest().get_solution().clone();
+            for gene in solution_vec.iter_mut() {
                 *gene += 1.
             }
             multi_lock.measurements[self.index] = fitness;
-            multi_lock.solutions[self.index] = solution.clone();
+            multi_lock.solutions[self.index] = solution_vec.clone();
             multi_lock.done = done;
             multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
@@ -299,39 +329,20 @@ impl PermComputation for ComputationEAPerm {
 
             let data: PermGenData = PermGenData {
                 done,
-                generation,
+                generation: self.current_generation,
                 measurement: fitness,
-                solution,
+                solution: solution_vec,
                 optimal_measurement: optimal_fitness,
                 absolute_difference,
                 percentage_difference,
                 time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
+            // Acquire the lock in order to write to the state variable
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
-
-            if !sent_immutable_data {
-                match self.problem_instance {
-                    ProblemInstances::TSP(_) => {
-                        let mut tsp_instance_lock = state.nodes.lock().unwrap();
-                        *tsp_instance_lock = population.get_fittest().get_instance_graph_nodes();
-                        drop(tsp_instance_lock);
-                    }
-                    ProblemInstances::Benchmark => {
-                        panic!("Benchmark problem is not supported in the permutation searchspace")
-                    }
-                    ProblemInstances::KS(_) => {
-                        panic!("Benchmark problem is not supported in the permutation searchspace")
-                    }
-                }
-                sent_immutable_data = true;
-            }
-
             drop(next_lock);
-
             gen_data_lock.push_back(data);
-
             drop(gen_data_lock);
         }
     }
@@ -365,7 +376,7 @@ impl ComputationEAPerm {
             _ => panic!("Unknown problem type"),
         };
         Self {
-            generation_count: 0,
+            current_generation: 0,
             mu: setup.mu,
             lambda: setup.mu,
             mutate_method: string_to_mutate_enum(setup.mutate_method),
@@ -389,13 +400,12 @@ impl ComputationEAPerm {
         self.index = index;
     }
 
-    /// Calls crossover_main with the parents given as argument and the crossover method of the object it's called upon.
-    pub fn crossover(&self, parents: Vec<PermSolution>) -> PermSolution {
-        ComputationEAPerm::crossover_main(parents, &self.crossover_method)
-    }
-    /// Performs crossover using the parents and crossover specified by the arguments.
-    /// Takes two arguments.
-    /// Can also be called using the method 'crossover' which only takes one argument but requires a ComputationEAPerm object.
+    /// Performs the crossover operation and returns the newly made solution
+    ///
+    /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
+    /// # Arguments
+    /// * `crossover_func` - the crossover function to use
+    /// * `parents` - the parents to the new solution
     pub fn crossover_main(
         parents: Vec<PermSolution>,
         crossover_method: &CrossOverFunction,
@@ -440,11 +450,17 @@ impl ComputationEAPerm {
         }
     }
 
+    /// Creates a new solution
+    ///
+    /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
+    /// Arguments
+    /// * `parents` - the parents of the solution
+    /// * `crossover_func` - the crossover function to use
     pub fn create_new_solution(
         parents: Vec<PermSolution>,
-        crossover_method: &CrossOverFunction,
+        crossover_func: &CrossOverFunction,
     ) -> PermSolution {
-        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, crossover_method);
+        let mut clone: PermSolution = ComputationEAPerm::crossover_main(parents, crossover_func);
         clone.mutate();
         clone
     }

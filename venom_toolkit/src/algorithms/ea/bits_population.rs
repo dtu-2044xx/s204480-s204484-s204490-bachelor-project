@@ -102,6 +102,11 @@ impl BitsPopulation {
             fittest,
         }
     }
+
+    /// Sets the population's fittest solution to the given `solution`
+    pub fn set_fittest(&mut self, solution: BitsSolution) {
+        self.fittest = solution;
+    }
 }
 
 #[cfg(test)]
