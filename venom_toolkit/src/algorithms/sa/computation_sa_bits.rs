@@ -109,9 +109,10 @@ impl BitComputation for ComputationSABits {
             ProblemInstances::TSP(_) => panic!("TSP is not supported in the bitstring searchspace"),
         }
 
-        // Save the bitstring size in the state variable
+        // Optionally save some immutable data to the state variable
         match self.problem_instance {
             ProblemInstances::Benchmark => {
+                // Save the bitstring size in the state variable
                 let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
                 *bitstr_size_front_lock = solution.get_solution().len();
                 drop(bitstr_size_front_lock);
