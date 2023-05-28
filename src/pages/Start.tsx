@@ -1,8 +1,11 @@
+/** Primarily written by Mathias (s204480) */
 import {Button, Stack} from "@mantine/core";
 import {appShellPropsSetter} from "../components/AppShellProps";
 import FilePicker from "../components/FilePicker";
 import {useState} from "react";
 import {Link} from "react-router-dom";
+import {permutationProblems} from "../functions";
+import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
 
 export default function Start(): JSX.Element {
 	appShellPropsSetter({
@@ -16,17 +19,22 @@ export default function Start(): JSX.Element {
 		}
 	});
 
-	const [JSON, setJSON] = useState<JSON>();
-	const [problem, setProblem] = useState<string>("");
+	const [problemType, setProblemType] = useState<string>(permutationProblems.tsp);
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
 
 	return (
-		<Stack>
-			<FilePicker setJSON={setJSON} setProblem={setProblem} />
+		<Stack id="start-page" style={{height: "100%"}}>
+			<FilePicker
+				setJSON={setFileDataIn}
+				setProblem={setProblemType}
+				setFileIsPreComputed={setPreComputed}
+			/>
 			<Button<typeof Link>
-				to="/ComputationTSP"
-				state={{fileDataIn: JSON}}
+				to={"/Computation" + problemType.toUpperCase()}
+				state={{fileDataIn}}
 				component={Link}
-				disabled={problem !== "json"}
+				disabled={!preComputed}
 			>
 				GO
 			</Button>

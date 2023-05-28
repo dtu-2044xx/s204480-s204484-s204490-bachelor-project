@@ -1,7 +1,7 @@
 import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
-class SetupBenchmarkACO {
+class SetupBenchmarkMMAS {
 	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
@@ -23,12 +23,12 @@ class SetupBenchmarkACO {
 	}
 
 	async open(): Promise<void> {
-		await $("#SetupBenchmarkACO").click();
+		await $("#SetupBenchmarkMMAS").click();
 	}
 }
 
-describe("ACO benchmark setup page", () => {
-	const page = new SetupBenchmarkACO();
+describe("MMAS benchmark setup page", () => {
+	const page = new SetupBenchmarkMMAS();
 
 	beforeEach(async () => {
 		await page.open();

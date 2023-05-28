@@ -14,7 +14,7 @@ const cargoConfig = parse(readFileSync(resolve(srcTauri, "Cargo.toml"), "utf-8")
 const cargoName: string = cargoConfig.package.name;
 // create the path to the expected application binary
 const releaseApp = resolve(
-	srcTauri,
+	projectRoot,
 	"target",
 	"release",
 	onWindows ? `${cargoName}.exe` : cargoName
@@ -76,7 +76,7 @@ export const config = {
 		// ensure the release app has been built
 		console.log("Building backend");
 		const cargoBuildResult = spawnSync("cargo", ["build", "--release"], {
-			cwd: srcTauri,
+			cwd: projectRoot,
 			stdio: "pipe",
 			encoding: "utf-8"
 		});

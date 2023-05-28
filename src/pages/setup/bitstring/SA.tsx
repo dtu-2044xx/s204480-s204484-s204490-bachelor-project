@@ -1,22 +1,45 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import type {SABitsSetup} from "../../../rustTypes";
+import type {BenchFileData, KSFileData, SABitsSetup, TSPFileData} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {coolingSchedules, mutationMethods, premadeBitstringFiles} from "../../../functions";
+import {
+	coolingSchedules,
+	mutationFunctions,
+	premadeBitstringFiles,
+	bitstringProblems
+} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
-import {bitstringProblems} from "../../../interfaces";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBitstringSA(): JSX.Element {
+export default function SetupBitstringSA(settings: Settings): JSX.Element {
+	// Default values
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
-	const defaultMutationFunction = mutationMethods[2].value;
+	const defaultMutationFunction = mutationFunctions[2].value;
+	const defaultMutationProbability = 0;
 	const defaultAmountOfRuns = 1;
-	const defaultMutationProbability = 0; // gets set in backend to 1 / bitstring-size, if probability is 0
 	const defaultFilePath = "test.ks";
 	const defaultProblem = bitstringProblems.ks;
 	const dirBitLib = "BitLib/";
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Determines if the data of the run should be shown in real time or when the run is finished */
+	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<SABitsSetup>({
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
@@ -28,16 +51,8 @@ export default function SetupBitstringSA(): JSX.Element {
 		path: dirBitLib + defaultFilePath,
 		problemType: defaultProblem
 	});
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
-	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "SA Bitstring Setup",
 		footer: {
@@ -49,25 +64,80 @@ export default function SetupBitstringSA(): JSX.Element {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					disabled={preComputed}
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+				<Button
+					onClick={() => {
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
+
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"BitsSetup":{"SABitsSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
+					}}
+				>
+					Execute run on cluster
+				</Button>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startSA,
+			start: preComputed
+				? () => {
+						console.log(
+							"Going to page: ",
+							"/Computation" + setupObj.problemType.toUpperCase()
+						);
+				  }
+				: startSA,
 			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBitMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
-			problem: setupObj.problemType
+				setupObj.amountOfRuns > 1 && !preComputed
+					? "/ComputationMultiple"
+					: "/Computation" + String(setupObj.problemType.toUpperCase()),
+			state: {fileDataIn, turnOffComputationPage, type: "Bitstring"},
+			problem: setupObj.problemType,
+			preComputed
 		}
 	});
 
-	/* When called it starts the EA computation with the user's parameters. */
+	/* When called it starts the SA computation with the user's parameters. */
 	function startSA(): void {
 		invoke("setup_bit_sa", {setup: setupObj})
 			.then(() => {
@@ -100,7 +170,7 @@ export default function SetupBitstringSA(): JSX.Element {
 	return (
 		<Stack>
 			<FilePicker
-				buttonText="Choose Problem"
+				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
 				}}
@@ -108,14 +178,14 @@ export default function SetupBitstringSA(): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={defaultFilePath}
-				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
-					<TextWithTooltip text="Premade files" info="Premade bitstring problem files" />
+					<TextWithTooltip label="Premade files" info="Premade bitstring problem files" />
 				}
 				placeholder={setupObj.path.slice(
 					setupObj.path.lastIndexOf("/") + 1,
@@ -124,6 +194,7 @@ export default function SetupBitstringSA(): JSX.Element {
 				data={premadeBitstringFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
+					setPreComputed(false);
 					setSetupObj({
 						...setupObj,
 						path: dirBitLib + val ?? defaultFilePath,
@@ -143,16 +214,17 @@ export default function SetupBitstringSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="temp"
+						id="startTemperature"
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Start Temperature"
+								label="Start Temperature"
 								info="A start temperature of 0 sets the start temperature to the number of bits squared"
 							/>
 						}
 						placeholder={String(defaultStartTemperature)}
 						min={0}
+						precision={2}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,
@@ -167,8 +239,8 @@ export default function SetupBitstringSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Cooling Schedule"
-								info="Method used for decreasing the temperature."
+								label="Cooling Schedule"
+								info="Function used for decreasing the temperature."
 							/>
 						}
 						placeholder={String(defaultCoolingSchedule)}
@@ -180,7 +252,7 @@ export default function SetupBitstringSA(): JSX.Element {
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -189,12 +261,12 @@ export default function SetupBitstringSA(): JSX.Element {
 						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
-								info="Method used for mutating offspring."
+								label="Mutation function"
+								info="Function used for mutating offspring."
 							/>
 						}
 						placeholder={defaultMutationFunction}
-						data={[mutationMethods[2], mutationMethods[0], mutationMethods[1]]}
+						data={[mutationFunctions[2], mutationFunctions[0], mutationFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
@@ -202,22 +274,35 @@ export default function SetupBitstringSA(): JSX.Element {
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="mutateProb"
-						disabled={preComputed}
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationFunctions[0].value &&
+							setupObj.mutationFunc !== mutationFunctions[1].value
+						}
 						label={
 							<TextWithTooltip
-								text="Mutation Probability"
-								info="Probability of flipping each bit."
+								label="Mutation Probability"
+								info={`Probability of flipping each bit. Only used with "${
+									mutationFunctions[0].label === undefined
+										? mutationFunctions[0].value
+										: mutationFunctions[0].label
+								}" and "${
+									mutationFunctions[1].label === undefined
+										? mutationFunctions[1].value
+										: mutationFunctions[1].label
+								}"`}
 								important="0 sets it to default."
 							/>
 						}
 						placeholder={String(defaultMutationProbability)}
 						min={0}
+						max={1}
+						precision={3}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,
@@ -229,10 +314,11 @@ export default function SetupBitstringSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}
@@ -240,16 +326,6 @@ export default function SetupBitstringSA(): JSX.Element {
 						min={1}
 						onChange={(val: number) => {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

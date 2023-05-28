@@ -1,28 +1,46 @@
-import {Stack, NumberInput, Select, Grid, Checkbox} from "@mantine/core";
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
+import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
-import type {EABitsSetup} from "../../../rustTypes";
+import type {BenchFileData, EABitsSetup, KSFileData, TSPFileData} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {crossoverMethods, fitnessFunctions, mutationMethods} from "../../../functions";
+import {crossoverFunctions, fitnessFunctions, mutationFunctions} from "../../../functions";
+import FilePicker from "../../../components/FilePicker";
+import {type Settings} from "../../SettingsPage";
 
-export default function SetupBenchmarkEA(): JSX.Element {
+export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
+	// Default values
 	const defaultMu = 1;
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
-	const defaultMutationFunc = mutationMethods[0].value;
-	const defaultCrossoverMethod = crossoverMethods[0].value;
+	const defaultMutationFunc = mutationFunctions[0].value;
+	const defaultMutationProbability = 0;
+	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
 	const defaultAmountOfRuns = 1;
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/** If a file was uploaded it is stored here */
+	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	/** Determines if a precomputed file was uploaded */
+	const [preComputed, setPreComputed] = useState<boolean>(false);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<EABitsSetup>({
 		mu: defaultMu,
 		lambda: defaultLambda,
 		bitstrSize: defaultBitstrSize,
 		fitnessFunc: defaultFitnessFunc,
 		mutationFunc: defaultMutationFunc,
+		mutationProbability: defaultMutationProbability,
 		amountOfRuns: defaultAmountOfRuns,
 		path: "",
 		problemType: "benchmark",
@@ -31,12 +49,10 @@ export default function SetupBenchmarkEA(): JSX.Element {
 		genCount: 0,
 		timeLimit: 0,
 		isPlusEa: defaultIsPlusEA,
-		crossoverFunc: defaultCrossoverMethod
+		crossoverFunc: defaultCrossoverFunc
 	});
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
+
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "EA Benchmark Setup",
 		footer: {
@@ -48,20 +64,70 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					id="turnOffComputationPage"
+					disabled={preComputed}
+					label="Turn off computation page"
+					checked={turnOffComputationPage}
+					onChange={(event) => {
+						setTurnOffComputationPage(event.currentTarget.checked);
+					}}
+				/>
+				<Button
+					onClick={() => {
+						invoke<boolean>("check_cluster_status")
+							.then((clusterReady) => {
+								if (!clusterReady) {
+									setValidityLabel(
+										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
+
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"BitsSetup":{"EABitsSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
+					}}
+				>
+					Execute run on cluster
+				</Button>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
-			start: startEA,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark",
-			state: {turnOffComputationPage}
+			start: preComputed
+				? () => {
+						console.log("Going to page: /ComputationBenchmark");
+				  }
+				: startEA,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
+			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
+			problem: "benchmark",
+			preComputed
 		}
 	});
 
@@ -104,11 +170,23 @@ export default function SetupBenchmarkEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
+			<FilePicker
+				buttonText="Upload precomputed file"
+				setFilePath={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
+				}}
+				setProblem={(val: string) => {
+					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
+				}}
+				defaultFilePath={""}
+				setJSON={setFileDataIn}
+				setFileIsPreComputed={setPreComputed}
+			/>
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						label={<TextWithTooltip text="µ (mu)" info="Population size." />}
+						label={<TextWithTooltip label="µ (mu)" info="Population size." />}
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
@@ -120,7 +198,7 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						label={<TextWithTooltip text="λ (lambda)" info="Offspring size." />}
+						label={<TextWithTooltip label="λ (lambda)" info="Amount of offsprings" />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -131,9 +209,10 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="bitStrSize"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Bitstring size"
+								label="Bitstring size"
 								info="The amount of bits solutions consist of."
 							/>
 						}
@@ -147,48 +226,85 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
-								info="Pick which mutation method should be used."
+								label="Mutation function"
+								info="Pick which mutation function should be used."
 							/>
 						}
 						placeholder={defaultMutationFunc}
-						data={[mutationMethods[0], mutationMethods[1], mutationMethods[2]]}
+						data={[mutationFunctions[0], mutationFunctions[1], mutationFunctions[2]]}
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mutationFunc: val ?? defaultMutationFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
+					/>
+				</Grid.Col>
+				<Grid.Col md={6}>
+					<NumberInput
+						id="mutatationProbability"
+						disabled={
+							setupObj.mutationFunc !== mutationFunctions[0].value &&
+							setupObj.mutationFunc !== mutationFunctions[1].value
+						}
+						label={
+							<TextWithTooltip
+								label="Mutation Probability"
+								info={`Probability of flipping each bit. Only used with "${
+									mutationFunctions[0].label === undefined
+										? mutationFunctions[0].value
+										: mutationFunctions[0].label
+								}" and "${
+									mutationFunctions[1].label === undefined
+										? mutationFunctions[1].value
+										: mutationFunctions[1].label
+								}"`}
+								important="0 sets it to default."
+							/>
+						}
+						placeholder={String(defaultMutationProbability)}
+						min={0}
+						max={1}
+						precision={3}
+						onChange={(val: number) => {
+							setSetupObj({
+								...setupObj,
+								mutationProbability: val ?? defaultMutationProbability
+							});
+						}}
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Crossover method"
-								info="Method used for mixing parents to create offspring"
+								label="Crossover function"
+								info="Function used for mixing parents to create offspring"
 							/>
 						}
-						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[1]]}
+						placeholder={defaultCrossoverFunc}
+						data={[crossoverFunctions[0], crossoverFunctions[1]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								crossoverFunc: val ?? defaultCrossoverMethod
+								crossoverFunc: val ?? defaultCrossoverFunc
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="fitnessFunc"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Fitness function"
+								label="Fitness function"
 								info="Pick which fitness function to use."
 							/>
 						}
@@ -198,15 +314,16 @@ export default function SetupBenchmarkEA(): JSX.Element {
 							setSetupObj({...setupObj, fitnessFunc: val ?? defaultFitnessFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
+						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="EA type"
+								label="EA type"
 								info="Type of EA determining if parents can be part of following generation."
 							/>
 						}
@@ -223,10 +340,11 @@ export default function SetupBenchmarkEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
+						disabled={preComputed}
 						hideControls
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}
@@ -234,16 +352,6 @@ export default function SetupBenchmarkEA(): JSX.Element {
 						min={1}
 						onChange={(val: number) => {
 							setSetupObj({...setupObj, amountOfRuns: val ?? defaultAmountOfRuns});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

@@ -1,7 +1,7 @@
 import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
-class SetupPermutationACO {
+class SetupPermutationMMAS {
 	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
@@ -63,12 +63,12 @@ class SetupPermutationACO {
 	}
 
 	async open(): Promise<void> {
-		await $("#SetupPermutationACO").click();
+		await $("#SetupPermutationMMAS").click();
 	}
 }
 
-describe("ACO permutation setup page", () => {
-	const page = new SetupPermutationACO();
+describe("MMAS permutation setup page", () => {
+	const page = new SetupPermutationMMAS();
 
 	beforeEach(async () => {
 		await page.open();
@@ -142,10 +142,11 @@ describe("ACO permutation setup page", () => {
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("Should not be able be able to use the cluster, if its offline", async () => {
+			await $("#infoBtn").click();
 			await page.genCount.setValue(1);
 			await page.clusterComputation.click();
 			await expect(page.validity).toHaveText(
-				"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+				"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});

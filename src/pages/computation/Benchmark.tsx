@@ -1,102 +1,91 @@
+/** File written by everyone */
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
-import FitnessPlot from "../../components/FitnessPlot";
-import type {data_point} from "../../interfaces";
-import {strToBits} from "../../functions";
-import type {BitGenData} from "../../rustTypes";
+import MeasurementPlot from "../../components/MeasurementPlot";
+import {exportData, strToBits} from "../../functions";
+import type {BenchFileData, BitGenData, DataPoint} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
-import BenchmarkGraph from "../../components/BenchmarkGraph";
+import Hypercube from "../../components/Hypercube";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
-import {LoadingOverlay} from "@mantine/core";
+import {Button, LoadingOverlay} from "@mantine/core";
 
 export default function ComputationBenchmark(): JSX.Element {
+	/** Used to receive data from the previously visited page */
 	const location = useLocation();
+	/** Indicates that all of the data has been received from the backend */
 	const [done, setDone] = useState<boolean>(false);
+	/** The size of the bitstring used in the current computation */
 	const [bitstrSize, setBitstrSize] = useState<number>(0);
+	/** The list of the best solution per generation */
 	const [solutions, setSolutions] = useState<number[][]>([[]]);
-	const [optimalSol, setOptimalSol] = useState<number[]>([]);
-	const [fitnesses, setFitnesses] = useState<data_point[]>([]);
+	/** A list of x,y coordinates used by the measurement plot. On this page its a plot of fitness over generations */
+	const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
+	/** How much CPU time was used for the computation, measured by the backend */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
-	const [hisGen, setHisGen] = useState<number>(-1);
-	const [bestFitness, setBestFitness] = useState<number>(0);
+	/** Indicates which solutions from the `solutions` list, should be drawn. */
+	const [whichSolutionsToDraw, setWhichSolutionsToDraw] = useState<number>(-1);
+	/** The measurement value of the latest generation */
+	const [currentMeasurement, setCurrentMeasurement] = useState<number>(0);
 	/* Whether or not the loading overlay should be shown (used when not showing computation) */
 	const [showOverlay, setShowOverlay] = useState<boolean>(false);
+	/* A local variable used to indicate whether or not to stop requesting for data */
 	let doneRequesting = false;
+	/* A local variable used to update the `solutions` state array */
 	const solutionHistory: number[][] = [];
+	/* A local variable used to update the bitstrSize state variable */
 	let bitSize = 0;
-
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
+	/** Data file that contains all of the state variable values. This is what the user can download */
+	const fileDataOut: BenchFileData = {
+		problemType: "benchmark",
+		bitstrSize,
+		solutions,
+		dataPoints,
+		timeSpent,
+		bestFitness: currentMeasurement
+	};
 
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "Benchmark",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
+			asideData: false,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false
 		},
+		asideExtra: (
+			/** Download button */
+			<Button
+				mb="lg"
+				disabled={!done}
+				onClick={() => {
+					exportData(fileDataOut);
+				}}
+			>
+				Download
+			</Button>
+		),
 		footer: {
 			data: [
 				{description: "Bit-string size", value: bitstrSize},
 				{description: "CPU time [ms]", value: timeSpent},
-				{description: "Fitness", value: bestFitness}
+				{description: "Fitness", value: currentMeasurement}
 			],
 			loading: !done
 		},
 		stopBackendFunc: stopBit
 	});
 
-	function fetchFromBackend(): void {
-		if (doneRequesting) {
-			clearInterval(intervalId);
-		} else {
-			if (bitSize === 0) {
-				invoke<number>("get_bitstr_size")
-					.then((size) => {
-						bitSize = size;
-						setBitstrSize(bitSize);
-						setOptimalSol(new Array(size).fill(1));
-					})
-					.catch((err) => {
-						console.log(err);
-					});
-			}
-			invoke<BitGenData[]>("get_bit_gens")
-				.then((data) => {
-					console.log(data);
-					data.forEach((gen) => {
-						setDone(gen.done);
-						doneRequesting = gen.done;
-
-						let b: string = "";
-						gen.solution.forEach((byte) => {
-							b = b.concat((byte >>> 0).toString(2));
-						});
-
-						const str = strToBits(b, bitSize);
-						solutionHistory.push(str);
-						setTimeSpent(gen.timeSpent);
-						setFitnesses((previousFitnesses) => [
-							...previousFitnesses,
-							{genS: String(gen.generation), fitness: gen.fitness}
-						]);
-						setBestFitness(gen.fitness);
-					});
-					setSolutions(solutionHistory);
-				})
-				.catch(() => {
-					console.log("Failed to send request to backend.");
-				});
-		}
-	}
-
-	/* After the initial render, start requesting data from the backend */
+	/* After the initial render, the following is executed */
 	useEffect(() => {
+		/** If the user chose to turn off the computation page's constant updates, then it will listen for the backend to say its done. Only then will it fetch the data */
 		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
 		if (turnOffComputationPage) {
 			setShowOverlay(true);
@@ -109,31 +98,90 @@ export default function ComputationBenchmark(): JSX.Element {
 			});
 			return;
 		}
-		intervalId = setInterval(() => {
-			fetchFromBackend();
-		}, 30);
-		return () => {
-			clearInterval(intervalId);
-		};
+		/** If the user chose to upload a precomputed file, then its data is used, otherwise the page begins fetching from the backend continuously */
+		const fileDataIn: BenchFileData = location.state?.fileDataIn;
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
+		} else {
+			setBitstrSize(fileDataIn.bitstrSize);
+			setSolutions(fileDataIn.solutions);
+			setDataPoints(fileDataIn.dataPoints);
+			setTimeSpent(fileDataIn.timeSpent);
+			setCurrentMeasurement(fileDataIn.bestFitness);
+			setDone(true);
+		}
 	}, []);
 
-	const sol = hisGen < 0 ? solutions : solutions.slice(0, Number(hisGen) + 1);
+	function fetchFromBackend(): void {
+		if (doneRequesting) {
+			/** Stops the timer when all data has been received */
+			clearInterval(intervalId);
+		} else {
+			/** If the bitstring size is unknown, then it gets fetched */
+			if (bitSize === 0) {
+				invoke<number>("get_bitstr_size")
+					.then((size) => {
+						bitSize = size;
+						setBitstrSize(bitSize);
+					})
+					.catch((err) => {
+						console.log(err);
+					});
+			}
+			/** Continuously fetches data from the backend  */
+			invoke<BitGenData[]>("get_bit_gens")
+				.then((data) => {
+					console.log(data);
+					data.forEach((gen) => {
+						/** The last generation will set done to true, indicating that no more generation will be sent */
+						setDone(gen.done);
+						doneRequesting = gen.done;
+
+						/** The solution is given as a list of numbers, that are between 0 and 255 (a byte)
+						 * Each of these bytes are converted to their binary representation and concatenated together
+						 * This is then pushed to the local solutionHistory variable
+						 */
+						let b: string = "";
+						gen.solution.forEach((byte) => {
+							b = b.concat((byte >>> 0).toString(2));
+						});
+						const str = strToBits(b, bitSize);
+						solutionHistory.push(str);
+
+						setTimeSpent(gen.timeSpent);
+						setDataPoints((previousMeasurements) => [
+							...previousMeasurements,
+							{xAxis: String(gen.generation), measurement: gen.measurement}
+						]);
+						setCurrentMeasurement(gen.measurement);
+					});
+					setSolutions(solutionHistory);
+				})
+				.catch(() => {
+					console.log("Failed to send request to backend.");
+				});
+		}
+	}
+
+	/** The slice of `solutions` that needs to be drawn */
+	const sol =
+		whichSolutionsToDraw < 0 ? solutions : solutions.slice(0, Number(whichSolutionsToDraw) + 1);
 
 	/* The HTML for the page */
 	return (
 		<div className="benchmark-container">
 			<div className="benchmark-top">
-				<BenchmarkGraph
-					bitstrSize={bitstrSize}
-					optimalSol={optimalSol}
-					solutions={sol}
-					done={done}
-				/>
+				<Hypercube bitstrSize={bitstrSize} solutions={sol} />
 			</div>
 			<div className="benchmark-bot">
-				<FitnessPlot data={fitnesses} setHisGen={setHisGen} />
+				<MeasurementPlot data={dataPoints} setHisGen={setWhichSolutionsToDraw} />
 			</div>
-			<LoadingOverlay visible={showOverlay} overlayBlur={2} />
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }
