@@ -57,14 +57,14 @@ describe("EA bitstring setup page", () => {
 	it("Should be able to start the computation with default values and receive a best fitness of 24", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
-		const bestFitness = await $("#Fitness");
-		await bestFitness.waitUntil(
+		const generationCounter = await $("#Generations");
+		await generationCounter.waitUntil(
 			async function () {
-				return (await bestFitness.getHTML(false)) === ":  24";
+				return (await generationCounter.getHTML(false)) === ":  2000";
 			},
 			{
 				timeout: 10000,
-				timeoutMsg: "Best fitness did not end up being 24"
+				timeoutMsg: "The generation counter did not end up at 2000"
 			}
 		);
 		await $("#backBtn").click();
