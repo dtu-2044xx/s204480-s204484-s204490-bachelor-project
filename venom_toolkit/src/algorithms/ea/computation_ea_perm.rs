@@ -403,7 +403,7 @@ impl ComputationEAPerm {
     /// Performs the crossover operation and returns the newly made solution
     ///
     /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
-    /// 
+    ///
     /// Fitness is automatically calculated for the new solution
     /// # Arguments
     /// * `crossover_func` - the crossover function to use

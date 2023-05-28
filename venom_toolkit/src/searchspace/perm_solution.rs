@@ -199,7 +199,11 @@ impl PermSolution {
         }
     }
 
-    /// Creates a new PermSolution where each edge in the graph has a certain probability of being chosen. Used by MMAS
+    /// Creates a new PermSolution where each edge in the graph has a certain probability of being chosen.
+    ///
+    /// The fitness value will default to 0.
+    ///
+    /// Used by MMAS
     /// # Arguments
     /// * `problem_instance` - The run's problem whic is used to determine how to make the solution
     /// * `alpha` - the MMAS alpha value
