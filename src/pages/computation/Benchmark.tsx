@@ -175,12 +175,12 @@ export default function ComputationBenchmark(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<div className="benchmark-container">
-			<div className="benchmark-top">
-				<Hypercube bitstrSize={bitstrSize} solutions={sol} />
-			</div>
-			<div className="benchmark-bot">
-				<MeasurementPlot data={dataPoints} setHisGen={setWhichSolutionsToDraw} />
-			</div>
+			<Hypercube className="benchmark-top" bitstrSize={bitstrSize} solutions={sol} />
+			<MeasurementPlot
+				className="benchmark-bot"
+				data={dataPoints}
+				setHisGen={setWhichSolutionsToDraw}
+			/>
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);

@@ -9,9 +9,10 @@ import {useEffect} from "react";
 let maxRepPos: number = 0;
 let maxNewPos: number = 0;
 
-interface drawingData {
+interface hypercubeProps {
 	bitstrSize: number;
 	solutions: number[][];
+	className?: string;
 }
 
 /**
@@ -204,7 +205,7 @@ class Generation {
 	}
 }
 
-export default function Hypercube({bitstrSize, solutions}: drawingData): JSX.Element {
+export default function Hypercube({bitstrSize, solutions, className}: hypercubeProps): JSX.Element {
 	useEffect(() => {
 		return () => {
 			maxRepPos = 0;
@@ -309,9 +310,7 @@ export default function Hypercube({bitstrSize, solutions}: drawingData): JSX.Ele
 			generation.colorFill();
 			generation.display();
 		});
-
-		// console.log(generations);
 	};
 
-	return <Sketch setup={setup} windowResized={windowResized} draw={draw} />;
+	return <Sketch className={className} setup={setup} windowResized={windowResized} draw={draw} />;
 }
