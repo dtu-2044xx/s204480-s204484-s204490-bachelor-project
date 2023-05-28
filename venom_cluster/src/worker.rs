@@ -1,5 +1,7 @@
 // File written by Gustav (s204490)
 use clap::Parser;
+use log::{error, info, LevelFilter};
+use simple_logging::log_to_file;
 use std::{
     collections::VecDeque,
     net::IpAddr,
@@ -42,8 +44,7 @@ struct Worker {
 impl Handler for Worker {
     /// Upon establishing a connection to the central node, it tells it that its a worker
     fn on_open(&mut self, _: Handshake) -> Result<(), ws::Error> {
-        println!("Connected to central");
-
+        info!("Connected to central");
         let state = MessageContent::WorkerConnected;
         let json = serde_json::to_string(&state).unwrap();
         let _ = self.out.send(json);
@@ -65,6 +66,7 @@ impl Handler for Worker {
                             beta,
                             phero,
                         } => {
+                            info!("Received a request to make MMAS solutions");
                             let mut sols: Vec<PermSolution> = vec![];
                             for _ in 0..amount {
                                 sols.push(ComputationMMASPerm::create_new_solution(
@@ -84,6 +86,7 @@ impl Handler for Worker {
                             parents,
                             crossover_function: crossover_method,
                         } => {
+                            info!("Received a request to make EA solutions");
                             let mut sols: Vec<PermSolution> = vec![];
                             for _ in 0..amount {
                                 sols.push(ComputationEAPerm::create_new_solution(
@@ -100,6 +103,7 @@ impl Handler for Worker {
                             let state = MessageContent::AskedForWork;
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
+                            info!("Got notified that work is available, now asked for some");
                         }
                         // A setup object that this worker should compute from start to finish
                         MessageContent::SetupObj(setup) => {
@@ -127,6 +131,7 @@ impl Handler for Worker {
                                     // Run the appropiate algorithm
                                     match perm_setup {
                                         venom_toolkit::enumerators::PermSetupEnum::EAPermSetup(mut setup) => {
+                                            info!("Received an EA perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
                                             setup.cluster_computation = false;
                                             setup.file_path = format!("src-tauri/{}", setup.file_path);
@@ -135,6 +140,7 @@ impl Handler for Worker {
                                             ea.run(&perm_state);
                                         }
                                         venom_toolkit::enumerators::PermSetupEnum::MMASPermSetup(mut setup) => {
+                                            info!("Received an MMAS perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
                                             setup.cluster_computation = false;
                                             setup.file_path = format!("src-tauri/{}", setup.file_path);
@@ -143,6 +149,7 @@ impl Handler for Worker {
                                             mmas.run(&perm_state);
                                         }
                                         venom_toolkit::enumerators::PermSetupEnum::SAPermSetup(mut setup) => {
+                                            info!("Received an SA perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
                                             setup.file_path = format!("src-tauri/{}", setup.file_path);
                                             let mut sa = ComputationSAPerm::new(setup);
@@ -192,6 +199,7 @@ impl Handler for Worker {
                                             let state = MessageContent::TSPFileData(filedata);
                                             let json = serde_json::to_string(&state).unwrap();
                                             let _ = self.out.send(json);
+                                            info!("Sent tsp data file to central");
                                         }
                                         _ => panic!(
                                             "Unknown problem for the permutation searchspace"
@@ -218,6 +226,7 @@ impl Handler for Worker {
                                     // Run the appropiate algorithm
                                     match bits_setup {
                                         venom_toolkit::enumerators::BitsSetupEnum::EABitsSetup(mut setup) => {
+                                            info!("Received an EA bits setup object, now running it");
                                             setup.path = format!("src-tauri/{}", setup.path);
                                             match setup.problem_type.as_str() {
                                                 "benchmark" => {
@@ -235,6 +244,7 @@ impl Handler for Worker {
                                             ea.run(&bit_state);
                                         }
                                         venom_toolkit::enumerators::BitsSetupEnum::MMASBitsSetup(setup) => {
+                                            info!("Received an MMAS bits setup object, now running it");
                                             is_bench_run = true;
                                             problem_type = "benchmark".to_string();
                                             let mut mmas = ComputationMMASBits::new(setup);
@@ -242,6 +252,7 @@ impl Handler for Worker {
                                             mmas.run(&bit_state);
                                         }
                                         venom_toolkit::enumerators::BitsSetupEnum::SABitsSetup(mut setup) => {
+                                            info!("Received an SA bits setup object, now running it");
                                             setup.path = format!("src-tauri/{}", setup.path);
                                             match setup.problem_type.as_str() {
                                                 "benchmark" => {
@@ -302,6 +313,7 @@ impl Handler for Worker {
                                         let state = MessageContent::BenchFileData(filedata);
                                         let json = serde_json::to_string(&state).unwrap();
                                         let _ = self.out.send(json);
+                                        info!("Sent benchmark data file to central");
                                     } else {
                                         // Check which bitstring problem was computed
                                         match problem_type.as_str() {
@@ -349,6 +361,7 @@ impl Handler for Worker {
                                                 let state = MessageContent::KSFileData(filedata);
                                                 let json = serde_json::to_string(&state).unwrap();
                                                 let _ = self.out.send(json);
+                                                info!("Sent knapsack data file to central");
                                             }
                                             _ => panic!(
                                                 "Unknown problem for the bitstring searchspace"
@@ -374,7 +387,7 @@ impl Handler for Worker {
                     }
                 }
                 Err(e) => {
-                    println!("Could not parse status: {}\n", e);
+                    error!("Could not parse status: {}\n", e);
                 }
             }
         }
@@ -383,6 +396,7 @@ impl Handler for Worker {
 }
 
 fn main() {
+    let _ = log_to_file("worker.log", LevelFilter::Info);
     let mut ip = "127.0.0.1".to_string();
     let mut port = 5556;
 
