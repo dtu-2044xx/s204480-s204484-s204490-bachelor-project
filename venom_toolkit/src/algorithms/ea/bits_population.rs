@@ -1,19 +1,19 @@
-use rand::seq::SliceRandom;
-
+// File written by Gustav (s204490)
+use super::Population;
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     problems::ProblemInstances,
     searchspace::{bits_solution::BitsSolution, Solution},
 };
+use rand::seq::SliceRandom;
 
-use super::Population;
-
-#[derive(Debug, PartialEq, Clone)]
+/// Struct for representing a population containing bitstring solutions
+#[derive(Debug)]
 pub struct BitsPopulation {
+    /// The population as a vector of `BitsSolution` objects
     population: Vec<BitsSolution>,
+    /// The fittest solution in the population
     fittest: BitsSolution,
-    fitness_func: FitnessFunction,
-    mutate_func: MutateFunction,
 }
 
 impl Population<BitsSolution> for BitsPopulation {
@@ -33,7 +33,6 @@ impl Population<BitsSolution> for BitsPopulation {
         self.fittest.clone()
     }
 
-    /// Returns `amount` TSPSolutionBits from the population
     fn select(&self, amount: usize) -> Vec<BitsSolution> {
         let mut rng = &mut rand::thread_rng();
         self.population
@@ -42,7 +41,6 @@ impl Population<BitsSolution> for BitsPopulation {
             .collect()
     }
 
-    /// Calculates the fitness for each `BitsSolution` in the population
     fn calculate_fitness(&mut self) {
         let mut best_fitness = -1.;
         for sol in &mut self.population {
@@ -54,17 +52,23 @@ impl Population<BitsSolution> for BitsPopulation {
         }
     }
 
-    /// Sorts the individuals in the population by their fitness.
-    /// Places the fittest solution first.
     fn sort_by_fitness(&mut self) {
         self.population
-            .sort_by(|a, b| a.get_fitness().partial_cmp(&b.get_fitness()).unwrap());
-        self.population.reverse();
+            .sort_by(|a, b| b.get_fitness().partial_cmp(&a.get_fitness()).unwrap());
     }
 }
 
 impl BitsPopulation {
-    /// Creates a new Population object with a given size. The bitstring size, fitness- and mutation function is also given.
+    /// Creates a new `BitsPopulation` based on the given arguments
+    ///
+    /// The fitness of the entire population is calculated by the constructor
+    /// # Arguments
+    /// * `population_size` - the total amount of solutions in the population
+    /// * `bits_size` - the size of the solutions' bitstring
+    /// * `fitness_func` - the fitness function the entire population has to use
+    /// * `mutate_func` - the mutation function the entire population has to use
+    /// * `mutation_probaility` - a constant some mutation functions use
+    /// * `problem_instance` - the problem the population is used for
     pub fn new(
         population_size: usize,
         bits_size: usize,
@@ -83,28 +87,19 @@ impl BitsPopulation {
                 problem_instance.clone(),
             ));
         }
-        let mut res = Self {
+        let mut population_obj = Self {
             fittest: population.clone()[0].clone(),
             population,
-            fitness_func,
-            mutate_func,
         };
-        res.calculate_fitness();
-        res
+        population_obj.calculate_fitness();
+        population_obj
     }
 
-    /// Create a PopulationTSPBits objects with specific value for each attribute
-    pub fn new_raw(
-        population: Vec<BitsSolution>,
-        fittest: BitsSolution,
-        fitness_func: FitnessFunction,
-        mutate_func: MutateFunction,
-    ) -> Self {
+    /// Create a `BitsPopulation` objects with specific value for each attribute
+    pub fn new_raw(population: Vec<BitsSolution>, fittest: BitsSolution) -> Self {
         Self {
             population,
             fittest,
-            fitness_func,
-            mutate_func,
         }
     }
 }
@@ -161,8 +156,6 @@ mod test {
         let population: BitsPopulation = BitsPopulation::new_raw(
             vec![tsp_sol_1.clone(), tsp_sol_2.clone(), tsp_sol_3.clone()],
             tsp_sol_1.clone(),
-            FitnessFunction::OneMax,
-            MutateFunction::EqualDistFlip,
         );
         assert_eq!(
             population.get_population(),
@@ -199,8 +192,6 @@ mod test {
         let population: BitsPopulation = BitsPopulation::new_raw(
             vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
             tsp_sol_1.clone(),
-            FitnessFunction::OneMax,
-            MutateFunction::EqualDistFlip,
         );
         assert_eq!(population.get_fittest(), tsp_sol_1);
     }
@@ -234,8 +225,6 @@ mod test {
         let mut population: BitsPopulation = BitsPopulation {
             population: vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
             fittest: tsp_sol_1,
-            fitness_func: FitnessFunction::OneMax,
-            mutate_func: MutateFunction::EqualDistFlip,
         };
         population.calculate_fitness();
         assert_eq!(population.population.get(0).unwrap().get_fitness(), 5.);
@@ -276,8 +265,6 @@ mod test {
         let population: BitsPopulation = BitsPopulation {
             population: vec![tsp_sol_1.clone(), tsp_sol_2, tsp_sol_3],
             fittest: tsp_sol_1,
-            fitness_func: FitnessFunction::OneMax,
-            mutate_func: MutateFunction::EqualDistFlip,
         };
         let selection: Vec<BitsSolution> = population.select(2);
         assert_eq!(selection.len(), 2);
@@ -316,8 +303,6 @@ mod test {
         let mut population_1: BitsPopulation = BitsPopulation::new_raw(
             vec![solution_1.clone(), solution_2, solution_3, solution_4],
             solution_1,
-            FitnessFunction::LeadingOnes,
-            MutateFunction::None,
         );
         population_1.sort_by_fitness();
         for i in 0..population_1.get_population().len() - 1 {
