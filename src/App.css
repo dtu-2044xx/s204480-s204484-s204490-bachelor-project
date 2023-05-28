@@ -1,4 +1,8 @@
 /* File written by Mathias (s204480) */
+:root {
+	overflow: hidden;
+}
+
 * {
 	box-sizing: border-box;
 	-ms-overflow-style: none;
@@ -157,7 +161,7 @@
 	width: 40%;
 }
 
-.test-container {
+.ks-plot-container {
 	position: absolute;
 	bottom: 20px;
 	height: 50%;

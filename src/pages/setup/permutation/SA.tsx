@@ -184,7 +184,6 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 
 	return (
 		<Stack>
-			<TSPMaker algorithmToRun="setup_perm_sa" setupObj={setupObj} />
 			<FilePicker
 				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
@@ -322,6 +321,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
+			<TSPMaker algorithmToRun="setup_perm_sa" setupObj={setupObj} />
 		</Stack>
 	);
 }

@@ -122,7 +122,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 									);
 								} else {
 									const ws = new WebSocket(
-										"ws://" + settings.settingsParam.centralIp
+										"ws://" + String(settings.settingsParam.centralIp)
 									);
 
 									ws.onopen = () => {
@@ -231,7 +231,6 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack>
-			<TSPMaker algorithmToRun="setup_perm_mmas" setupObj={setupObj} />
 			<FilePicker
 				buttonText="Upload problem or precomputed file"
 				setFilePath={(val: string) => {
@@ -520,6 +519,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
+			<TSPMaker algorithmToRun="setup_perm_mmas" setupObj={setupObj} />
 		</Stack>
 	);
 }

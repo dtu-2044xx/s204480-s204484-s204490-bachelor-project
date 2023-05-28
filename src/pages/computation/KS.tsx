@@ -175,7 +175,7 @@ export default function ComputationKnapsack(): JSX.Element {
 	return (
 		<div style={{height: "100%", width: "100%"}}>
 			<p>{sol}</p>
-			<div className="test-container">
+			<div className="ks-plot-container">
 				<MeasurementPlot data={dataPoints} setHisGen={setWhichSolutionsToDraw} />
 			</div>
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />

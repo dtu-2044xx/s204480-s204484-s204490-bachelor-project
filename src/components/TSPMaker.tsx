@@ -35,7 +35,6 @@ function startPerm(
 	algorithmToRun: string,
 	setupObj: EAPermSetup | MMASPermSetup | SAPermSetup
 ): void {
-	console.log("setupObj: ", setupObj);
 	invoke(algorithmToRun, {setup: setupObj})
 		.then(() => {
 			console.log("Successfully started ", algorithmToRun);
@@ -79,6 +78,7 @@ class Node {
 const nodes: Node[] = [];
 let isNotDone: boolean = true;
 let edges: number[][] = [];
+let tspMakerSetupObj: EAPermSetup | MMASPermSetup | SAPermSetup;
 
 interface TSPMakerProps {
 	setupObj: EAPermSetup | MMASPermSetup | SAPermSetup;
@@ -87,6 +87,7 @@ interface TSPMakerProps {
 
 export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX.Element {
 	const [update, setUpdate] = useState<number>(0);
+	tspMakerSetupObj = setupObj;
 
 	useEffect(() => {
 		if (nodes.length > 1) {
@@ -108,7 +109,6 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 							nodes[index - 1].y
 						]);
 					}
-					// console.log("Fetched data: ", data, "Nodes: ,", nodes, "Edges: ", edges);
 				})
 				.catch((err) => {
 					console.log("Failed to send permutation data request to backend: ", err);
@@ -121,12 +121,11 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 		return () => {
 			nodes.splice(0);
 			edges.splice(0);
-			stopPerm();
+			// stopPerm();
 		};
 	}, []);
 
 	function setup(p5: p5Types, canvasParentRef: Element): void {
-		console.log("hej");
 		const container = document.querySelector(".customTSP-container");
 		const canvas = p5
 			.createCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300)
@@ -147,8 +146,9 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 			writeTSP(nodes);
 			if (nodes.length > 1) {
 				startPerm(algorithmToRun, {
-					...setupObj,
-					filePath
+					...tspMakerSetupObj,
+					filePath,
+					amountOfRuns: 1
 				});
 			} else {
 				edges.splice(0);
@@ -160,7 +160,6 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 	function draw(p5: p5Types): void {
 		const container = document.querySelector(".customTSP-container");
 		p5.resizeCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300);
-		// p5.background(240);
 
 		// draw edges
 		p5.push();
@@ -184,17 +183,20 @@ export default function TSPMaker({algorithmToRun, setupObj}: TSPMakerProps): JSX
 	}
 
 	return (
-		<Sketch
-			className="customTSP-container"
-			setup={setup}
-			draw={draw}
-			style={{
-				border: "1px solid lightgrey",
-				width: "100%",
-				height: "300px",
-				margin: "0",
-				padding: "0"
-			}}
-		/>
+		<div>
+			<div className="mantine-ittua2 ">Live Draw TSP</div>
+			<Sketch
+				className="customTSP-container"
+				setup={setup}
+				draw={draw}
+				style={{
+					border: "1px solid lightgrey",
+					width: "100%",
+					height: "300px",
+					margin: "0",
+					padding: "0"
+				}}
+			/>
+		</div>
 	);
 }
