@@ -87,6 +87,12 @@ export default function MultipleComputation(): JSX.Element {
 
 	/* After the initial render, the following is executed */
 	useEffect(() => {
+		/**  Continuously fetch from the backend */
+		if (location.state?.type === "Bitstring" || location.state?.type === "Benchmark") {
+			invokeCommand = "get_bit_multi";
+		} else {
+			invokeCommand = "get_perm_multi";
+		}
 		/** If the user chose to turn off the computation page's constant updates, then it will listen for the backend to say its done. Only then will it fetch the data */
 		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
 		if (turnOffComputationPage) {
@@ -99,12 +105,6 @@ export default function MultipleComputation(): JSX.Element {
 				console.log("Didn't receive signal", e);
 			});
 			return;
-		}
-		/**  Continuously fetch from the backend */
-		if (location.state?.type === "Bitstring" || location.state?.type === "Benchmark") {
-			invokeCommand = "get_bit_multi";
-		} else {
-			invokeCommand = "get_perm_multi";
 		}
 		intervalId = setInterval(() => {
 			fetchFromBackend();

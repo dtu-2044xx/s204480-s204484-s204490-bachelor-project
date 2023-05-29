@@ -92,6 +92,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 					}}
 				/>
 				<Button
+					disabled={preComputed || setupObj.amountOfRuns > 1}
 					onClick={() => {
 						invoke<boolean>("check_cluster_status")
 							.then((clusterReady) => {
@@ -321,7 +322,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-			<TSPMaker algorithmToRun="setup_perm_sa" setupObj={setupObj} />
+			<TSPMaker algorithmToRun="setup_perm_sa" setupObj={setupObj} validInput={validInput} />
 		</Stack>
 	);
 }

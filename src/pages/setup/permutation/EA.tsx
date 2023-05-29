@@ -121,6 +121,7 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 					}}
 				/>
 				<Button
+					disabled={preComputed || setupObj.amountOfRuns > 1}
 					onClick={() => {
 						invoke<boolean>("check_cluster_status")
 							.then((clusterReady) => {
@@ -201,6 +202,9 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 			setValidityLabel(
 				"You have choosen a problem that is not supported for this permutation algorithm"
 			);
+		} else if (setupObj.timeLimit === -1) {
+			setValidInput(false);
+			setValidityLabel("That is not a valid time limit.");
 		} else if (
 			setupObj.genCount === 0 &&
 			setupObj.timeLimit === 0 &&
@@ -330,7 +334,7 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
-								example="Examples: '5s', '1h1m5s'."
+								example="Examples: '5', '5s', '1h1m5s'."
 							/>
 						}
 						placeholder={String(defaultTimeLimit)}
@@ -339,7 +343,14 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
-							else timeLimit = convertTimeLimit(val);
+							else {
+								const [validTimeLimit, timeLimitInSeconds] = convertTimeLimit(val);
+								if (validTimeLimit) {
+									timeLimit = timeLimitInSeconds;
+								} else {
+									timeLimit = -1;
+								}
+							}
 							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>
@@ -500,8 +511,7 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 					/>
 				</Grid.Col>
 			</Grid>
-
-			<TSPMaker algorithmToRun="setup_perm_ea" setupObj={setupObj} />
+			<TSPMaker algorithmToRun="setup_perm_ea" setupObj={setupObj} validInput={validInput} />
 		</Stack>
 	);
 }

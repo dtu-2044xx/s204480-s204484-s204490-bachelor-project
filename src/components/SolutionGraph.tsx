@@ -3,13 +3,15 @@ import Sketch from "react-p5";
 import type p5Types from "p5";
 import {type Node} from "../rustTypes";
 
-interface drawingData {
+interface SolutionGraphProps {
 	/** The graph's nodes */
 	nodes: Node[];
 	/** Which solution to draw, represented by an order of node indexes */
 	solution: number[];
 	/** Indicates whether or not the drawing process should start */
 	start: boolean;
+	/** css classes for the component */
+	className?: string;
 }
 
 /** Drawing data that is not change during a computation */
@@ -26,7 +28,7 @@ interface StaticData {
  * @returns The HTML parent's width and height values
  */
 function dim(): {width: number; height: number} {
-	const container = document.getElementById("TSP-Solution-Container");
+	const container = document.querySelector(".TSP-Solution-Container");
 	return {width: container?.clientWidth ?? 500, height: container?.clientHeight ?? 300};
 }
 
@@ -110,13 +112,21 @@ const staticData: StaticData = {
 /**
  * The component that gets rendered
  */
-export default function SolutionGraph({nodes, solution, start}: drawingData): JSX.Element {
+export default function SolutionGraph({
+	nodes,
+	solution,
+	start,
+	className
+}: SolutionGraphProps): JSX.Element {
 	/**
 	 * A p5 function that is called once when this component is rendered
 	 */
 	function setup(p5: p5Types, canvasParentRef: Element): void {
 		if (!start) return;
-		const canvas = p5.createCanvas(dim().width, dim().height).parent(canvasParentRef);
+		const container = document.querySelector(".TSP-Solution-Container");
+		const canvas = p5
+			.createCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300)
+			.parent(canvasParentRef);
 
 		canvas.doubleClicked(() => {
 			staticData.offsetX = 0;
@@ -142,7 +152,8 @@ export default function SolutionGraph({nodes, solution, start}: drawingData): JS
 	 * Called when the GUI window gets resized
 	 */
 	function windowResized(p5: p5Types): void {
-		p5.resizeCanvas(dim().width, dim().height);
+		const container = document.querySelector(".TSP-Solution-Container");
+		p5.resizeCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300);
 		staticData.nodes = scaleNodes(p5, nodes, staticData.diameter);
 	}
 
@@ -150,7 +161,8 @@ export default function SolutionGraph({nodes, solution, start}: drawingData): JS
 	 * Called when mouse is clicked on p5 canvas
 	 */
 	function mouseClicked(p5: p5Types): void {
-		p5.resizeCanvas(dim().width, dim().height);
+		const container = document.querySelector(".TSP-Solution-Container");
+		p5.resizeCanvas(container?.clientWidth ?? 500, container?.clientHeight ?? 300);
 		staticData.nodes = scaleNodes(p5, nodes, staticData.diameter);
 	}
 
@@ -195,6 +207,7 @@ export default function SolutionGraph({nodes, solution, start}: drawingData): JS
 	}
 	return (
 		<Sketch
+			className={"TSP-Solution-Container " + String(className)}
 			setup={setup}
 			windowResized={windowResized}
 			mouseClicked={mouseClicked}

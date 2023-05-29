@@ -8,7 +8,7 @@ import {stopBit} from "../../services";
 import {once} from "@tauri-apps/api/event";
 import {sendNotification} from "@tauri-apps/api/notification";
 import {useLocation} from "react-router-dom";
-import {Button, LoadingOverlay} from "@mantine/core";
+import {Button, Text, LoadingOverlay} from "@mantine/core";
 import {exportData} from "../../functions";
 
 export default function ComputationKnapsack(): JSX.Element {
@@ -173,11 +173,14 @@ export default function ComputationKnapsack(): JSX.Element {
 
 	/* The HTML for the page */
 	return (
-		<div style={{height: "100%", width: "100%"}}>
-			<p>{sol}</p>
-			<div className="ks-plot-container">
-				<MeasurementPlot data={dataPoints} setHisGen={setWhichSolutionsToDraw} />
-			</div>
+		<div className="ks-container">
+			<br></br>
+			<Text>Solution: {sol} </Text>
+			<MeasurementPlot
+				className="ks-plot-container"
+				data={dataPoints}
+				setHisGen={setWhichSolutionsToDraw}
+			/>
 			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
