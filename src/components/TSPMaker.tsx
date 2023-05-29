@@ -99,8 +99,17 @@ export default function TSPMaker({
 	let nodesWasDeleted = false;
 	tspMakerSetupObj = setupObj;
 	tspMakerValidInput = validInput;
+	const [infoText, setInfoText] = useState<string>("");
 
 	useEffect(() => {
+		if (nodes.length > 0) {
+			setInfoText(
+				" - " +
+					String(nodes.length) +
+					String(nodes.length > 1 ? " nodes " : " node ") +
+					"drawn"
+			);
+		}
 		if (nodes.length > 1) {
 			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
@@ -132,6 +141,7 @@ export default function TSPMaker({
 		return () => {
 			nodes.splice(0);
 			edges.splice(0);
+			setInfoText("");
 		};
 	}, []);
 
@@ -240,14 +250,7 @@ export default function TSPMaker({
 
 	return (
 		<div>
-			<div className="mantine-ittua2 ">
-				Live Draw TSP{" "}
-				{nodes.length > 0 &&
-					" - " +
-						String(nodes.length) +
-						String(nodes.length > 1 ? " nodes " : " node ") +
-						"drawn"}
-			</div>
+			<div className="mantine-ittua2 ">Live Draw TSP {infoText}</div>
 			<Sketch
 				className="customTSP-container"
 				setup={setup}

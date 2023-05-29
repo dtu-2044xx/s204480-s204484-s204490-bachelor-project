@@ -4,7 +4,6 @@
 import {type ColorScheme, ColorSchemeProvider, MantineProvider} from "@mantine/core";
 import {useHotkeys, useLocalStorage} from "@mantine/hooks";
 import {MemoryRouter, Routes, Route} from "react-router-dom";
-import "./App.css";
 import AppShellMain from "./components/AppShell";
 import ComputationBenchmark from "./pages/computation/Benchmark";
 import ComputationTSP from "./pages/computation/TSP";
