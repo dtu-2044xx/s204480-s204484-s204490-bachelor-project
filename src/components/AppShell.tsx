@@ -283,6 +283,7 @@ export default function AppShellMain(): JSX.Element {
 								display={appShellProps.footer?.loading ?? false ? "block" : "none"}
 							/>
 							<IconCheck
+								id="checkmark"
 								display={appShellProps.footer?.loading ?? true ? "none" : "block"}
 							/>
 						</Group>

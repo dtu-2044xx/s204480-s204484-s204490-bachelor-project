@@ -220,11 +220,11 @@ mod tests {
             mmas_type_str: "Star".to_string(),
         };
 
-        let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
-        assert_eq!(aco.current_generation, 0);
-        assert_eq!(aco.optimal_fitness, 4.);
-        assert_eq!(aco.mmas_type, MMASTypes::Star);
-        assert_eq!(aco.fitness_func, FitnessFunction::OneMax);
-        assert_eq!(aco.bitstr_size, 4);
+        let mmas: ComputationMMASBits = ComputationMMASBits::new(setup);
+        assert_eq!(mmas.current_generation, 0);
+        assert_eq!(mmas.optimal_fitness, 4.);
+        assert_eq!(mmas.mmas_type, MMASTypes::Star);
+        assert_eq!(mmas.fitness_func, FitnessFunction::OneMax);
+        assert_eq!(mmas.bitstr_size, 4);
     }
 }

@@ -1,7 +1,11 @@
-# Tauri + React + Typescript
+# Running tests and experiments
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+The WebdriverIO framework is used for running end-to-end tests and empirical experiments. However it can only run one or the other, which is determined in the `wdio.conf.ts` file.
 
-## Recommended IDE Setup
+## Tests
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+This is run by default and is set with the following line: `specs: ["./test/e2e/**/*.ts"],`
+
+## Experiments
+
+Change the `specs` attribute to: `specs: ["./test/experiments/**/*.ts"],`
