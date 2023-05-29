@@ -1,7 +1,7 @@
 import {beforeEach} from "mocha";
 import {Key, type ChainablePromiseElement} from "webdriverio";
 
-class SetupBenchmarkACO {
+class SetupBenchmarkMMAS {
 	get title(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#title");
 	}
@@ -23,20 +23,30 @@ class SetupBenchmarkACO {
 	}
 
 	async open(): Promise<void> {
-		await $("#SetupBenchmarkACO").click();
+		await $("#SetupBenchmarkMMAS").click();
 	}
 }
 
-describe("ACO benchmark setup page", () => {
-	const page = new SetupBenchmarkACO();
+describe("MMAS benchmark setup page", () => {
+	const page = new SetupBenchmarkMMAS();
 
 	beforeEach(async () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values", async () => {
+	it("Should be able to start the computation with default values and receive a best fitness of 24", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
+		const bestFitness = await $("#Fitness");
+		await bestFitness.waitUntil(
+			async function () {
+				return (await bestFitness.getHTML(false)) === ":  24";
+			},
+			{
+				timeout: 10000,
+				timeoutMsg: "Best fitness did not end up being 24"
+			}
+		);
 		await $("#backBtn").click();
 	});
 

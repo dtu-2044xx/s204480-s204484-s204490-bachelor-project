@@ -1,442 +1,482 @@
+// File written by Gustav (s204490) and Peter (s204484)
 #![cfg_attr(
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
 )]
 
-pub mod aco;
-pub mod ea;
-pub mod enumerators;
-pub mod helper_functions;
-pub mod problems;
-pub mod sa;
-pub mod traits;
-pub mod tsp_parser;
-
-use aco::{computation_aco_bits::ComputationACOBits, computation_aco_perm::ComputationACOPerm};
-use bit_vec::BitVec;
-use ea::{
-    computation_ea_bits::{ComputationEABits, EABitData},
-    computation_ea_perm::{self, EAPermData},
-    end_conditions_ea,
+use std::{
+    collections::VecDeque,
+    sync::{Arc, Mutex},
+    thread::spawn,
+    time::Instant,
 };
-use sa::{
-    computation_sa_bits::ComputationSABits,
-    computation_sa_perm::{self, ComputationSAPerm},
-};
-use std::sync::{Arc, Mutex};
 use tauri::State;
-use traits::*;
-use ts_rs::TS;
+use tauri::Window;
+use venom_toolkit::{
+    algorithms::{
+        aco::mmas::{
+            computation_mmas_bits::{ComputationMMASBits, MMASBitsSetup},
+            computation_mmas_perm::{ComputationMMASPerm, MMASPermSetup},
+        },
+        ea::{
+            computation_ea_bits::{ComputationEABits, EABitsSetup},
+            computation_ea_perm::{ComputationEAPerm, EAPermSetup},
+        },
+        sa::{
+            computation_sa_bits::{ComputationSABits, SABitsSetup},
+            computation_sa_perm::{ComputationSAPerm, SAPermSetup},
+        },
+    },
+    communication::{
+        cluster::MessageContent, BitGenData, BitMultiData, BitState, PermGenData, PermMultiData,
+        PermState,
+    },
+    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
+    enumerators::{BitsSetupEnum, PermSetupEnum},
+    searchspace::graph::Node,
+};
+use ws::{connect, CloseCode, Message};
 
-struct EABitState(Arc<Mutex<EABitData>>, Arc<Mutex<u8>>);
-struct EAPermState(Arc<Mutex<EAPermData>>, Arc<Mutex<u8>>);
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct EAPermSetup {
-    change_limit: usize,
-    cross_method: String,
-    ea_type: String,
-    fitness_limit: usize,
-    gen_count: usize,
-    lambda: usize,
-    mu: usize,
-    mutate_method: String,
-    time_limit: usize,
-    file_path: String,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct SAPermSetup {
-    start_temperature: usize,
-    cooling_schedule: String,
-    mutation_method: String,
-    file_path: String,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct ACOPermSetup {
-    change_limit: usize,
-    fitness_limit: usize,
-    gen_count: usize,
-    time_limit: usize,
-    file_path: String,
-    evaporation: f64,
-    mmas_type_str: String,
-    ants: usize,
-    alpha: f64,
-    beta: f64,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct EABenchSetup {
-    mu: usize,
-    lambda: usize,
-    bitstr_size: usize,
-    fitness_func: String,
-    mutation_func: String,
-    amount_of_runs: usize,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct SABenchSetup {
-    start_temperature: usize,
-    cooling_schedule: String,
-    bitstr_size: usize,
-    fitness_func: String,
-    mutation_func: String,
-    mutation_probability: f64,
-}
-
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
-#[serde(rename_all = "camelCase")]
-#[ts(export)]
-struct ACOBenchSetup {
-    evaporation: f64,
-    bitstr_size: usize,
-    mmas_type_str: String,
-    fitness_func_str: String,
-}
-
+/// Tauri command for receiving an EA permutation setup object
 #[tauri::command]
-fn setup_perm_ea(arc: State<EAPermState>, setup: EAPermSetup) {
-    {
-        let mut guard = arc.0.lock().unwrap();
-        let init_perm: EAPermData = EAPermData {
-            fitnesses: vec![],
-            generations: vec![],
-            done: false,
-            genes: vec![],
-            solution: vec![],
-        };
-        *guard = init_perm;
-    }
-
-    {
-        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
-        let next: Arc<Mutex<u8>> = arc.1.clone();
-        std::thread::spawn(move || {
-            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-            if setup.gen_count != 0 {
-                bit_vec.set(0, true);
-            }
-            if setup.time_limit != 0 {
-                bit_vec.set(1, true);
-            }
-            if setup.fitness_limit != 0 {
-                bit_vec.set(2, true);
-            }
-            if setup.change_limit != 0 {
-                bit_vec.set(3, true);
-            }
-            let end_conditions = end_conditions_ea::EndConditions::new(
-                bit_vec,
-                setup.gen_count,
-                setup.time_limit,
-                setup.fitness_limit,
-                setup.change_limit,
-                true,
-            );
-            let mut ea = computation_ea_perm::ComputationEAPerm::new(
-                setup.mu,
-                setup.lambda,
-                setup.mutate_method,
-                setup.cross_method,
-                setup.ea_type == "+",
-                true,
-                end_conditions,
-                setup.file_path,
-            );
-            ea.run(&data, &next);
-        });
-    }
+fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup, window: Window) {
+    setup_perm(arc, setup, window)
 }
 
+/// Tauri command for receiving an SA permutation setup object
 #[tauri::command]
-fn setup_perm_sa(arc: State<EAPermState>, setup: SAPermSetup) {
-    {
-        let mut guard = arc.0.lock().unwrap();
-        let init_perm: EAPermData = EAPermData {
-            fitnesses: vec![],
-            generations: vec![],
-            done: false,
-            genes: vec![],
-            solution: vec![],
-        };
-        *guard = init_perm;
-    }
-
-    {
-        let data: Arc<Mutex<EAPermData>> = arc.0.clone();
-        let next: Arc<Mutex<u8>> = arc.1.clone();
-        std::thread::spawn(move || {
-            let mut sa: ComputationSAPerm = computation_sa_perm::ComputationSAPerm::new(
-                setup.start_temperature,
-                setup.cooling_schedule,
-                setup.mutation_method,
-                true,
-                setup.file_path,
-            );
-            sa.run(&data, &next);
-        });
-    }
+fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup, window: Window) {
+    setup_perm(arc, setup, window)
 }
 
+/// Tauri command for receiving an MMAS permutation setup object
 #[tauri::command]
-fn setup_perm_aco(arc: State<EAPermState>, setup: ACOPermSetup) {
-    {
-        let mut guard = arc.0.lock().unwrap();
-        let init_perm: EAPermData = EAPermData {
-            fitnesses: vec![],
-            generations: vec![],
-            done: false,
-            genes: vec![],
-            solution: vec![],
-        };
-        *guard = init_perm;
-    }
-
-    {
-        let data = arc.0.clone();
-        let next = arc.1.clone();
-        std::thread::spawn(move || {
-            let mut bit_vec: BitVec = BitVec::from_elem(4, false);
-            if setup.gen_count != 0 {
-                bit_vec.set(0, true);
-            }
-            if setup.time_limit != 0 {
-                bit_vec.set(1, true);
-            }
-            if setup.fitness_limit != 0 {
-                bit_vec.set(2, true);
-            }
-            if setup.change_limit != 0 {
-                bit_vec.set(3, true);
-            }
-            let end_conditions = end_conditions_ea::EndConditions::new(
-                bit_vec,
-                setup.gen_count,
-                setup.time_limit,
-                setup.fitness_limit,
-                setup.change_limit,
-                true,
-            );
-            let mut aco: ComputationACOPerm = ComputationACOPerm::new(
-                setup.evaporation,
-                setup.mmas_type_str,
-                setup.ants,
-                setup.alpha,
-                setup.beta,
-                setup.file_path,
-                end_conditions,
-            );
-            aco.run(&data, &next);
-        });
-    }
+fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup, window: Window) {
+    setup_perm(arc, setup, window)
 }
 
-#[tauri::command]
-fn setup_bit_ea(arc: State<EABitState>, setup: EABenchSetup) {
-    {
-        let mut guard = arc.0.lock().unwrap();
-        let init_dat: EABitData = EABitData {
-            bitstr_size: 0,
-            solutions: vec![],
-            optimal_sol: vec![],
-            optimal_fit: 0,
-            fitnesses: vec![],
-            done: false,
-            generations: vec![0; setup.amount_of_runs],
-            begun_runs: vec![false; setup.amount_of_runs],
-            finished_runs: vec![false; setup.amount_of_runs],
-        };
-        *guard = init_dat;
-    }
-    {
-        // should handle the result on the following line for available_parallelism instead of unwrapping
-        let constant: usize = 3;
-        let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into(); // (availabe_parallelism returns 8 for me?)
-        amount_of_threads *= constant;
-        if amount_of_threads > setup.amount_of_runs {
-            amount_of_threads = setup.amount_of_runs;
-        }
-        let mut array_of_runs = vec![];
-        for _ in 0..amount_of_threads {
-            let data = arc.0.clone();
-            let next = arc.1.clone();
-            let setup_clone = setup.clone();
-            array_of_runs.push(std::thread::spawn(move || loop {
-                let mut found_unstarted_run: bool = false;
-                let mut index: usize;
+/// Starts a permutation run
+/// # Arguments
+/// * `arc` - a state variable that shared between threads
+/// * `setup` - the setup object that implements the `PermSetup` trait
+/// * `window` - a object representing the GUI window that invoked the command
+fn setup_perm<Setup>(arc: State<PermState>, setup: Setup, window: Window)
+where
+    Setup: PermSetup + Clone + Send + 'static,
+{
+    // Reset the PermState variable, i.e. clear the previous run's data
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+    let mut genes_data_lock = arc.nodes.lock().unwrap();
+    let mut stop_lock = arc.stop.lock().unwrap();
+    let mut multi_lock = arc.multi.lock().unwrap();
+    *gen_data_lock = VecDeque::new();
+    *genes_data_lock = vec![];
+    *stop_lock = false;
+    let amount_of_runs: usize = setup.clone().get_amount_of_runs();
+    let init = PermMultiData {
+        measurements: vec![0.; amount_of_runs],
+        solutions: vec![vec![]; amount_of_runs],
+        begun_runs: vec![false; amount_of_runs],
+        finished_runs: vec![false; amount_of_runs],
+        done: false,
+        time_spent: 0,
+    };
+    *multi_lock = init;
+    drop(gen_data_lock);
+    drop(genes_data_lock);
+    drop(stop_lock);
 
-                let next_lock = next.lock().unwrap();
-                let mut data_lock = data.lock().unwrap();
-                drop(next_lock);
-                index = data_lock.begun_runs.len();
-                for i in 0..data_lock.begun_runs.len() {
-                    if !data_lock.begun_runs[i] {
-                        found_unstarted_run = true;
-                        index = i;
-                        break;
-                    }
-                }
-                if found_unstarted_run {
-                    data_lock.begun_runs[index] = true;
-                } else {
+    // Create the appropiate amount of threads
+    let constant: usize = 3;
+    let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
+    amount_of_threads *= constant;
+    if amount_of_threads > setup.clone().get_amount_of_runs() {
+        amount_of_threads = setup.clone().get_amount_of_runs();
+    }
+    let window_arc = Arc::new(Mutex::new(window));
+    let start_time: Instant = Instant::now();
+    for _ in 0..amount_of_threads {
+        let state = PermState {
+            gen_data: arc.gen_data.clone(),
+            nodes: arc.nodes.clone(),
+            next: arc.next.clone(),
+            stop: arc.stop.clone(),
+            multi: arc.multi.clone(),
+            ip: arc.ip.clone(),
+        };
+        let setup_clone = setup.clone();
+        let window_arc_clone = window_arc.clone();
+        spawn(move || loop {
+            // The thread starts off with checking if there a still more runs to start
+            let next_lock = state.next.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
+            drop(next_lock);
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
+                if !multi_lock.begun_runs[i] {
+                    index = i;
                     break;
                 }
-                drop(data_lock);
+            }
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
+                break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
+            }
+            drop(multi_lock);
 
-                let mut ea: ComputationEABits = ComputationEABits::new(
-                    setup_clone.mu,
-                    setup_clone.lambda,
-                    setup_clone.mutation_func.clone(),
-                    0.05,
-                    "Plus".to_string(),
-                    setup_clone.bitstr_size,
-                    setup_clone.fitness_func.clone(),
-                );
-                ea.set_index(index);
-                ea.run(&data, &next);
-            }));
-        }
-    }
-}
-
-#[tauri::command]
-fn setup_bit_aco(arc: State<EABitState>, setup: ACOBenchSetup) {
-    {
-        let mut guard = arc.0.lock().unwrap();
-        let init_dat: EABitData = EABitData {
-            bitstr_size: 0,
-            solutions: vec![],
-            optimal_sol: vec![],
-            optimal_fit: 0,
-            fitnesses: vec![],
-            done: false,
-            generations: vec![],
-            begun_runs: vec![],
-            finished_runs: vec![],
-        };
-        *guard = init_dat;
-    }
-    {
-        let data = arc.0.clone();
-        let next = arc.1.clone();
-        std::thread::spawn(move || {
-            let mut aco: ComputationACOBits = ComputationACOBits::new(
-                setup.evaporation,
-                setup.bitstr_size,
-                setup.mmas_type_str,
-                setup.fitness_func_str,
-            );
-            aco.run(&data, &next);
+            // Start the unstarted run with the appropiate algorithm
+            match setup_clone.clone().get_setup_obj() {
+                PermSetupEnum::EAPermSetup(setup_obj) => {
+                    let mut ea = ComputationEAPerm::new(setup_obj);
+                    ea.set_index(index);
+                    ea.set_start_time(start_time);
+                    ea.run(&state);
+                }
+                PermSetupEnum::MMASPermSetup(setup_obj) => {
+                    let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
+                    mmas.set_index(index);
+                    mmas.set_start_time(start_time);
+                    mmas.run(&state);
+                }
+                PermSetupEnum::SAPermSetup(setup_obj) => {
+                    let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
+                    sa.set_index(index);
+                    sa.set_start_time(start_time);
+                    sa.run(&state);
+                }
+            }
+            // Checks if all the runs are finished. If so then emit to the frontend that it is done (this is only used if the user turned off the computation page updating)
+            let mut done: bool = true;
+            let multi_lock = state.multi.lock().unwrap();
+            for i in 0..multi_lock.finished_runs.len() {
+                if !multi_lock.finished_runs[i] {
+                    done = false;
+                    break;
+                }
+            }
+            drop(multi_lock);
+            if done {
+                window_arc_clone
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         });
     }
 }
 
+/// Tauri command for receiving an EA bits setup object
 #[tauri::command]
-fn setup_bit_sa(arc: State<EABitState>, setup: SABenchSetup) {
-    {
-        let mut guard = arc.0.lock().unwrap();
-        let init_dat: EABitData = EABitData {
-            bitstr_size: 0,
-            solutions: vec![],
-            optimal_sol: vec![],
-            optimal_fit: 0,
-            fitnesses: vec![],
-            done: false,
-            generations: vec![],
-            begun_runs: vec![],
-            finished_runs: vec![],
-        };
-        *guard = init_dat;
+fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup, window: Window) {
+    setup_bit(arc, setup, window)
+}
+
+/// Tauri command for receiving an MMAS bits setup object
+#[tauri::command]
+fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup, window: Window) {
+    setup_bit(arc, setup, window)
+}
+
+/// Tauri command for receiving an SA bits setup object
+#[tauri::command]
+fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup, window: Window) {
+    setup_bit(arc, setup, window)
+}
+
+/// Start a bitstring run
+/// # Arguments
+/// * `arc` - a state variable that shared between threads
+/// * `setup` - the setup object that implements the `BitsSetup` trait
+/// * `window` - a object representing the GUI window that invoked the command
+fn setup_bit<Setup>(arc: State<BitState>, setup: Setup, window: Window)
+where
+    Setup: BitsSetup + Clone + Send + 'static,
+{
+    // Reset the BitState variable, i.e. clear the previous run's data
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+    let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
+    let mut stop_lock = arc.stop.lock().unwrap();
+    let mut multi_lock = arc.multi.lock().unwrap();
+    *gen_data_lock = VecDeque::new();
+    *bitstr_size_front_lock = 0;
+    *stop_lock = false;
+    let init: BitMultiData = BitMultiData {
+        measurements: vec![0.; setup.clone().get_amount_of_runs()],
+        begun_runs: vec![false; setup.clone().get_amount_of_runs()],
+        finished_runs: vec![false; setup.clone().get_amount_of_runs()],
+        done: false,
+        time_spent: 0,
+    };
+    *multi_lock = init;
+    drop(gen_data_lock);
+    drop(bitstr_size_front_lock);
+    drop(stop_lock);
+    drop(multi_lock);
+
+    // Create the appropiate amount of threads
+    let constant: usize = 3;
+    let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
+    amount_of_threads *= constant;
+    if amount_of_threads > setup.clone().get_amount_of_runs() {
+        amount_of_threads = setup.clone().get_amount_of_runs();
     }
-    {
-        let data = arc.0.clone();
-        let next = arc.1.clone();
-        let mutation_probability: f64 = if setup.mutation_probability == 0. {
-            1. / setup.bitstr_size as f64
-        } else {
-            setup.mutation_probability
+    let window_arc = Arc::new(Mutex::new(window));
+    let start_time: Instant = Instant::now();
+    for _ in 0..amount_of_threads {
+        let state = BitState {
+            gen_data: arc.gen_data.clone(),
+            bitstr_size: arc.bitstr_size.clone(),
+            next: arc.next.clone(),
+            stop: arc.stop.clone(),
+            multi: arc.multi.clone(),
         };
-        std::thread::spawn(move || {
-            let mut sa: ComputationSABits = ComputationSABits::new(
-                setup.start_temperature,
-                setup.cooling_schedule,
-                setup.bitstr_size,
-                setup.fitness_func,
-                setup.mutation_func,
-                mutation_probability,
-            );
-            sa.run(&data, &next);
+        let setup_clone = setup.clone();
+        let window_arc_clone = window_arc.clone();
+        spawn(move || loop {
+            // The thread starts off with checking if there a still more runs to start
+            let next_lock = state.next.lock().unwrap();
+            let mut multi_lock = state.multi.lock().unwrap();
+            drop(next_lock);
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
+                if !multi_lock.begun_runs[i] {
+                    index = i;
+                    break;
+                }
+            }
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
+                break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
+            }
+            drop(multi_lock);
+
+            // Start the unstarted run with the appropiate algorithm
+            match setup_clone.clone().get_setup_obj() {
+                BitsSetupEnum::EABitsSetup(setup_obj) => {
+                    let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
+                    ea.set_index(index);
+                    ea.set_start_time(start_time);
+                    ea.run(&state);
+                }
+                BitsSetupEnum::MMASBitsSetup(setup_obj) => {
+                    let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
+                    mmas.set_index(index);
+                    mmas.set_start_time(start_time);
+                    mmas.run(&state);
+                }
+                BitsSetupEnum::SABitsSetup(setup_obj) => {
+                    let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
+                    sa.set_index(index);
+                    sa.set_start_time(start_time);
+                    sa.run(&state);
+                }
+            }
+            // Checks if all the runs are finished. If so then emit to the frontend that it is done (this is only used if the user turned off the computation page updating)
+            let mut done: bool = true;
+            let multi_lock = state.multi.lock().unwrap();
+            for i in 0..multi_lock.finished_runs.len() {
+                if !multi_lock.finished_runs[i] {
+                    done = false;
+                    break;
+                }
+            }
+            drop(multi_lock);
+            if done {
+                window_arc_clone
+                    .lock()
+                    .unwrap()
+                    .emit("computationDone", "Backend is done")
+                    .unwrap();
+            }
         });
     }
 }
 
+/// Tauri command that returns the generation data stored in the managed `BitState` variable
 #[tauri::command]
-fn get_bit_ea(arc: State<EABitState>) -> EABitData {
-    let next_lock = arc.1.lock().unwrap();
-    let data_lock = arc.0.lock().unwrap();
+fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
+    let next_lock = arc.next.lock().unwrap();
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
     drop(next_lock);
-    let data = data_lock.clone();
-    drop(data_lock);
-    data
+    let mut res: Vec<BitGenData> = vec![];
+    for _ in 0..gen_data_lock.len() {
+        res.push(gen_data_lock.pop_front().unwrap())
+    }
+    drop(gen_data_lock);
+    res
 }
 
+/// Tauri command that returns the bitstring size stored in the managed `BitState` variable
 #[tauri::command]
-fn get_perm_ea(arc: State<EAPermState>) -> EAPermData {
-    arc.0.lock().unwrap().clone()
+fn get_bitstr_size(arc: State<BitState>) -> usize {
+    let next_lock = arc.next.lock().unwrap();
+    let bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
+    drop(next_lock);
+    let res = *bitstr_size_front_lock;
+    drop(bitstr_size_front_lock);
+    res
+}
+
+/// Tauri command that returns the multi-run data stored in the managed `BitState` variable
+#[tauri::command]
+fn get_bit_multi(arc: State<BitState>) -> BitMultiData {
+    let next_lock = arc.next.lock().unwrap();
+    let multi_lock = arc.multi.lock().unwrap();
+    drop(next_lock);
+    let res = multi_lock.clone();
+    drop(multi_lock);
+    res
+}
+
+/// Tauri command that returns the generation data stored in the managed `PermState` variable
+#[tauri::command]
+fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
+    let next_lock = arc.next.lock().unwrap();
+    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+    drop(next_lock);
+    let mut res: Vec<PermGenData> = vec![];
+    for _ in 0..gen_data_lock.len() {
+        res.push(gen_data_lock.pop_front().unwrap());
+    }
+    drop(gen_data_lock);
+    res
+}
+
+/// Tauri command that returns the graph nodes stored in the managed `PermState` variable
+#[tauri::command]
+fn get_graph_nodes(arc: State<PermState>) -> Vec<Node> {
+    let next_lock = arc.next.lock().unwrap();
+    let graph_nodes_lock = arc.nodes.lock().unwrap();
+    drop(next_lock);
+    let res: Vec<Node> = graph_nodes_lock.clone();
+    drop(graph_nodes_lock);
+    res
+}
+
+/// Tauri command that returns the multi-run data stored in the managed `PermState` variable
+#[tauri::command]
+fn get_perm_multi(arc: State<PermState>) -> PermMultiData {
+    let next_lock = arc.next.lock().unwrap();
+    let multi_lock = arc.multi.lock().unwrap();
+    drop(next_lock);
+    let res = multi_lock.clone();
+    drop(multi_lock);
+    res
+}
+
+/// Tauri command that stops the current run in the managed `PermState` variable
+#[tauri::command]
+fn stop_perm(arc: State<PermState>) {
+    let mut stop_lock = arc.stop.lock().unwrap();
+    *stop_lock = true;
+    drop(stop_lock);
+}
+
+/// Tauri command that stops the current run in the managed `BitState` variable
+#[tauri::command]
+fn stop_bit(arc: State<BitState>) {
+    let mut stop_lock = arc.stop.lock().unwrap();
+    *stop_lock = true;
+    drop(stop_lock);
+}
+
+/// Tauri command that checks if the cluster is online
+#[tauri::command]
+fn check_cluster_status(arc: State<PermState>) -> bool {
+    let rtn = Arc::new(Mutex::new(false));
+    let ip = format!("ws://{}", arc.ip.lock().unwrap());
+    connect(ip, |out| {
+        let state = MessageContent::CheckStatus;
+        let json = serde_json::to_string(&state).unwrap();
+        let _ = out.send(json);
+        let rtn = Arc::clone(&rtn);
+
+        move |msg: Message| {
+            if let Ok(text) = msg.into_text() {
+                match serde_json::from_str::<bool>(&text) {
+                    Ok(status) => {
+                        let mut rtn_lock = rtn.lock().unwrap();
+                        *rtn_lock = status;
+                    }
+                    Err(e) => {
+                        println!("Could not parse status: {}\n", e);
+                    }
+                }
+            }
+            out.close(CloseCode::Normal).unwrap();
+            Ok(())
+        }
+    })
+    .unwrap();
+    let rtn_lock = rtn.lock().unwrap();
+    *rtn_lock
+}
+
+/// Tauri command for changing what IP we expect the Central has
+#[tauri::command]
+fn set_central_ip(arc: State<PermState>, ip: String) {
+    let mut ip_lock = arc.ip.lock().unwrap();
+    *ip_lock = ip;
 }
 
 fn main() {
-    let init_ea_bit_data: EABitData = EABitData {
-        bitstr_size: 0,
-        solutions: vec![],
-        optimal_sol: vec![],
-        optimal_fit: 0,
-        fitnesses: vec![],
-        done: false,
-        generations: vec![],
+    // Create initial data for the multi-data structs. This is only run when the application launches
+    let init_bit_multi_data = BitMultiData {
+        measurements: vec![],
         begun_runs: vec![],
         finished_runs: vec![],
-    };
-
-    let init_ea_perm_data: EAPermData = EAPermData {
-        fitnesses: vec![],
-        generations: vec![],
         done: false,
-        genes: vec![],
-        solution: vec![],
+        time_spent: 0,
+    };
+    let init_perm_multi_data = PermMultiData {
+        begun_runs: vec![],
+        solutions: vec![],
+        done: false,
+        finished_runs: vec![],
+        measurements: vec![],
+        time_spent: 0,
     };
 
     tauri::Builder::default()
-        .manage(EABitState(
-            Arc::new(Mutex::new(init_ea_bit_data)),
-            Arc::new(Mutex::new(0)),
-        ))
-        .manage(EAPermState(
-            Arc::new(Mutex::new(init_ea_perm_data)),
-            Arc::new(Mutex::new(0)),
-        ))
+        .manage(PermState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            nodes: Arc::new(Mutex::new(vec![])),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(init_perm_multi_data)),
+            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+        })
+        .manage(BitState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            bitstr_size: Arc::new(Mutex::new(0)),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(init_bit_multi_data)),
+        })
         .invoke_handler(tauri::generate_handler![
             setup_bit_ea,
-            get_bit_ea,
             setup_perm_ea,
-            get_perm_ea,
+            get_perm_gens,
+            get_graph_nodes,
             setup_bit_sa,
             setup_perm_sa,
-            setup_bit_aco,
-            setup_perm_aco,
+            setup_bit_mmas,
+            setup_perm_mmas,
+            stop_perm,
+            stop_bit,
+            get_bit_gens,
+            get_bit_multi,
+            get_bitstr_size,
+            get_perm_multi,
+            check_cluster_status,
+            set_central_ip,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -2,8 +2,7 @@
 . "$(dirname -- "$0")/_/husky.sh"
 
 npm run lint
-cd src-tauri/
 cargo fmt --check
-cargo check
+cargo clippy
 cargo test
-rm -rf bindings
+rm -rf venom_toolkit/bindings

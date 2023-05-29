@@ -1,3 +1,6 @@
+/** File written by Mathias (s204480)
+ * Sets default styletheme for various Mantine components that we use throughout our frontend
+ */
 import type {
 	NumberInputProps,
 	TextInputProps,
@@ -7,7 +10,8 @@ import type {
 	NavLinkProps,
 	AppShellProps,
 	HeaderProps,
-	FooterProps
+	FooterProps,
+	CheckboxProps
 } from "@mantine/core";
 
 const NumberInputDefaultProps: Partial<NumberInputProps> = {
@@ -46,6 +50,10 @@ const FooterDefaultProps: Partial<FooterProps> = {
 	display: "flex",
 	style: {alignItems: "center", justifyContent: "space-between"}
 };
+const CheckboxDefaultProps: Partial<CheckboxProps> = {
+	className: "Checkbox",
+	radius: 0
+};
 
 export const DefaultMantineComponentProps = {
 	NumberInput: {
@@ -74,5 +82,8 @@ export const DefaultMantineComponentProps = {
 	},
 	Footer: {
 		defaultProps: FooterDefaultProps
+	},
+	Checkbox: {
+		defaultProps: CheckboxDefaultProps
 	}
 };

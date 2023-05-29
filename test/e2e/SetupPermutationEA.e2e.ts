@@ -42,6 +42,14 @@ class SetupPermutationEA {
 		return $("#eaType");
 	}
 
+	get numberOfRuns(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#numberOfRuns");
+	}
+
+	get clusterComputation(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#clusterComputation");
+	}
+
 	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
@@ -72,9 +80,23 @@ describe("EA permutation setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values", async () => {
-		// await expect(page.validity).toHaveText("");
+	it("Should be able to start the computation with default values and receive 2000 generations", async () => {
 		await expect(page.startBtn).toBeClickable();
+		await page.startBtn.click();
+		const generationCounter = await $("#Generations");
+		await generationCounter.waitUntil(
+			async function () {
+				return (await generationCounter.getHTML(false)) === ":  2000";
+			},
+			{
+				timeout: 10000,
+				timeoutMsg: "The generation counter did not end up at 2000"
+			}
+		);
+		await $("#backBtn").click();
+	});
+	it("Should be able to start multiple runs", async () => {
+		await page.numberOfRuns.setValue(3);
 		await page.startBtn.click();
 		await $("#backBtn").click();
 	});
@@ -106,49 +128,50 @@ describe("EA permutation setup page", () => {
 			await page.timeLimit.setValue(0);
 			await page.changeLimit.setValue(0);
 			await page.fitnessLimit.setValue(1);
-			/* await expect(page.validity).toHaveText(
+			await expect(page.validity).toHaveText(
 				"Desired fitness cannot be the only end condition as it might not be possible to reach."
-			); */
+			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("No end condition chosen", async () => {
 			await page.fitnessLimit.setValue(0);
-			// await expect(page.validity).toHaveText("An end condition has to be chosen.");
+			await expect(page.validity).toHaveText("An end condition has to be chosen.");
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("A population of less than 2 if cross-over is to be used", async () => {
 			await page.genCount.setValue(1);
 			await page.mu.setValue(1);
 			await changeSelect(page.crossoverMethod, "Order crossover");
-			/* await expect(page.validity).toHaveText(
+			await expect(page.validity).toHaveText(
 				"To use crossover, a population size of at least 2 is required."
-			); */
+			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
-		it("Position based cross-over chosen", async () => {
+		it("(mu,lambda) with an offspring size smaller than the population", async () => {
+			await changeSelect(page.crossoverMethod, "None");
 			await page.mu.setValue(2);
-			await changeSelect(page.crossoverMethod, "Position based crossover");
-			/* await expect(page.validity).toHaveText(
-				"Position based crossover has not been implemented yet, so please choose another crossover method."
-			); */
-			await expect(page.startBtn).not.toBeClickable();
-		});
-		it("(mu,lambda) chosen", async () => {
-			await page.crossoverMethod.setValue("a");
-			await browser.keys([Key.Tab, Key.ArrowRight]);
-			/* await expect(page.validity).toHaveText(
-				"(µ,λ)-EA has not been implemented yet, so please choose (µ+λ)-EA instead."
-			); */
+			await changeSelect(page.eaType, "(µ,");
+			await expect(page.validity).toHaveText(
+				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
+			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
 		it("Mutate and cross-over method both set to None", async () => {
-			await page.crossoverMethod.setValue("a");
-			await browser.keys([Key.Tab, Key.ArrowLeft]);
+			await page.lambda.setValue(2);
 			await changeSelect(page.crossoverMethod, "None (clone an individual)");
 			await changeSelect(page.mutateMethod, "None");
-			/* await expect(page.validity).toHaveText(
-				"Method for mutation and crossover cannot both be none."
-			); */
+			await expect(page.validity).toHaveText(
+				"Function for mutation and crossover cannot both be none."
+			);
+			await expect(page.startBtn).not.toBeClickable();
+		});
+		it("Should not be able be able to use the cluster, if its offline", async () => {
+			await $("#infoBtn").click();
+			await changeSelect(page.mutateMethod, "Jump");
+			await page.clusterComputation.click();
+			await expect(page.validity).toHaveText(
+				"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
 	});

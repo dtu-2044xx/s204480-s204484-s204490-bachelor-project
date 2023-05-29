@@ -1,80 +1,190 @@
+/* File written by Mathias (s204480) */
+:root {
+	overflow: hidden;
+}
+
 * {
 	box-sizing: border-box;
+	-ms-overflow-style: none;
+	scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+	display: none;
 }
 
 .App {
 	text-align: left;
+	overflow: hidden;
+	-webkit-user-select: none; /* Safari */
+	-ms-user-select: none; /* IE 10 and IE 11 */
+	user-select: none; /* Standard syntax */
+}
+
+.mantine-AppShell-main {
 	height: 100vh;
-	overflow: scroll;
+	overflow-y: scroll;
+	overflow-x: hidden;
 }
 
 .main-header {
-  display: flex;
-  justify-content: space-between;
-}
-
-.header-group {
-  width: 33%;
-  height: 100%;
-  align-items: center;
+	display: flex;
+	justify-content: space-between;
 }
 
 .header-left {
-  display: flex;
-  justify-content: flex-start;
+	display: flex;
+	justify-content: flex-start;
+	min-width: 50px;
 }
 
 .header-mid {
-  display: flex;
-  justify-content: center;
+	width: max-content;
+	left: 50%;
+	transform: translate(-50%, 0);
+	position: fixed;
 }
 
 .header-right {
-  display: flex;
-  justify-content: flex-end;
+	display: flex;
+	justify-content: flex-end;
 }
 
-.benchmarkContainer {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  /* border: 2px solid black; */
+.main-footer {
+	/* border: 2px solid black; */
+	width: 100%;
+	height: 100%;
+}
+
+.footer-data-item {
+	font-size: 0.75rem;
+}
+
+.footer-data-value {
+	width: 60px;
+}
+
+.footer-data-container {
+	display: flex;
+	max-width: 100%;
+	max-height: 20px;
+	height: 20px;
+	overflow: hidden;
+	flex-wrap: wrap;
+	align-items: center;
+}
+
+.footer-data-category {
+	display: flex;
+	height: 100%;
+}
+
+.footer-left {
+	width: 100%;
+	height: 100%;
+	padding-left: 16px;
+}
+
+.footer-right {
+	height: 100%;
+	padding-right: 16px;
+	align-content: center;
+	justify-content: flex-end;
+}
+
+.benchmark-multiple-container {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.benchmark-container {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+}
+
+.benchmark-top {
+	height: 55%;
+	width: 100%;
+	display: flex;
+	justify-content: center;
+}
+
+.benchmark-bot {
+	height: 45%;
+	width: 100%;
 }
 
 .TSP-container {
-  width: 100%;
-  height: 100%;
-  
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+
 }
 
 .TSP-split {
-  width: 100%;
-  height: 50%;
-  display: flex;
-  align-items: flex-end;
+	width: 100%;
+	height: 49%;
+}
+
+.Loading-overlay {
+	height: calc(100% - 30px);
+	top: 30px;
 }
 
 .Aside-container {
-  padding-top: 0px;
-  width: 100%;
-  height: 100%;
+	padding-top: 0px;
+	width: 100%;
+	height: 100%;
 }
 
 .Aside-item {
-  width: 100%;
-  height: 40px;
-  align-items: flex-end;
-  display: flex;
-  border-bottom: 1px dashed black;
+	width: 100%;
+	height: 40px;
+	align-items: flex-end;
+	display: flex;
+	border-bottom: 1px dashed black;
 }
 
 .Aside-left {
-  width: 60%;
+	width: 60%;
 }
 
 .Aside-right {
-  width: 40%;
+	width: 40%;
+}
+
+.ks-container {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	align-items: center;
+	flex-direction: column;
+	justify-content: space-between;	
+}
+
+.ks-plot-container {
+	height: 50%;
+	width: 100%;
+}
+
+.input-right-section {
+	position: absolute;
+	right: 0px;
+}
+
+.customTSP-container {
+	border: 1px solid lightgray;
+	width: 100%;
+	height: 300px;
+	margin: 0;
+	padding: 0;
 }

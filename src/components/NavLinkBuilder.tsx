@@ -1,3 +1,4 @@
+/* File written by Mathias (s204480) */
 import {NavLink} from "@mantine/core";
 import {useState} from "react";
 import {Link} from "react-router-dom";
@@ -10,6 +11,7 @@ export interface INavbar {
 	hideActiveNav?: boolean;
 }
 
+/** Renders the sidebar's navigator */
 export function NavLinkBuilder({navSections, hideActiveNav = false}: INavbar): JSX.Element {
 	const [activeNav, setActiveNav] = useState<number>();
 	return (
@@ -25,6 +27,7 @@ export function NavLinkBuilder({navSections, hideActiveNav = false}: INavbar): J
 						{section.pages.map((page, indexIn) => {
 							return (
 								<NavLink<typeof Link>
+									className="navLink-inner"
 									key={page.label}
 									label={page.label}
 									id={page.id}

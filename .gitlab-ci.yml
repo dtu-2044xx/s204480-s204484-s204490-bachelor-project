@@ -1,29 +1,95 @@
 stages:
-  - "Pipeline"
-Job:
-  stage: "Pipeline"
-  image: rust
-  script:
-    - mkdir junitReports
-    - apt-get update
-    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
-    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
-    - cargo install cargo2junit
-    - cargo install tauri-driver
-    - rustup component add rustfmt
+  - "Linting"
+  - "Testing"
+  - "Documentation"
+
+TS-linting:
+  stage: "Linting"
+  needs: []
+  image: node:alpine
+  before_script:
     - npm install
+  script:
     - npm run lint
+
+TS-testing:
+  stage: "Testing"
+  needs: []
+  image: node:alpine
+  before_script:
+    - mkdir junitReports
+    - npm install
+  script:
     - npm run test:specs
-    - cd ./src-tauri/
-    - cargo fmt --check
-    - cargo check
-    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ../junitReports/cargo.xml
-    - cd ..
-    - xvfb-run npm run test:e2e
   artifacts:
     when: always
-    paths:
-      - ./junitReports/*.xml
     reports:
       junit:
         - ./junitReports/*.xml
+
+RS-linting:
+  stage: "Linting"
+  needs: []
+  image: rust:latest
+  before_script:
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
+    - rustup component add rustfmt
+    - rustup component add clippy
+  script:
+    - cargo fmt --check
+    - cargo clippy
+
+RS-testing:
+  stage: "Testing"
+  needs: []
+  image: rust:latest
+  before_script:
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
+    - mkdir junitReports
+    - cargo install cargo2junit
+  script:
+    - cargo test -- -Z unstable-options --format json --report-time | cargo2junit > ./junitReports/cargo.xml
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - ./junitReports/*.xml
+
+E2E-testing:
+  stage: "Testing"
+  needs: []
+  image: rust:latest
+  before_script:
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
+    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
+    - cargo install tauri-driver
+    - mkdir PermLib
+    - mkdir BitLib
+    - cp -a src-tauri/PermLib/. PermLib/
+    - cp -a src-tauri/BitLib/. BitLib/
+    - npm install
+  script:
+    - xvfb-run npm run test:e2e
+  artifacts:
+    when: always
+    reports:
+      junit:
+        - ./junitReports/*.xml
+
+RS-documentation:
+  stage: "Documentation"
+  needs: []
+  image: rust:latest
+  before_script:
+    - apt-get update
+    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
+    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
+  script:
+    - cargo doc --no-deps
+  artifacts:
+    when: always
+    paths:
+      - ./target/doc/

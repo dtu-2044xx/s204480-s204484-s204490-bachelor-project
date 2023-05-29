@@ -1,107 +1,210 @@
+/** File written by everyone */
 import {useEffect, useState} from "react";
-import FitnessPlot from "../../components/FitnessPlot";
+import MeasurementPlot from "../../components/MeasurementPlot";
 import SolutionGraph from "../../components/SolutionGraph";
-import type {data_point} from "../../interfaces";
-import type {Node, EAPermData} from "../../RustTypes";
+import type {DataPoint, Node, PermGenData, TSPFileData} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
+import {stopPerm} from "../../services";
+import {useLocation} from "react-router-dom";
+import {once} from "@tauri-apps/api/event";
+import {sendNotification} from "@tauri-apps/api/notification";
+import {Button, LoadingOverlay} from "@mantine/core";
+import {exportData} from "../../functions";
 
 export default function ComputationTSP(): JSX.Element {
-	/* The best-so-far fitness value */
-	const [bestFitness, setBestFitness] = useState<number>(0);
-	/* The current generation number */
-	const [generation, setGeneration] = useState<number>(1);
-	/* A list of all (x,y) points in the plot */
-	const [fitnessData, setFitnessData] = useState<data_point[]>([]);
-	/* The currently best solution */
-	const [, setSolution] = useState<number[]>([]);
-	/* Indicates whether the backend is done computing */
+	/** Used to receive data from the previously visited page */
+	const location = useLocation();
+	/** Indicates that all of the data has been received from the backend */
 	const [done, setDone] = useState<boolean>(false);
-	/* Genes (e.g. cities) that is specific to the user chosen problem */
-	const [, setGenes] = useState<Node[]>([]);
-	/* Timer object for requesting data from the backend every X ms */
-	const [requester, setRequester] = useState<NodeJS.Timer>();
-	/* Indicates if no more requests should be sent to the backend */
+	/** The measurement value of the latest generation */
+	const [currentMeasurement, setCurrentMeasurement] = useState<number>(0);
+	/* The current generation number */
+	const [generations, setGenerations] = useState<number>(1);
+	/* Fitness of the optimal solution */
+	const [optimalFitness, setOptimalFitness] = useState<number>(-1);
+	/* Absolute difference between the current solution and the optimal one */
+	const [absoluteDifference, setAbsoluteDifference] = useState<number>(-1);
+	/* Percentage difference between the current solution and the optimal one */
+	const [percentageDifference, setPercentageDifference] = useState<number>(-1);
+	/** A list of x,y coordinates used by the measurement plot. On this page its a plot of fitness over generations */
+	const [dataPoints, setDataPoints] = useState<DataPoint[]>([]);
+	/* The graph's node. In this case its the cities */
+	const [nodes, setNodes] = useState<Node[]>([]);
+	/** Indicates which solutions from the `solutions` list, should be drawn. */
+	const [whichSolutionsToDraw, setWhichSolutionsToDraw] = useState<number>(-1);
+	/* A local variable used to indicate whether or not to stop requesting for data */
 	let doneRequesting = false;
-	/* Data received from backend */
-	const [data, setData] = useState<EAPermData>({
-		done: false,
-		fitnesses: [],
-		generations: [],
-		genes: [],
-		solution: []
-	});
+	/* Amount of CPU time spent in milliseconds */
+	const [timeSpent, setTimeSpent] = useState<number>(0);
+	/* Whether or not the loading overlay should be shown (used when not showing computation) */
+	const [showOverlay, setShowOverlay] = useState<boolean>(false);
 	/* Indicates when it is possible to start drawing data */
 	const [startDrawing, setStartDrawing] = useState<boolean>(false);
+	/** The list of the best solution per generation */
+	const [solutions, setSolutions] = useState<number[][]>([]);
+	/* Timer variable for requesting data from the backend every X ms */
+	let intervalId: NodeJS.Timer;
+	/** Data file that contains all of the state variable values. This is what the user can download */
+	const fileDataOut: TSPFileData = {
+		problemType: "tsp",
+		absoluteDifference,
+		bestFitness: currentMeasurement,
+		dataPoints,
+		generations,
+		nodes,
+		optimalFitness,
+		percentageDifference,
+		solutionHistory: solutions,
+		startDrawing,
+		timeSpent
+	};
 
-	// delete this console.log
-	// console.log(solution, done, genes, setRequester);
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "TSP Permutation",
 		hide: {
 			burger: true,
-			aside: false,
+			aside: showOverlay,
+			asideData: false,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false
 		},
+		asideExtra: (
+			<Button
+				mb="lg"
+				disabled={!done}
+				onClick={() => {
+					exportData(fileDataOut);
+				}}
+			>
+				Download
+			</Button>
+		),
 		footer: {
 			data: [
-				{description: "Best-so-far fitness: ", value: bestFitness},
-				{description: "Current generation: ", value: generation},
-				{description: "Done computing: ", value: Number(done)}
+				{description: "Curr. fitness", value: currentMeasurement},
+				{description: "Generations", value: generations},
+				{description: "CPU time [ms]", value: timeSpent},
+				{description: "Opt. Sol.", value: optimalFitness},
+				{description: "Diff. [%]", value: percentageDifference},
+				{description: "Diff.", value: absoluteDifference}
 			],
 			loading: !done
-		}
+		},
+		stopBackendFunc: stopPerm
 	});
 
-	/** Retrieves data from the backend */
-	function getEAPerm(): void {
-		if (doneRequesting) {
-			clearInterval(requester);
+	/* After the initial render, the following is executed */
+	useEffect(() => {
+		/** If the user chose to turn off the computation page's constant updates, then it will listen for the backend to say its done. Only then will it fetch the data */
+		const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
+		if (turnOffComputationPage) {
+			setShowOverlay(true);
+			once("computationDone", (e) => {
+				fetchFromBackend();
+				setShowOverlay(false);
+				sendNotification("Computation is done.");
+			}).catch((e) => {
+				console.log("Didn't receive signal", e);
+			});
+			return;
+		}
+		/** If the user chose to upload a precomputed file, then its data is used, otherwise the page begins fetching from the backend continuously */
+		const fileDataIn: TSPFileData = location.state?.fileDataIn;
+		if (fileDataIn === undefined) {
+			intervalId = setInterval(() => {
+				fetchFromBackend();
+			}, 30);
+			return () => {
+				clearInterval(intervalId);
+			};
 		} else {
-			invoke<EAPermData>("get_perm_ea")
+			setAbsoluteDifference(fileDataIn.absoluteDifference);
+			setCurrentMeasurement(fileDataIn.bestFitness);
+			setDataPoints(fileDataIn.dataPoints);
+			setGenerations(fileDataIn.generations);
+			setNodes(fileDataIn.nodes);
+			setOptimalFitness(fileDataIn.optimalFitness);
+			setPercentageDifference(fileDataIn.percentageDifference);
+			setSolutions(fileDataIn.solutionHistory);
+			setTimeSpent(fileDataIn.timeSpent);
+			setStartDrawing(fileDataIn.startDrawing);
+			setDone(true);
+		}
+	}, []);
+
+	function fetchFromBackend(): void {
+		if (doneRequesting) {
+			/** Stops the timer when all data has been received */
+			clearInterval(intervalId);
+		} else {
+			/** If the graph nodes are unknown, then it gets fetched */
+			if (nodes.length === 0) {
+				invoke<Node[]>("get_graph_nodes")
+					.then((data) => {
+						setNodes(data);
+					})
+					.catch((err) => {
+						console.log("Failed to send request to backend: ", err);
+					});
+			}
+			/** Continuously fetches data from the backend  */
+			invoke<PermGenData[]>("get_perm_gens")
 				.then((data) => {
-					console.log("data is: ", data);
-					setData(data);
+					console.log(data);
+					data.forEach((gen) => {
+						/** The last generation will set done to true, indicating that no more generation will be sent */
+						setDone(gen.done);
+						doneRequesting = gen.done;
+						setSolutions((previousSolutions) => [...previousSolutions, gen.solution]);
+						setCurrentMeasurement(gen.measurement);
+						setGenerations(gen.generation);
+						setDataPoints((previousFitnesses) => [
+							...previousFitnesses,
+							{xAxis: String(gen.generation), measurement: gen.measurement}
+						]);
+						setTimeSpent(gen.timeSpent);
+						if (gen.optimalMeasurement !== 0) {
+							setOptimalFitness(gen.optimalMeasurement);
+							setAbsoluteDifference(gen.absoluteDifference);
+							setPercentageDifference(gen.percentageDifference);
+						} else {
+							setOptimalFitness(-1);
+							setAbsoluteDifference(-1);
+							setPercentageDifference(-1);
+						}
+					});
 					setStartDrawing(true);
-					setDone(data.done);
-					doneRequesting = data.done;
-					setSolution(data.solution);
-					const tmpArr = [];
-					for (let i = 0; i < data.generations.length; i++) {
-						tmpArr.push({
-							genS: data.generations[i]?.toString() ?? "0",
-							fitness: data.fitnesses[i] ?? 0
-						});
-					}
-					setFitnessData(tmpArr);
-					setGeneration(data.generations[data.generations.length - 1]);
-					setBestFitness(data.fitnesses[data.fitnesses.length - 1]);
-					setGenes(data.genes);
 				})
 				.catch((err) => {
-					console.log("Failed to send EA request to backend: ", err);
+					console.log("Failed to send permutation data request to backend: ", err);
 				});
 		}
 	}
 
-	/* After the initial render, start requesting data from the backend */
-	useEffect(() => {
-		// getEAPerm();
-		setRequester(setInterval(getEAPerm, 500));
-	}, []);
+	/** The slice of `solutions` that needs to be drawn */
+	const sol =
+		whichSolutionsToDraw < 0
+			? solutions[solutions.length - 1]
+			: solutions[whichSolutionsToDraw - 1];
 
-	// console.log("in TSP page");
 	/* The HTML for the page */
 	return (
 		<div className="TSP-container">
-			<div className="TSP-split" id="TSP-Solution-Container">
-				<SolutionGraph data={data} start={startDrawing} />
-			</div>
-			<div className="TSP-split">
-				<FitnessPlot data={fitnessData} />
-			</div>
+			<SolutionGraph
+				nodes={nodes}
+				start={startDrawing}
+				solution={sol}
+				className="TSP-split"
+			/>
+			<MeasurementPlot
+				className="TSP-split"
+				data={dataPoints}
+				setHisGen={setWhichSolutionsToDraw}
+			/>
+			<LoadingOverlay className="Loading-overlay" visible={showOverlay} overlayBlur={2} />
 		</div>
 	);
 }

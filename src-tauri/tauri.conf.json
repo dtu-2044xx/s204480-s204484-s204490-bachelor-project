@@ -6,12 +6,22 @@
 		"distDir": "../dist"
 	},
 	"package": {
-		"productName": "venom",
+		"productName": "venom_tauri",
 		"version": "../package.json"
 	},
 	"tauri": {
 		"allowlist": {
-			"all": true
+			"all": true,
+			"fs": {
+				"all": true,
+				"scope": ["**"]
+			},
+			"path": {
+				"all": true
+			},
+			"notification": {
+				"all": true
+			}
 		},
 		"bundle": {
 			"active": true,
@@ -37,7 +47,7 @@
 				"providerShortName": null,
 				"signingIdentity": null
 			},
-			"resources": [],
+			"resources": ["PermLib/*", "BitLib/*"],
 			"shortDescription": "",
 			"targets": "all",
 			"windows": {
@@ -55,10 +65,10 @@
 		"windows": [
 			{
 				"fullscreen": false,
-				"height": 600,
+				"height": 1000,
 				"resizable": true,
 				"title": "venom",
-				"width": 800,
+				"width": 1000,
 				"alwaysOnTop": false
 			}
 		]

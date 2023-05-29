@@ -1,0 +1,25 @@
+[package]
+name = "venom_cluster"
+version = "1.0.0"
+description = "This crate contains the central and worker nodes' binaries, used by the venom cluster network"
+authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
+repository = "https://lab.compute.dtu.dk/cawi/bachelor-project"
+edition = "2021"
+rust-version = "1.57"
+
+[dependencies]
+venom_toolkit = { path = "../venom_toolkit" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+ws = "0.9.2"
+clap = { version = "4.2.7", features = ["derive"] }
+log = "0.4.18"
+simple-logging = "2.0.2"
+
+[[bin]]
+name = "central"
+path = "src/central.rs"
+
+[[bin]]
+name = "worker"
+path = "src/worker.rs"
