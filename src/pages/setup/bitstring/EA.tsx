@@ -89,6 +89,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 					}}
 				/>
 				<Button
+					disabled={preComputed || setupObj.amountOfRuns > 1}
 					onClick={() => {
 						invoke<boolean>("check_cluster_status")
 							.then((clusterReady) => {
