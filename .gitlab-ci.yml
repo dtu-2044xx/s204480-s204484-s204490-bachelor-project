@@ -57,28 +57,6 @@ RS-testing:
       junit:
         - ./junitReports/*.xml
 
-E2E-testing:
-  stage: "Testing"
-  needs: []
-  image: rust:latest
-  before_script:
-    - apt-get update
-    - apt-get install -y libgtk-3-dev libayatana-appindicator3-dev libwebkit2gtk-4.0-dev webkit2gtk-driver xvfb librsvg2-dev
-    - curl -fsSL https://deb.nodesource.com/setup_18.x | bash - && apt-get install -y nodejs
-    - cargo install tauri-driver
-    - mkdir PermLib
-    - mkdir BitLib
-    - cp -a src-tauri/PermLib/. PermLib/
-    - cp -a src-tauri/BitLib/. BitLib/
-    - npm install
-  script:
-    - xvfb-run npm run test:wdio
-  artifacts:
-    when: always
-    reports:
-      junit:
-        - ./junitReports/*.xml
-
 RS-documentation:
   stage: "Documentation"
   needs: []

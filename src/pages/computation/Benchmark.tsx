@@ -1,4 +1,3 @@
-// import {invoke} from "@tauri-apps/api/tauri";
 /** File written by everyone */
 import {useState, useEffect} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";

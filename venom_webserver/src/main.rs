@@ -1,6 +1,13 @@
+// File written by Gustav (s204490)
+// It is virtually identical to Venom-Tauri's main.rs, therefore the comments are sparse
 #[macro_use]
 extern crate rocket;
 
+use rocket::{
+    fs::NamedFile,
+    serde::json::{serde_json, Json},
+    State,
+};
 use std::{
     collections::VecDeque,
     io,
@@ -8,14 +15,6 @@ use std::{
     sync::{Arc, Mutex},
     thread::spawn,
     time::Instant,
-};
-
-use rocket::{
-    fairing::{Fairing, Info, Kind},
-    fs::NamedFile,
-    http::Header,
-    serde::json::{serde_json, Json},
-    Request, Response, State,
 };
 use venom_toolkit::{
     algorithms::{
@@ -42,13 +41,13 @@ use venom_toolkit::{
 };
 use ws::{connect, CloseCode, Message};
 
-#[get("/")]
+#[get("/")] // Send the website's index.html file
 async fn index() -> io::Result<NamedFile> {
     let page_directory_path = format!("{}/../dist", env!("CARGO_MANIFEST_DIR"));
     NamedFile::open(Path::new(&page_directory_path).join("index.html")).await
 }
 
-#[get("/<file..>")]
+#[get("/<file..>")] // Sends whatever file the client needs, e.g. js or css files
 async fn files(file: PathBuf) -> io::Result<NamedFile> {
     let page_directory_path = format!("{}/../dist", env!("CARGO_MANIFEST_DIR"));
     NamedFile::open(Path::new(&page_directory_path).join(file)).await
@@ -400,7 +399,7 @@ fn rocket() -> _ {
     };
 
     rocket::build()
-        .attach(Cors)
+        // .attach(Cors)
         .mount(
             "/",
             routes![
@@ -439,26 +438,4 @@ fn rocket() -> _ {
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_bit_multi_data)),
         })
-}
-
-pub struct Cors;
-
-#[rocket::async_trait]
-impl Fairing for Cors {
-    fn info(&self) -> Info {
-        Info {
-            name: "Cross-Origin-Resource-Sharing Fairing",
-            kind: Kind::Response,
-        }
-    }
-
-    async fn on_response<'r>(&self, _request: &'r Request<'_>, response: &mut Response<'r>) {
-        response.set_header(Header::new("Access-Control-Allow-Origin", "*"));
-        response.set_header(Header::new(
-            "Access-Control-Allow-Methods",
-            "POST, PATCH, PUT, DELETE, HEAD, OPTIONS, GET",
-        ));
-        response.set_header(Header::new("Access-Control-Allow-Headers", "*"));
-        response.set_header(Header::new("Access-Control-Allow-Credentials", "true"));
-    }
 }
