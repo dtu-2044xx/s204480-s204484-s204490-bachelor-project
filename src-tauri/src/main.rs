@@ -344,9 +344,6 @@ fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
     let mut res: Vec<PermGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
         res.push(gen_data_lock.pop_front().unwrap());
-        if res.len() == 500 {
-            break;
-        }
     }
     drop(gen_data_lock);
     res
