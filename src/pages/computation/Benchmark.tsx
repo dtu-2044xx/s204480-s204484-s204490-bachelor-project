@@ -50,6 +50,7 @@ export default function ComputationBenchmark(): JSX.Element {
 		headerText: "Benchmark",
 		hide: {
 			burger: true,
+			aside: false,
 			asideData: false,
 			startComputation: true,
 			navBar: true,

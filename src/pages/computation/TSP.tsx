@@ -61,6 +61,7 @@ export default function ComputationTSP(): JSX.Element {
 		headerText: "TSP Permutation",
 		hide: {
 			burger: true,
+			aside: false,
 			asideData: false,
 			startComputation: true,
 			navBar: true,
