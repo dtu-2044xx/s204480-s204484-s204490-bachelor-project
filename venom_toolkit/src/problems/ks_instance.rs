@@ -1,13 +1,18 @@
+// File written by Gustav (s204490)
+use serde::{Deserialize, Serialize};
 use std::{fs::File, path::Path};
 
-use serde::{Deserialize, Serialize};
-
+/// A data structure that represents a Knapsack problem
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct KSInstance {
+    // The amount of items
     items: usize,
+    // A vector of weights for each item
     weights: Vec<f64>,
+    // A vector of values for each item
     values: Vec<f64>,
+    // The maximum capacity of the knapsack
     max_cap: f64,
 }
 
@@ -18,12 +23,14 @@ impl KSInstance {
         serde_json::from_reader(file).expect("Error in parsing knapsack file")
     }
 
-    pub fn get_weight_for(&self, item: usize) -> f64 {
-        self.weights[item]
+    /// Returns the weight of the given item index
+    pub fn get_weight_for(&self, item_index: usize) -> f64 {
+        self.weights[item_index]
     }
 
-    pub fn get_value_for(&self, item: usize) -> f64 {
-        self.values[item]
+    /// Returns the value of the given item index
+    pub fn get_value_for(&self, item_index: usize) -> f64 {
+        self.values[item_index]
     }
 
     pub fn get_capacity(&self) -> f64 {

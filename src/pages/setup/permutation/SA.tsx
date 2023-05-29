@@ -1,46 +1,50 @@
-import {Stack, Grid, NumberInput, Select, Checkbox} from "@mantine/core";
+/** File primarily written by Peter (s204484)
+ *  Styling by Mathias (s204480)
+ *  Cluster features add by Gustav (s204490)
+ */
+import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
-// import {invoke} from "@tauri-apps/api/tauri";
 import type {SAPermSetup} from "../../../rustTypes";
-// import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {coolingSchedules, mutationMethods, premadeFiles} from "../../../functions";
-import {permutationProblems} from "../../../interfaces";
+import {
+	coolingSchedules,
+	mutationFunctions,
+	premadeFiles,
+	permutationProblems
+} from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 import axios from "axios";
 
-export default function SetupPermutationSA(): JSX.Element {
+export default function SetupPermutationSA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultFilePath = "eil51.tsp";
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
-	const defaultMutationMethod = mutationMethods[4].value;
+	const defaultMutationFunc = mutationFunctions[4].value;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
 	const dirPermLib = "PermLib/";
 
-	// Object with user's parameters
+	/* Determines if the user's input is valid or not */
+	const [validInput, setValidInput] = useState<boolean>(true);
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/** Name of the chosen premade problem file */
+	const [premadeFile, setPremadeFile] = useState<string | null>(null);
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<SAPermSetup>({
 		filePath: dirPermLib + defaultFilePath,
 		startTemperature: defaultStartTemperature,
 		coolingSchedule: defaultCoolingSchedule,
-		mutationMethod: defaultMutationMethod,
+		mutationMethod: defaultMutationFunc,
 		amountOfRuns: defaultAmountOfRuns,
 		deterministicSearch: defaultDeterministicSearch,
 		problemType: defaultProblem
 	});
 
-	/* Determines if the user's input is valid or not */
-	const [validInput, setValidInput] = useState<boolean>(true);
-	/* A label that says what the user needs to do in order to make their input valid */
-	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
-	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	// const [JSON, setJSON] = useState<JSON>();
-	const preComputed = setupObj.problemType === "json";
-
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "SA Permutation Setup",
 		footer: {
@@ -52,26 +56,82 @@ export default function SetupPermutationSA(): JSX.Element {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Button
+					disabled={setupObj.amountOfRuns > 1}
+					onClick={() => {
+						axios
+							.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
+							.then((content) => {
+								if (!content.data) {
+									setValidityLabel(
+										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + String(settings.settingsParam.centralIp)
+									);
+
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"SAPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
+					}}
+				>
+					Execute run on cluster
+				</Button>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startSA,
+			start: startSA,
 			link:
-				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationPermMultiple"
+				setupObj.amountOfRuns > 1
+					? "/ComputationMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
+			state: {type: "Permutation"},
 			problem: setupObj.problemType
 		}
 	});
 
+	/* When called it starts the SA computation with the user's parameters. */
 	function startSA(): void {
-		/* invoke("setup_perm_sa", {setup: setupObj}) */
 		axios
 			.post<SAPermSetup>("http://127.0.0.1:8000/setup_perm_sa", setupObj)
 			.then(() => {
@@ -95,6 +155,7 @@ export default function SetupPermutationSA(): JSX.Element {
 		}
 	}
 
+	/* Checks the input everytime the user changes it */
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
@@ -106,7 +167,7 @@ export default function SetupPermutationSA(): JSX.Element {
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip
-						text="Premade files"
+						label="Premade files"
 						info="Premade permutation problem files. It includes TSPLib"
 					/>
 				}
@@ -117,7 +178,6 @@ export default function SetupPermutationSA(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
-
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -137,17 +197,17 @@ export default function SetupPermutationSA(): JSX.Element {
 			<Grid>
 				<Grid.Col md={6}>
 					<NumberInput
-						id="StartTemperature"
-						disabled={preComputed}
+						id="startTemperature"
 						className="test"
 						label={
 							<TextWithTooltip
-								text="Start Temperature"
+								label="Start Temperature"
 								important="A start temperature of 0 sets the start temperature to the number of cities squared."
 							/>
 						}
 						placeholder={String(defaultStartTemperature)}
 						min={0}
+						precision={2}
 						onChange={(val: number) => {
 							setSetupObj({
 								...setupObj,
@@ -159,11 +219,10 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="CoolingSchedule"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Cooling Schedule"
-								info="Method used for decreasing the temperature"
+								label="Cooling Schedule"
+								info="Function used for decreasing the temperature"
 							/>
 						}
 						placeholder={defaultCoolingSchedule}
@@ -181,61 +240,35 @@ export default function SetupPermutationSA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="MutationMethod"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
-								info="Method used for mutating offspring"
+								label="Mutation function"
+								info="Function used for mutating offspring"
 							/>
 						}
-						placeholder={defaultMutationMethod}
+						placeholder={defaultMutationFunc}
 						data={[
-							mutationMethods[4],
-							mutationMethods[5],
-							mutationMethods[6],
-							mutationMethods[7]
+							mutationFunctions[4],
+							mutationFunctions[5],
+							mutationFunctions[6],
+							mutationFunctions[7]
 						]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								mutationMethod: val ?? defaultMutationMethod
+								mutationMethod: val ?? defaultMutationFunc
 							});
 						}}
 						searchable
-						nothingFound="Mutate Method not found"
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}
@@ -244,16 +277,6 @@ export default function SetupPermutationSA(): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAmountOfRuns;
 							setSetupObj({...setupObj, amountOfRuns: val});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

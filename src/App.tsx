@@ -1,3 +1,6 @@
+/** File written primarily by Mathias (s204480)
+ * Addtional routes written by everyone
+ */
 import {type ColorScheme, ColorSchemeProvider, MantineProvider} from "@mantine/core";
 import {useHotkeys, useLocalStorage} from "@mantine/hooks";
 import {MemoryRouter, Routes, Route} from "react-router-dom";
@@ -7,20 +10,19 @@ import ComputationBenchmark from "./pages/computation/Benchmark";
 import ComputationTSP from "./pages/computation/TSP";
 import SetupBenchmarkEA from "./pages/setup/bencmark/EA";
 import SetupBenchmarkSA from "./pages/setup/bencmark/SA";
-import SetupBencmarkACO from "./pages/setup/bencmark/ACO";
-import SetupPermutationACO from "./pages/setup/permutation/ACO";
+import SetupBencmarkMMAS from "./pages/setup/bencmark/MMAS";
+import SetupPermutationMMAS from "./pages/setup/permutation/MMAS";
 import SetupPermutationEA from "./pages/setup/permutation/EA";
 import SetupPermutationSA from "./pages/setup/permutation/SA";
 import SettingsPage from "./pages/SettingsPage";
 import Start from "./pages/Start";
 import {DefaultMantineComponentProps} from "./DefaultMantineComponentProps";
 import type {SettingsParam} from "./pages/SettingsPage";
-import ComputationBenchmarkMultiple from "./pages/computation/BenchmarkMultiple";
-import ComputationPermMultiple from "./pages/computation/PermMultiple";
+import MultipleComputation from "./pages/computation/MultipleComputation";
 import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
 import ComputationKnapsack from "./pages/computation/KS";
-import ComputationBitMultiple from "./pages/computation/BitMultiple";
+import ClusterResults from "./pages/ClusterResults";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue", centralIp: "127.0.0.1:5556"};
@@ -28,6 +30,7 @@ export default function App(): JSX.Element {
 		key: "mantine-color-scheme",
 		defaultValue: "light"
 	});
+	/** Contains the user's settings values, which are persistent */
 	const [settings, setSettings] = useLocalStorage<SettingsParam>({
 		key: "Settings",
 		defaultValue: defaultSettings
@@ -45,6 +48,7 @@ export default function App(): JSX.Element {
 		]
 	]);
 
+	/** Contains the routes our program has. The app shell allows the user to travel between them. */
 	return (
 		<div className="App">
 			<ColorSchemeProvider colorScheme={colorScheme} toggleColorScheme={toggleColorScheme}>
@@ -71,22 +75,77 @@ export default function App(): JSX.Element {
 									}
 								/>
 								<Route
-									path="/SetupPermutationACO"
-									element={<SetupPermutationACO />}
+									path="/SetupPermutationMMAS"
+									element={
+										<SetupPermutationMMAS
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
 								<Route
 									path="/SetupPermutationEA"
-									element={<SetupPermutationEA />}
+									element={
+										<SetupPermutationEA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
 								<Route
 									path="/SetupPermutationSA"
-									element={<SetupPermutationSA />}
+									element={
+										<SetupPermutationSA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
-								<Route path="/SetupBitstringEA" element={<SetupBitstringEA />} />
-								<Route path="/SetupBitstringSA" element={<SetupBitstringSA />} />
-								<Route path="/SetupBenchmarkACO" element={<SetupBencmarkACO />} />
-								<Route path="/SetupBenchmarkEA" element={<SetupBenchmarkEA />} />
-								<Route path="/SetupBenchmarkSA" element={<SetupBenchmarkSA />} />
+								<Route
+									path="/SetupBitstringEA"
+									element={
+										<SetupBitstringEA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBitstringSA"
+									element={
+										<SetupBitstringSA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBenchmarkMMAS"
+									element={
+										<SetupBencmarkMMAS
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBenchmarkEA"
+									element={
+										<SetupBenchmarkEA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
+								<Route
+									path="/SetupBenchmarkSA"
+									element={
+										<SetupBenchmarkSA
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
+								/>
 								<Route path="/ComputationTSP" element={<ComputationTSP />} />
 								<Route path="/ComputationKS" element={<ComputationKnapsack />} />
 								<Route
@@ -94,16 +153,17 @@ export default function App(): JSX.Element {
 									element={<ComputationBenchmark />}
 								/>
 								<Route
-									path="/ComputationBenchmarkMultiple"
-									element={<ComputationBenchmarkMultiple />}
+									path="/ComputationMultiple"
+									element={<MultipleComputation />}
 								/>
 								<Route
-									path="/ComputationPermMultiple"
-									element={<ComputationPermMultiple />}
-								/>
-								<Route
-									path="/ComputationBitMultiple"
-									element={<ComputationBitMultiple />}
+									path="/ClusterResults"
+									element={
+										<ClusterResults
+											setSettings={setSettings}
+											settingsParam={settings}
+										/>
+									}
 								/>
 							</Route>
 						</Routes>

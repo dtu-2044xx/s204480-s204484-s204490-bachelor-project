@@ -1,15 +1,13 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
-// import {invoke} from "@tauri-apps/api/tauri";
 import type {MMASPermSetup} from "../../../rustTypes";
-// import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {premadeFiles} from "../../../functions";
-import {permutationProblems} from "../../../interfaces";
+import {premadeFiles, permutationProblems, convertTimeLimit} from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 import axios from "axios";
 
-export default function SetupPermutationACO(): JSX.Element {
+export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	const defaultGenCount = 2_000;
 	const defaultEvaporation = 0.5;
 	const defaultMMASTypeStr = "Star";
@@ -35,10 +33,9 @@ export default function SetupPermutationACO(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
+	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	// const [JSON, setJSON] = useState<JSON>();
-
-	/* Object for containing all of the user's parameters */
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<MMASPermSetup>({
 		filePath: dirPermLib + defaultFilePath,
 		genCount: defaultGenCount,
@@ -58,55 +55,125 @@ export default function SetupPermutationACO(): JSX.Element {
 		problemType: defaultProblem
 	});
 
-	const preComputed = setupObj.problemType === "json";
-
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "ACO Permutation Setup",
-		backTo: "/SetupPermutationACO",
+		headerText: "MMAS Permutation Setup",
+		backTo: "/SetupPermutationMMAS",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					disabled={setupObj.amountOfRuns > 1}
+					id="clusterComputation"
+					label="Use cluster computation to make solutions"
+					checked={clusterComputation}
+					onChange={(event) => {
+						setClusterComputation(event.currentTarget.checked);
+						setSetupObj({
+							...setupObj,
+							clusterComputation: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Button
+					disabled={setupObj.amountOfRuns > 1}
+					onClick={() => {
+						axios
+							.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
+							.then((content) => {
+								if (!content.data) {
+									setValidityLabel(
+										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + String(settings.settingsParam.centralIp)
+									);
+
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"MMASPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
+					}}
+				>
+					Execute run on cluster
+				</Button>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startPermACO,
+			start: startPermMMAS,
 			link:
-				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationPermMultiple"
+				setupObj.amountOfRuns > 1
+					? "/ComputationMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON},
+			state: {type: "Permutation"},
 			problem: setupObj.problemType
 		},
 		footer: {message: [{text: validityLabel}]}
 	});
 
-	/* When called it starts the ACO computation with the user's parameters. */
-	function startPermACO(): void {
-		/* invoke("setup_perm_mmas", {setup: setupObj}) */
+	/* When called it starts the MMAS computation with the user's parameters. */
+	function startPermMMAS(): void {
 		axios
 			.post<MMASPermSetup>("http://127.0.0.1:8000/setup_perm_mmas", setupObj)
 			.then(() => {
-				console.log("Successfully started perm ACO");
+				console.log("Successfully started perm MMAS");
 			})
 			.catch((err) => {
 				console.log(err);
 			});
 	}
 
-	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current input */
+	/* Sets the validInput and validityLabel variables to what is appropiate, depending on the user's current parameters */
 	function checkInput(): void {
 		if (!((setupObj.problemType as permutationProblems) in permutationProblems)) {
 			setValidInput(false);
 			setValidityLabel(
 				"You have choosen a problem that is not supported for this permutation algorithm"
 			);
+		} else if (setupObj.timeLimit === -1) {
+			setValidInput(false);
+			setValidityLabel("That is not a valid time limit.");
 		} else if (
 			setupObj.genCount === 0 &&
 			setupObj.timeLimit === 0 &&
@@ -119,7 +186,6 @@ export default function SetupPermutationACO(): JSX.Element {
 					"Desired fitness cannot be the only end condition as it might not be possible to reach."
 				);
 		} else if (setupObj.clusterComputation) {
-			/* invoke<boolean>("check_cluster_status") */
 			axios
 				.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
 				.then((content) => {
@@ -127,7 +193,7 @@ export default function SetupPermutationACO(): JSX.Element {
 					if (!clusterReady) {
 						setValidInput(false);
 						setValidityLabel(
-							"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+							"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
 						);
 					}
 				})
@@ -144,46 +210,16 @@ export default function SetupPermutationACO(): JSX.Element {
 	useEffect(() => {
 		checkInput();
 	}, [setupObj]);
-	/**
-	 * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
-	 * Example inputs: '5s', '1h1m5s'.
-	 * Could probably be done in a better way.
-	 * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
-	 * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
-	 * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
-	 */
-	function convertTimeLimit(val: string): number {
-		val = val.replaceAll(/\s/g, "");
-		let tmp: string[] | null = val.match(/\d*h/);
-		const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*m/);
-		const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
-		tmp = val.match(/\d*s/);
-		const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
-		return 3600 * hours + 60 * minutes + seconds;
-	}
 
 	/* The HTML for the page */
 	return (
 		<Stack>
-			{/* <FilePicker
-				buttonText="Choose Problem"
-				setFilePath={(val: string) => {
-					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
-				}}
-				setProblem={(val: string) => {
-					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
-				}}
-				defaultFilePath={defaultFilePath}
-				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
-			/> */}
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip
-						text="Premade files"
+						label="Premade files"
 						info="Premade permutation problem files. It includes TSPLib"
 					/>
 				}
@@ -194,7 +230,6 @@ export default function SetupPermutationACO(): JSX.Element {
 				data={premadeFiles}
 				onChange={(val: string) => {
 					setPremadeFile(val);
-
 					setSetupObj({
 						...setupObj,
 						filePath: dirPermLib + val ?? defaultFilePath,
@@ -202,7 +237,8 @@ export default function SetupPermutationACO(): JSX.Element {
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
-					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+					filePickerText &&
+						(filePickerText.innerHTML = "Upload problem or precomputed file");
 
 					const filePickerAlert: HTMLElement | null =
 						document.querySelector("#filePickerAlert");
@@ -215,10 +251,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Generation count"
+								label="Generation count"
 								info="Amount of generations to create before stopping the computaion"
 								important="0 disables this option"
 							/>
@@ -233,13 +268,12 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Time limit"
+								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
-								example="Examples: '5s', '1h1m5s'."
+								example="Examples: '5', '5s', '1h1m5s'."
 							/>
 						}
 						placeholder={String(defaultTimeLimit)}
@@ -248,7 +282,14 @@ export default function SetupPermutationACO(): JSX.Element {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
-							else timeLimit = convertTimeLimit(val);
+							else {
+								const [validTimeLimit, timeLimitInSeconds] = convertTimeLimit(val);
+								if (validTimeLimit) {
+									timeLimit = timeLimitInSeconds;
+								} else {
+									timeLimit = -1;
+								}
+							}
 							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>
@@ -256,10 +297,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value"
+								label="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -274,10 +314,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change"
+								label="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -292,10 +331,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="ants"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Number of ants"
+								label="Number of ants"
 								info="The number of ants that traverse each generation. One for every logical CPU"
 							/>
 						}
@@ -311,10 +349,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="alpha"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Alpha parameter"
+								label="Alpha parameter"
 								info="How much the pheromone weight statistically."
 							/>
 						}
@@ -330,10 +367,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="beta"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Beta parameter"
+								label="Beta parameter"
 								info="How much the edge length weight statistically."
 							/>
 						}
@@ -349,10 +385,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="evaporation"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Evaporation parameter"
+								label="Evaporation parameter"
 								info="How much the pheromone evaporates each generation."
 							/>
 						}
@@ -368,8 +403,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
-						disabled={preComputed}
-						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
+						label={
+							<TextWithTooltip label="MMAS type" info="Which type of MMAS to use" />
+						}
 						placeholder={defaultMMASTypeStr}
 						data={[
 							{label: "MMAS*", value: "Star"},
@@ -383,10 +419,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="maxPhero"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Maximum pheromone value"
+								label="Maximum pheromone value"
 								info="The highest possible pheromone value."
 								important="If 0 is given, then the value becomes 1 - 1/(number of nodes)"
 							/>
@@ -404,10 +439,9 @@ export default function SetupPermutationACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="minPhero"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Minimum pheromone value"
+								label="Minimum pheromone value"
 								info="The lowest possible pheromone value."
 								important="If 0 is given, then the value becomes 1/(number of nodes^2)"
 							/>
@@ -423,37 +457,12 @@ export default function SetupPermutationACO(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
-								info="The amount of times to run these configurations concurrently."
+								label="Amount of Runs"
+								info="The amount of times to run this set of parameters concurrently."
 							/>
 						}
 						placeholder={String(defaultAmountOfRuns)}
@@ -470,21 +479,6 @@ export default function SetupPermutationACO(): JSX.Element {
 							} else {
 								setSetupObj({...setupObj, amountOfRuns: val});
 							}
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						disabled={preComputed || setupObj.amountOfRuns > 1}
-						id="clusterComputation"
-						label="Use cluster computation"
-						checked={clusterComputation}
-						onChange={(event) => {
-							setClusterComputation(event.currentTarget.checked);
-							setSetupObj({
-								...setupObj,
-								clusterComputation: event.currentTarget.checked
-							});
 						}}
 					/>
 				</Grid.Col>

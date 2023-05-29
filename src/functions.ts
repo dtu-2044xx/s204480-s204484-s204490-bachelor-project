@@ -1,6 +1,10 @@
+/** File written by everyone */
 import {type SelectItem} from "@mantine/core";
+import type {BenchFileData, KSFileData, TSPFileData} from "./rustTypes";
 
-/** Convert string containing a binary number into an array of integers, with a given size. */
+/** Convert string containing a binary number into an array of integers, with a given size.
+ * Function written by Gustav (s204490)
+ */
 export function strToBits(str: string, size: number): number[] {
 	const res: number[] = Array<number>(str.length).fill(0);
 	for (let i = 0; i < str.length; i++) {
@@ -17,22 +21,51 @@ export function strToBits(str: string, size: number): number[] {
 }
 
 /**
- * Takes a string as argument and returns an integer being the amount of seconds specified in the string.
- * Example inputs: '5s', '1h1m5s'.
- * Could probably be done in a better way.
- * Either improve by better handling weird input or make the input field for Time Limit a NumberField again and make the user type in the duration in seconds instead.
- * Optimally, it should accept solely a number as well (assume it's a duration in seconds)
- * Currently disregards multiple instances having the same unit of time (ex. '5s10s' would be read as '5s')
+ * Function written by Peter (s204484)
+ * Takes a string as argument and returns a boolean an integer being the amount of seconds specified in the string.
+ * @param input The input that should be parsed to a time in seconds
+ * @returns An array of two elements. The first being whether or not the input was valid, and the second being the time limit in seconds.
+ * Example inputs: '5', '5s', '1h1m5s'.
  */
-export function convertTimeLimit(val: string): number {
-	val = val.replaceAll(/\s/g, "");
-	let tmp: string[] | null = val.match(/\d*h/);
-	const hours: number = tmp === null ? 0 : parseInt(tmp.toString());
-	tmp = val.match(/\d*m/);
-	const minutes: number = tmp === null ? 0 : parseInt(tmp.toString());
-	tmp = val.match(/\d*s/);
-	const seconds: number = tmp === null ? 0 : parseInt(tmp.toString());
-	return 3600 * hours + 60 * minutes + seconds;
+export function convertTimeLimit(input: string): [boolean, number] {
+	input = input.replaceAll(/\s/g, "");
+	// If input is simply a number, assume it's a time in seconds
+	if (!isNaN(parseInt(input)) && input.length === parseInt(input).toString().length) {
+		return [true, parseInt(input)];
+	}
+	// Parse hours and remove from original input
+	let tmp: string[] | null = input.match(/\d*h/);
+	const [newInput, hours] = timeLimitHelper(input, tmp);
+	input = newInput;
+
+	// Parse minutes and remove from original input
+	tmp = input.match(/\d*m/);
+	const [newInput2, minutes] = timeLimitHelper(input, tmp);
+	input = newInput2;
+
+	// Parse seconds and remove from original input
+	tmp = input.match(/\d*s/);
+	const [newInput3, seconds] = timeLimitHelper(input, tmp);
+	input = newInput3;
+
+	const timeInSeconds = 3600 * hours + 60 * minutes + seconds;
+	const valid = input === "" && timeInSeconds !== 0 && !isNaN(timeInSeconds);
+	return [valid, timeInSeconds];
+}
+/**
+ * Function written by Peter (s204484)
+ * Helper function for `convertTimeLimit`
+ * @param input The string including the value to find
+ * @param regEx The regEx used to search the input
+ * @returns An array of two elements. The first being the provided input without the matched regEx, and the second being the value that was matched without the time unit
+ */
+function timeLimitHelper(input: string, regEx: string[] | null): [string, number] {
+	let value: number = 0;
+	if (regEx !== null) {
+		input = input.replace(regEx.toString(), "");
+		value = parseInt(regEx.toString());
+	}
+	return [input, value];
 }
 
 export const premadeFiles = [
@@ -119,6 +152,7 @@ export const premadeFiles = [
 export const premadeBitstringFiles = [{value: "test.ks", label: "test (KS)"}];
 
 /**
+ * Function written by Gustav (s204490)
  * IP address regex from https://stackoverflow.com/a/27434991
  * Port regex was created by https://3widgets.com/
  * @param ipaddress The IP address to validate
@@ -135,8 +169,8 @@ export function ValidateIPaddress(ipaddress: string): string {
 		return "The IP address is invalid";
 	}
 }
-
-export const mutationMethods: SelectItem[] = [
+/** Contains the different mutation functions our program supports. It is possible to pick and choose which one a setup page should contain */
+export const mutationFunctions: SelectItem[] = [
 	{
 		value: "EqualDistFlip",
 		label: "All bits have equal probability of flipping"
@@ -159,19 +193,45 @@ export const mutationMethods: SelectItem[] = [
 	{value: "jump", label: "Jump"}
 ];
 
-export const crossoverMethods: SelectItem[] = [
+/** Contains the different crossover functions our program supports. It is possible to pick and choose which one a setup page should contain */
+export const crossoverFunctions: SelectItem[] = [
 	{value: "none", label: "None (clone an individual)"},
 	{value: "onepoint", label: "One-point crossover"},
-	{value: "order", label: "Order crossover"},
-	{value: "position", label: "Position based crossover"}
+	{value: "order", label: "Order crossover"}
 ];
 
+/** Contains the different fitness functions our program supports. It is possible to pick and choose which one a setup page should contain */
 export const fitnessFunctions: SelectItem[] = [
 	{value: "OneMax", label: "OneMax"},
 	{value: "LeadingOnes", label: "LeadingOnes"}
 ];
 
+/** Contains the different cooling schedules our program supports. It is possible to pick and choose which one a setup page should contain */
 export const coolingSchedules: SelectItem[] = [
 	{value: "exponential", label: "Exponential"},
 	{value: "linear", label: "Linear"}
 ];
+
+/** Function for creating a download link for a computation page's data file
+ *  Inspiration from TODO
+ *  Function written by Gustav (s204490)
+ */
+export const exportData = (fileDataOut: KSFileData | TSPFileData | BenchFileData): void => {
+	const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
+		JSON.stringify(fileDataOut)
+	)}`;
+	const link = document.createElement("a");
+	link.href = jsonString;
+	link.download = "data.venom.json";
+	link.click();
+};
+
+/* Enumerator for the different permutation problems our program supports */
+export enum permutationProblems {
+	tsp = "tsp"
+}
+
+/* Enumerator for the different bitstring problems our program supports */
+export enum bitstringProblems {
+	ks = "ks"
+}

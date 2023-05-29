@@ -1,3 +1,5 @@
+// File written by Peter (s204484)
+use super::Population;
 use crate::{
     enumerators::MutateFunction,
     helper_functions::generate_numbers,
@@ -5,11 +7,14 @@ use crate::{
     searchspace::{perm_solution::PermSolution, Solution},
 };
 
-use super::Population;
-
+/// Struct for representing a population containing permutation solutions
+#[derive(Debug)]
 pub struct PermPopulation {
+    /// The population as a vector of `PermSolution` objects
     population: Vec<PermSolution>,
+    /// The fittest solution in the population
     fittest: PermSolution,
+    /// Indicates if the fitness values should be minimized or maximized
     minimize: bool,
 }
 
@@ -17,19 +22,19 @@ impl Population<PermSolution> for PermPopulation {
     fn get_population(&self) -> &Vec<PermSolution> {
         &self.population
     }
+
     fn get_mut_population(&mut self) -> &mut Vec<PermSolution> {
         &mut self.population
     }
+
     fn set_population(&mut self, new_pop: Vec<PermSolution>) {
         self.population = new_pop;
     }
+
     fn get_fittest(&self) -> PermSolution {
         self.fittest.clone()
     }
-    /// Calculates the fitness for all individuals in the population.
-    /// Takes no arguments.
-    /// Saves the index of the fittest solution.
-    /// Is automatically called by the create_population() method.
+
     fn calculate_fitness(&mut self) {
         self.get_mut_population()[0].calculate_fitness();
         let mut fittest: PermSolution = self.get_population()[0].clone();
@@ -41,10 +46,7 @@ impl Population<PermSolution> for PermPopulation {
         }
         self.fittest = fittest;
     }
-    /// Used for getting an amount of randomly selected individuals.
-    /// Takes one argument: an integer for the amount of random solutions to return.
-    /// Does not return the same individual more than once. It is still possible, however, to get two identical individuals if two such individuals exist in the population.
-    /// If amount is larger than the amount of individuals, one individual will be returned.
+
     fn select(&self, amount: usize) -> Vec<PermSolution> {
         if amount > self.population.len() {
             let number: Vec<usize> = generate_numbers(1, self.get_population().len());
@@ -57,8 +59,7 @@ impl Population<PermSolution> for PermPopulation {
         }
         individuals_to_return
     }
-    /// Sorts the individuals in the population by their fitness.
-    /// Places the fittest solution first.
+
     fn sort_by_fitness(&mut self) {
         self.population
             .sort_by(|a, b| a.get_fitness().partial_cmp(&b.get_fitness()).unwrap());
@@ -66,23 +67,31 @@ impl Population<PermSolution> for PermPopulation {
             self.population.reverse();
         }
     }
+
+    fn set_fittest(&mut self, solution: PermSolution) {
+        self.fittest = solution;
+    }
 }
 
 impl PermPopulation {
-    /// Creates a population consisting of individuals created at random.
-    /// Takes two arguments: An integer being the amount individuals to create and a boolean.
-    /// True means it is better to have a low fitness and false means that a higher fitness is better.
-    /// Automatically calls its calculate_fitness() method.
+    /// Creates a new `PermPopulation` based on the given arguments
+    ///
+    /// The fitness of the entire population is calculated by the constructor
+    /// # Arguments
+    /// * `population_size` - the total amount of solutions in the population
+    /// * `minimize` - Indicates if the fitness values should be minimized or maximized
+    /// * `problem_instance` - the problem the population is used for
+    /// * `mutate_func` - the mutation function the entire population has to use
     pub fn new(
-        mu: usize,
+        population_size: usize,
         minimize: bool,
         problem_instance: ProblemInstances,
         mutate_func: MutateFunction,
     ) -> Self {
         let mut population: Vec<PermSolution> = vec![];
-        for i in 0..mu {
+        for _ in 0..population_size {
             let individual = PermSolution::new(problem_instance.clone(), mutate_func.clone());
-            population.insert(i, individual);
+            population.push(individual);
         }
         let fittest = population[0].clone();
         let mut population_object: PermPopulation = Self {
@@ -93,15 +102,14 @@ impl PermPopulation {
         population_object.calculate_fitness();
         population_object
     }
+
+    /// Create a `PermPopulation` objects with specific value for each attribute
     pub fn new_raw(population: Vec<PermSolution>, fittest: PermSolution, minimize: bool) -> Self {
         Self {
             population,
             fittest,
             minimize,
         }
-    }
-    pub fn set_fittest(&mut self, solution: PermSolution) {
-        self.fittest = solution;
     }
 }
 

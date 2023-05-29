@@ -1,22 +1,34 @@
+// File written by Gustav (s204490)
+use crate::algorithms::aco::Pheromones;
 use bit_vec::BitVec;
 
-use crate::algorithms::aco::Pheromones;
-
-#[derive(Debug, PartialEq, Clone)]
+/// Represents an edge in the construction graph
+#[derive(Debug)]
 pub struct Edge {
+    /// The bit index this edge represents
     index: usize,
+    /// The bit value this edge represents
     bit: bool,
+    /// The edge's pheromone value
     pheromone: f64,
 }
 
-#[derive(Debug, PartialEq, Clone)]
+/// The pheromone table object
+#[derive(Debug)]
 pub struct PheromonesBits {
+    /// Vector of `Edge` objects, which has the pheromone values
     pheromones: Vec<Edge>,
+    /// The evaporation factor
     evaporation: f64,
+    /// The size of the bitstring
     bitstr_size: f64,
 }
 
 impl PheromonesBits {
+    /// Creates a new `PheromonesBits` object
+    /// # Arguments
+    /// * `bitstr_size` - the size of the bitstring
+    /// * `evaporation` - the evaporation factor
     pub fn new(bitstr_size: usize, evaporation: f64) -> Self {
         let mut pheromones: Vec<Edge> = Vec::with_capacity(bitstr_size * 2);
         for i in 0..bitstr_size {
@@ -42,24 +54,23 @@ impl PheromonesBits {
 impl Pheromones<BitVec> for PheromonesBits {
     fn update(&mut self, solution: BitVec) {
         for e in &mut self.pheromones {
+            // Go through every edge
             if solution.get(e.index) == Some(e.bit) {
+                // If the edge is in the solution:
                 e.pheromone = f64::min(
                     (1. - self.evaporation) * e.pheromone + self.evaporation,
                     1. - (1. / self.bitstr_size),
                 );
             } else {
+                // If the edge is not in the solution:
                 e.pheromone = f64::max((1. - self.evaporation) * e.pheromone, 1. / self.bitstr_size)
             }
         }
     }
 
+    /// Given a bit index and a bit value, the corresponding edge's pheromone value is returned
     fn lookup(&self, index: usize, bit: usize) -> f64 {
-        let bit_int: usize = match bit {
-            1 => 1,
-            0 => 0,
-            _ => panic!("A non-boolean value was given to be looked up."),
-        };
-        self.pheromones.get(index * 2 + bit_int).unwrap().pheromone
+        self.pheromones.get(index * 2 + bit).unwrap().pheromone
     }
 }
 

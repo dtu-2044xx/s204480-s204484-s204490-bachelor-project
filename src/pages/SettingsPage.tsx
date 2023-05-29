@@ -1,7 +1,9 @@
+/** Primarily written by Mathias (s204480)
+ *  IP setting added by Gustav (s204490)
+ */
 import {useState} from "react";
 import {appShellPropsSetter} from "../components/AppShellProps";
-import {Button, Select, Stack, TextInput} from "@mantine/core";
-// import {invoke} from "@tauri-apps/api/tauri";
+import {Select, Stack, TextInput} from "@mantine/core";
 import {ValidateIPaddress} from "../functions";
 import axios from "axios";
 
@@ -11,7 +13,7 @@ export interface SettingsParam {
 	centralIp: string;
 }
 
-interface Settings {
+export interface Settings {
 	setSettings: (val: SettingsParam | ((prevState: SettingsParam) => SettingsParam)) => void;
 	settingsParam: SettingsParam;
 }
@@ -59,41 +61,29 @@ export default function SettingsPage(settings: Settings): JSX.Element {
 				}}
 			/>
 			<TextInput
-				label="Central cluster node ip address"
+				label="Central cluster node ip address. If no error is shown then it was changed successfully"
 				defaultValue={settings.settingsParam.centralIp}
 				onChange={(event) => {
-					settings.setSettings({
-						color: settings.settingsParam.color,
-						centralIp: event.currentTarget.value
-					});
+					const valid = ValidateIPaddress(event.currentTarget.value);
+					if (valid === "") {
+						setValidIp("");
+						axios
+							.post("http://127.0.0.1:8000/set_central_ip", event.currentTarget.value)
+							.then(() => {
+								console.log("Successfully changed the ip.");
+							})
+							.catch(() => {
+								console.log("Failed to change the ip");
+							});
+						settings.setSettings({
+							color: settings.settingsParam.color,
+							centralIp: event.currentTarget.value
+						});
+					} else {
+						setValidIp(valid);
+					}
 				}}
 				error={validIp}
-				rightSection={
-					<Button
-						onClick={() => {
-							const valid = ValidateIPaddress(settings.settingsParam.centralIp);
-							if (valid === "") {
-								setValidIp("");
-								// invoke("set_central_ip", {ip: settings.settingsParam.centralIp})
-								axios
-									.post<string>(
-										"http://127.0.0.1:8000/setup_perm_ea",
-										settings.settingsParam.centralIp
-									)
-									.then(() => {
-										console.log("Successfully changed the ip.");
-									})
-									.catch(() => {
-										console.log("Failed to change the ip.");
-									});
-							} else {
-								setValidIp(valid);
-							}
-						}}
-					>
-						Set
-					</Button>
-				}
 			/>
 		</Stack>
 	);

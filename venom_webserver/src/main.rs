@@ -7,6 +7,7 @@ use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     thread::spawn,
+    time::Instant,
 };
 
 use rocket::{
@@ -35,9 +36,8 @@ use venom_toolkit::{
         cluster::MessageContent, BitGenData, BitMultiData, BitState, PermGenData, PermMultiData,
         PermState,
     },
-    computations::{
-        BitComputation, BitsSetup, BitsSetupEnum, PermComputation, PermSetup, PermSetupEnum,
-    },
+    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
+    enumerators::{BitsSetupEnum, PermSetupEnum},
     searchspace::graph::Node,
 };
 use ws::{connect, CloseCode, Message};
@@ -54,20 +54,24 @@ async fn files(file: PathBuf) -> io::Result<NamedFile> {
     NamedFile::open(Path::new(&page_directory_path).join(file)).await
 }
 
-fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: &State<PermState>, setup: T) {
-    // Reset the BitState variable, i.e. clear the previous run's data
+fn setup_perm<Setup>(arc: &State<PermState>, setup: Setup)
+where
+    Setup: PermSetup + Clone + Send + 'static,
+{
+    // Reset the PermState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();
-    let mut genes_data_lock = arc.tsp_instance.lock().unwrap();
+    let mut genes_data_lock = arc.nodes.lock().unwrap();
     let mut stop_lock = arc.stop.lock().unwrap();
     let mut multi_lock = arc.multi.lock().unwrap();
     *gen_data_lock = VecDeque::new();
     *genes_data_lock = vec![];
     *stop_lock = false;
+    let amount_of_runs: usize = setup.clone().get_amount_of_runs();
     let init = PermMultiData {
-        measurements: vec![0.; setup.clone().get_amount_of_runs()],
-        solutions: vec![vec![]; setup.clone().get_amount_of_runs()],
-        begun_runs: vec![false; setup.clone().get_amount_of_runs()],
-        finished_runs: vec![false; setup.clone().get_amount_of_runs()],
+        measurements: vec![0.; amount_of_runs],
+        solutions: vec![vec![]; amount_of_runs],
+        begun_runs: vec![false; amount_of_runs],
+        finished_runs: vec![false; amount_of_runs],
         done: false,
         time_spent: 0,
     };
@@ -83,58 +87,60 @@ fn setup_perm<T: PermSetup + Clone + Send + 'static>(arc: &State<PermState>, set
     if amount_of_threads > setup.clone().get_amount_of_runs() {
         amount_of_threads = setup.clone().get_amount_of_runs();
     }
-    let mut array_of_runs = vec![];
+    let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = PermState {
             gen_data: arc.gen_data.clone(),
-            tsp_instance: arc.tsp_instance.clone(),
+            nodes: arc.nodes.clone(),
             next: arc.next.clone(),
             stop: arc.stop.clone(),
             multi: arc.multi.clone(),
             ip: arc.ip.clone(),
         };
         let setup_clone = setup.clone();
-        array_of_runs.push(spawn(move || loop {
-            let mut found_unstarted_run: bool = false;
-            let mut index: usize;
-
+        spawn(move || loop {
+            // The thread starts off with checking if there a still more runs to start
             let next_lock = state.next.lock().unwrap();
             let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
-            index = multi_lock.begun_runs.len();
-            for i in 0..multi_lock.begun_runs.len() {
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
                 if !multi_lock.begun_runs[i] {
-                    found_unstarted_run = true;
                     index = i;
                     break;
                 }
             }
-            if found_unstarted_run {
-                multi_lock.begun_runs[index] = true;
-            } else {
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
                 break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
             }
             drop(multi_lock);
 
-            // Start the appropiate algorithm
+            // Start the unstarted run with the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
                 PermSetupEnum::EAPermSetup(setup_obj) => {
                     let mut ea = ComputationEAPerm::new(setup_obj);
                     ea.set_index(index);
+                    ea.set_start_time(start_time);
                     ea.run(&state);
                 }
                 PermSetupEnum::MMASPermSetup(setup_obj) => {
                     let mut mmas: ComputationMMASPerm = ComputationMMASPerm::new(setup_obj);
                     mmas.set_index(index);
+                    mmas.set_start_time(start_time);
                     mmas.run(&state);
                 }
                 PermSetupEnum::SAPermSetup(setup_obj) => {
                     let mut sa: ComputationSAPerm = ComputationSAPerm::new(setup_obj);
                     sa.set_index(index);
+                    sa.set_start_time(start_time);
                     sa.run(&state);
                 }
             }
-        }))
+        });
     }
 }
 
@@ -153,13 +159,16 @@ async fn setup_perm_mmas(user_input: Json<MMASPermSetup>, arc: &State<PermState>
     setup_perm(arc, user_input.0)
 }
 
-fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: &State<BitState>, setup: Setup) {
+fn setup_bit<Setup>(arc: &State<BitState>, setup: Setup)
+where
+    Setup: BitsSetup + Clone + Send + 'static,
+{
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();
     let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
     let mut stop_lock = arc.stop.lock().unwrap();
     let mut multi_lock = arc.multi.lock().unwrap();
-    *gen_data_lock = vec![];
+    *gen_data_lock = VecDeque::new();
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
     let init: BitMultiData = BitMultiData {
@@ -182,7 +191,7 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: &State<BitState>, s
     if amount_of_threads > setup.clone().get_amount_of_runs() {
         amount_of_threads = setup.clone().get_amount_of_runs();
     }
-    let mut array_of_runs = vec![];
+    let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = BitState {
             gen_data: arc.gen_data.clone(),
@@ -192,47 +201,49 @@ fn setup_bit<Setup: BitsSetup + Clone + Send + 'static>(arc: &State<BitState>, s
             multi: arc.multi.clone(),
         };
         let setup_clone = setup.clone();
-        array_of_runs.push(std::thread::spawn(move || loop {
-            let mut found_unstarted_run: bool = false;
-            let mut index: usize;
-
+        spawn(move || loop {
+            // The thread starts off with checking if there a still more runs to start
             let next_lock = state.next.lock().unwrap();
             let mut multi_lock = state.multi.lock().unwrap();
             drop(next_lock);
-            index = multi_lock.begun_runs.len();
-            for i in 0..multi_lock.begun_runs.len() {
+            let mut index: usize = multi_lock.begun_runs.len();
+            for i in 0..index {
                 if !multi_lock.begun_runs[i] {
-                    found_unstarted_run = true;
                     index = i;
                     break;
                 }
             }
-            if found_unstarted_run {
-                multi_lock.begun_runs[index] = true;
-            } else {
+            // All runs have been/are being computed, so this thread can terminate
+            if index == multi_lock.begun_runs.len() {
                 break;
+            // Mark the unstarted run as started
+            } else {
+                multi_lock.begun_runs[index] = true;
             }
             drop(multi_lock);
 
-            // Start the appropiate algorithm
+            // Start the unstarted run with the appropiate algorithm
             match setup_clone.clone().get_setup_obj() {
                 BitsSetupEnum::EABitsSetup(setup_obj) => {
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
+                    ea.set_start_time(start_time);
                     ea.run(&state);
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
+                    mmas.set_start_time(start_time);
                     mmas.run(&state);
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
+                    sa.set_start_time(start_time);
                     sa.run(&state);
                 }
             }
-        }));
+        });
     }
 }
 
@@ -258,8 +269,9 @@ async fn get_bit_gens(arc: &State<BitState>) -> Json<Vec<BitGenData>> {
     drop(next_lock);
     let mut res: Vec<BitGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
-        res.push(gen_data_lock.remove(0));
+        res.push(gen_data_lock.pop_front().unwrap())
     }
+    drop(gen_data_lock);
     Json(res)
 }
 
@@ -296,13 +308,13 @@ async fn get_perm_gens(arc: &State<PermState>) -> Json<Vec<PermGenData>> {
     Json(res)
 }
 
-#[post("/get_perm_genes")]
-async fn get_perm_genes(arc: &State<PermState>) -> Json<Vec<Node>> {
+#[post("/get_graph_nodes")]
+async fn get_graph_nodes(arc: &State<PermState>) -> Json<Vec<Node>> {
     let next_lock = arc.next.lock().unwrap();
-    let genes_data_lock = arc.tsp_instance.lock().unwrap();
+    let graph_nodes_lock = arc.nodes.lock().unwrap();
     drop(next_lock);
-    let res: Vec<Node> = genes_data_lock.clone();
-    drop(genes_data_lock);
+    let res: Vec<Node> = graph_nodes_lock.clone();
+    drop(graph_nodes_lock);
     Json(res)
 }
 
@@ -394,11 +406,10 @@ fn rocket() -> _ {
             routes![
                 index,
                 files,
-                all_options,
                 setup_bit_ea,
                 setup_perm_ea,
                 get_perm_gens,
-                get_perm_genes,
+                get_graph_nodes,
                 setup_bit_sa,
                 setup_perm_sa,
                 setup_bit_mmas,
@@ -415,24 +426,19 @@ fn rocket() -> _ {
         )
         .manage(PermState {
             gen_data: Arc::new(Mutex::new(VecDeque::new())),
-            tsp_instance: Arc::new(Mutex::new(vec![])),
+            nodes: Arc::new(Mutex::new(vec![])),
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_perm_multi_data)),
             ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         })
         .manage(BitState {
-            gen_data: Arc::new(Mutex::new(vec![])),
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
             bitstr_size: Arc::new(Mutex::new(0)),
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_bit_multi_data)),
         })
-}
-
-#[options("/<_..>")]
-fn all_options() {
-    /* Intentionally left empty */
 }
 
 pub struct Cors;

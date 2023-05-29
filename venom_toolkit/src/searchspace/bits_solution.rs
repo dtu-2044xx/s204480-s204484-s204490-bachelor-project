@@ -1,21 +1,29 @@
-use bit_vec::BitVec;
-use rand::{thread_rng, Rng};
-
+// File written by Gustav (s204490)
+// EqualDistFlipImproved mutation function is written by Peter (s204484)
+use super::Solution;
 use crate::{
     enumerators::{FitnessFunction, MutateFunction},
     problems::ProblemInstances,
 };
+use bit_vec::BitVec;
+use rand::{thread_rng, Rng};
 
-use super::Solution;
-
-/// Represents a TSP Solution in a bitstring search space.
+/// Represents a solution in the bitstring search space.
 #[derive(Debug, PartialEq, Clone)]
 pub struct BitsSolution {
+    /// The bitstring solution
     solution: BitVec,
+    /// The solution's fitness value
     fitness: f64,
+    /// The fitness function the solution needs to use
     fitness_func: FitnessFunction,
+    /// The mutation function the solution needs to use
     mutate_func: MutateFunction,
-    l: f64,
+    /// The probability of a bit flipping
+    mutation_probability: f64,
+    /// Used by the `EqualDistFlipImproved` mutation function
+    mutation_site_constant: f64,
+    /// The problem instance, e.g. a TSP instance
     problem_instance: ProblemInstances,
 }
 
@@ -67,43 +75,58 @@ impl Solution<BitVec> for BitsSolution {
                             self.fitness = 0.
                         }
                     }
-                    _ => panic!("Only the knapsack problem can use its fitness function"),
+                    ProblemInstances::Benchmark => {
+                        panic!("Benchmark problems are not supported by knapsack")
+                    }
+                    ProblemInstances::TSP(_) => {
+                        panic!("TSP problems are not supported by knapsack")
+                    }
                 }
             }
-            FitnessFunction::TSP => panic!("TSP is not supported in the bitstring searchspace"),
         }
     }
 
-    /// Mutates itself according to function designated by the `mutate_func` attribute
     fn mutate(&mut self) {
         match self.mutate_func {
             MutateFunction::EqualDistFlip => {
                 for i in 0..self.solution.len() {
                     let r: f64 = thread_rng().gen_range(0.0..1.0);
-                    if r <= (1.0 / self.solution.len() as f64) {
+                    if r <= self.mutation_probability {
                         let val = !self.solution[i];
                         self.solution.set(i, val);
                     }
                 }
+                self.calculate_fitness()
             }
             MutateFunction::EqualDistFlipImproved => {
                 let mut start: isize = 0;
-                let n: isize = self.solution.len() as isize;
-                let mut next: isize = self.get_calc_next_pos(n - 1);
+                let bitstring_size: isize = self.solution.len() as isize;
+                let mut next: isize = self.get_calc_next_pos(bitstring_size - 1);
                 // Keep computing mutation sites and flip this boolean value while still inside the bitstring
                 while next != -1 {
                     let index: usize = (start + next) as usize;
                     self.solution.set(index, !self.solution[index]);
                     start += next + 1;
-                    next = self.get_calc_next_pos(n - start - 1);
+                    next = self.get_calc_next_pos(bitstring_size - start - 1);
                 }
                 self.calculate_fitness();
             }
             MutateFunction::RLS => {
                 let index = thread_rng().gen_range(0..self.solution.len());
                 self.solution.set(index, !self.solution[index]);
+                self.calculate_fitness()
             }
-            _ => panic!("This mutation function is not supported in the bitstring searchspace"),
+            MutateFunction::None => self.calculate_fitness(),
+            MutateFunction::DeterministicLocalSearch => {
+                panic!("DLS is not supported in the bitstring searchspace")
+            }
+            MutateFunction::Exchange => {
+                panic!("Exchange is not supported in the bitstring searchspace")
+            }
+            MutateFunction::Jump => panic!("Jump is not supported in the bitstring searchspace"),
+            MutateFunction::TwoOpt => {
+                panic!("Two-opt is not supported in the bitstring searchspace")
+            }
         }
     }
 }
@@ -113,26 +136,26 @@ impl BitsSolution {
     /// Computes the position of the next mutation site.
     /// Returns -1 if the position is outside of the bitstring. Otherwise returns the position.
     pub fn get_calc_next_pos(&mut self, length: isize) -> isize {
-        let r: f64 = thread_rng().gen_range(0.0..1.0);
-        let num: f64 = (r.log10() / self.l).floor();
-        let mut pos: isize = num as isize;
+        let random_number: f64 = thread_rng().gen_range(0.0..1.0);
+        let mut pos: isize = (random_number.ln() / self.mutation_site_constant).floor() as isize;
         if pos > length {
             pos = -1;
         }
         pos
     }
 
-    /// Creates a new TSPSolution object with a bitstring of given size. The fitness value will default to 0.
+    /// Creates a new BitsSolution object with a bitstring of given size. The fitness value will default to 0.
     pub fn new(
         size: usize,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        mutation_probability: f64,
         problem_instance: ProblemInstances,
     ) -> Self {
         let mut solution = BitVec::from_elem(size, false);
         for i in 0..solution.len() {
             let r: f64 = thread_rng().gen_range(0.0..1.0);
-            if r <= 0.5 && !solution.get(i).unwrap() {
+            if r < 0.5 {
                 solution.set(i, !solution[i]);
             }
         }
@@ -142,30 +165,36 @@ impl BitsSolution {
             fitness: 0.,
             fitness_func,
             mutate_func,
-            l: (1. - 1. / size as f64).log10(), // which logarithm should be used here or does it not matter?
+            mutation_probability,
+            mutation_site_constant: (1. - mutation_probability).ln(),
             problem_instance,
         }
     }
 
-    /// Creates a new TSPSolution object with specific attribute values.
+    /// Creates a new BitsSolution object with specific attribute values.
     pub fn new_raw(
         solution: BitVec,
         fitness: f64,
         fitness_func: FitnessFunction,
         mutate_func: MutateFunction,
+        mutation_probability: f64,
     ) -> Self {
-        let solution_clone = solution.clone();
         Self {
             solution,
             fitness,
             fitness_func,
             mutate_func,
-            l: (1. - 1. / solution_clone.len() as f64).log10(),
+            mutation_probability,
+            mutation_site_constant: (1. - mutation_probability).ln(),
             problem_instance: ProblemInstances::Benchmark,
         }
     }
 
-    // Creates a new TSPSolution object with specific flip probabilities for each bit.
+    /// Creates a new BitsSolution object with specific flip probabilities for each bit.
+    ///
+    /// The fitness value will default to 0.
+    ///
+    /// Used by MMAS
     pub fn new_probs(
         probs: Vec<f64>,
         fitness_func: FitnessFunction,
@@ -183,7 +212,8 @@ impl BitsSolution {
             fitness: 0.,
             fitness_func,
             mutate_func,
-            l: 5.,
+            mutation_probability: 0.,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         }
     }
@@ -199,17 +229,19 @@ mod tests {
             8,
             FitnessFunction::OneMax,
             MutateFunction::EqualDistFlip,
+            0.125,
             ProblemInstances::Benchmark,
         );
         assert_eq!(tsp_sol_1.solution.len(), 8);
 
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol_2: BitsSolution = BitsSolution {
-            solution,
+            solution: solution.clone(),
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
-            l: 5.,
+            mutation_probability: 1. / solution.len() as f64,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         assert!(tsp_sol_2
@@ -237,7 +269,8 @@ mod tests {
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
-            l: 5.,
+            mutation_probability: 1. / solution.len() as f64,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         assert_eq!(tsp_sol.get_solution(), &solution);
@@ -247,11 +280,12 @@ mod tests {
     fn test_get_fitness() {
         let solution: BitVec = BitVec::from_bytes(&[0b11011010]);
         let tsp_sol: BitsSolution = BitsSolution {
-            solution,
+            solution: solution.clone(),
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
-            l: 5.,
+            mutation_probability: 1. / solution.len() as f64,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         assert_eq!(tsp_sol.get_fitness(), 0.);
@@ -265,17 +299,19 @@ mod tests {
             fitness: 0.,
             fitness_func: FitnessFunction::OneMax,
             mutate_func: MutateFunction::EqualDistFlip,
-            l: 5.,
+            mutation_probability: 1. / solution.len() as f64,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_1.calculate_fitness();
         assert_eq!(tsp_sol_1.fitness, 5.);
         let mut tsp_sol_2: BitsSolution = BitsSolution {
-            solution,
+            solution: solution.clone(),
             fitness: 0.,
             fitness_func: FitnessFunction::LeadingOnes,
             mutate_func: MutateFunction::EqualDistFlip,
-            l: 5.,
+            mutation_probability: 1. / solution.len() as f64,
+            mutation_site_constant: 5.,
             problem_instance: ProblemInstances::Benchmark,
         };
         tsp_sol_2.calculate_fitness();

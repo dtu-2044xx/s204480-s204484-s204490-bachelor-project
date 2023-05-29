@@ -1,20 +1,25 @@
-use rand::Rng;
-use serde::{Deserialize, Serialize};
-
+// File written by Peter (s204484)
+// new_props function is written by Gustav (s204490)
+use super::{graph::Node, Solution};
 use crate::{
     algorithms::aco::{mmas::pheromones_perm::PheromonesPerm, Pheromones},
     enumerators::MutateFunction,
     helper_functions::generate_numbers,
-    problems::ProblemInstances,
+    problems::{tsp_instance::TSPInstance, ProblemInstances},
 };
+use rand::Rng;
+use serde::{Deserialize, Serialize};
 
-use super::{graph::Node, Solution};
-
+/// Represents a solution in the permutation search space.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct PermSolution {
+    /// The permutation solution
     solution: Vec<f64>,
+    /// The solution's fitness value
     fitness: f64,
+    /// The problem instance, e.g. a TSP instance
     problem_instance: ProblemInstances,
+    /// The mutation function the solution needs to use
     mutate_func: MutateFunction,
 }
 
@@ -29,8 +34,6 @@ impl Solution<Vec<f64>> for PermSolution {
         self.fitness
     }
 
-    /// Calculates the fitness value of the caller based on its solution value.
-    /// Takes no arguments.
     fn calculate_fitness(&mut self) {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
@@ -51,9 +54,7 @@ impl Solution<Vec<f64>> for PermSolution {
             }
         }
     }
-    /// Mutates the TSPSolutionPerm it is called upon.
-    /// Does not return anything.
-    /// IMPORTANT: Probably leaves and incorrect fitness, so call its calculate_fitness method afterwards.
+
     fn mutate(&mut self) {
         match self.mutate_func {
             MutateFunction::Exchange => {
@@ -65,6 +66,7 @@ impl Solution<Vec<f64>> for PermSolution {
                 self.solution.insert(index_1, city_2);
                 let city_1: f64 = self.solution.remove(index_1 + 1);
                 self.solution.insert(index_2, city_1);
+                self.calculate_fitness()
             }
             MutateFunction::Jump => {
                 let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
@@ -73,27 +75,31 @@ impl Solution<Vec<f64>> for PermSolution {
 
                 let city: f64 = self.solution.remove(index_1);
                 self.solution.insert(index_2, city);
+                self.calculate_fitness()
             }
+            MutateFunction::TwoOpt => match self.problem_instance.clone() {
+                // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
+                ProblemInstances::TSP(tsp_instance) => {
+                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
+                    let difference: isize =
+                        self.two_opt_get_difference(numbers[0], numbers[1], &tsp_instance);
+                    self.two_opt_swap(numbers[0], numbers[1]);
+                    self.fitness -= difference as f64;
+                }
+                ProblemInstances::Benchmark => {
+                    panic!("Benchmark problems has no support for two-opt")
+                }
+                ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
+            },
             MutateFunction::DeterministicLocalSearch => match self.problem_instance.clone() {
+                // Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
                 ProblemInstances::TSP(tsp_instance) => {
                     for index_1 in 0..self.solution.len() {
                         for index_2 in (index_1 + 1)..self.solution.len() {
-                            let old_distance: usize = tsp_instance.get_distance(
-                                self.solution[index_1],
-                                self.solution[(index_1 + 1) % self.solution.len()],
-                            ) + tsp_instance.get_distance(
-                                self.solution[index_2],
-                                self.solution[(index_2 + 1) % self.solution.len()],
-                            );
-                            let new_distance: usize = tsp_instance
-                                .get_distance(self.solution[index_1], self.solution[index_2])
-                                + tsp_instance.get_distance(
-                                    self.solution[(index_1 + 1) % self.solution.len()],
-                                    self.solution[(index_2 + 1) % self.solution.len()],
-                                );
-                            if new_distance < old_distance {
+                            let difference: isize =
+                                self.two_opt_get_difference(index_1, index_2, &tsp_instance);
+                            if difference > 0 {
                                 self.two_opt_swap(index_1, index_2);
-                                let difference: usize = old_distance - new_distance;
                                 self.fitness -= difference as f64;
                                 return;
                             }
@@ -105,46 +111,25 @@ impl Solution<Vec<f64>> for PermSolution {
                 }
                 ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
             },
-            MutateFunction::TwoOpt => match self.problem_instance.clone() {
-                ProblemInstances::TSP(tsp_instance) => {
-                    let numbers: Vec<usize> = generate_numbers(2, self.solution.len());
-                    let index_1: usize = numbers[0];
-                    let index_2: usize = numbers[1];
-                    let old_distance: usize = tsp_instance.get_distance(
-                        self.solution[index_1],
-                        self.solution[(index_1 + 1) % self.solution.len()],
-                    ) + tsp_instance.get_distance(
-                        self.solution[index_2],
-                        self.solution[(index_2 + 1) % self.solution.len()],
-                    );
-                    let new_distance: usize = tsp_instance
-                        .get_distance(self.solution[index_1], self.solution[index_2])
-                        + tsp_instance.get_distance(
-                            self.solution[(index_1 + 1) % self.solution.len()],
-                            self.solution[(index_2 + 1) % self.solution.len()],
-                        );
-                    self.two_opt_swap(index_1, index_2);
-                    let difference: isize = old_distance as isize - new_distance as isize;
-                    let new_fitness: isize = self.fitness as isize - difference;
-                    self.fitness = new_fitness as f64
-                }
-                ProblemInstances::Benchmark => {
-                    panic!("Benchmark problems has no support for two-opt")
-                }
-                ProblemInstances::KS(_) => panic!("KS problems has no support for two-opt"),
-            },
-            _ => panic!(
-                "This mutation function ({:#?}) is not supported in the permutation searchspace",
-                self.mutate_func
-            ),
+            MutateFunction::None => self.calculate_fitness(),
+            MutateFunction::EqualDistFlip => {
+                panic!("This mutation function is not supported in the permutation searchspace")
+            }
+            MutateFunction::EqualDistFlipImproved => {
+                panic!("This mutation function is not supported in the permutation searchspace")
+            }
+            MutateFunction::RLS => {
+                panic!("This mutation function is not supported in the permutation searchspace")
+            }
         }
     }
 }
 
 impl PermSolution {
-    /// Returns a TSPSolution with its solution being a random order of cities.
-    /// Takes one argument: The path for the TSPInstance file.
-    /// Does not automatically call its calculate_fitness method.
+    /// Returns a PermSolution object with its solution being a random order of node indices
+    /// # Arguments
+    /// * `problem_instance` - The run's problem whic is used to determine how to make the solution
+    /// * `mutate_func` - The mutation function the solution should use
     pub fn new(problem_instance: ProblemInstances, mutate_func: MutateFunction) -> Self {
         match problem_instance {
             ProblemInstances::TSP(tsp_instance) => {
@@ -172,6 +157,7 @@ impl PermSolution {
         }
     }
 
+    /// Creates a PermSolution object where each attribute is specified with parameters
     pub fn new_raw(
         solution: Vec<f64>,
         fitness: f64,
@@ -186,6 +172,16 @@ impl PermSolution {
         }
     }
 
+    /// Creates a new PermSolution where each edge in the graph has a certain probability of being chosen.
+    ///
+    /// The fitness value will default to 0.
+    ///
+    /// Used by MMAS
+    /// # Arguments
+    /// * `problem_instance` - The run's problem whic is used to determine how to make the solution
+    /// * `alpha` - the MMAS alpha value
+    /// * `beta` - the MMAS beta value
+    /// * `pheromones` - the MMAS pheromone table
     pub fn new_probs(
         problem_instance: &ProblemInstances,
         alpha: f64,
@@ -194,15 +190,15 @@ impl PermSolution {
     ) -> Self {
         match problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
-                let mut solution: Vec<f64> = vec![0.]; // Gene_0 is always the starting gene
+                let mut solution: Vec<f64> = vec![0.]; // Node with index 0 is always the starting point
                 let size = tsp_instance.get_matrix_dim();
-                let mut genes_left: Vec<usize> = (1..tsp_instance.get_matrix_dim()).collect();
+                let mut nodes_left: Vec<usize> = (1..tsp_instance.get_matrix_dim()).collect();
 
-                while genes_left.len() != 1 {
+                while nodes_left.len() != 1 {
                     // Calculate R
                     let src = *solution.last().unwrap();
                     let mut r = 0.;
-                    let mut edge_probs: Vec<(usize, f64)> = vec![];
+                    let mut edge_probs: Vec<(usize, f64)> = vec![]; // The usize is the index of the node we want to go to. The f64 is the corresponding edge's probability value
                     for dest in 0..size {
                         // Check if destination node is already in the solution
                         let mut visited = solution.iter();
@@ -227,7 +223,12 @@ impl PermSolution {
                     edge_probs.sort_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap());
 
                     // Create cumulitative sum
+                    // Example:
+                    // If the edge probabilities are {(1,0.20), (2,0.35), (3,0.45)}
+                    // The cumulitative sum becomes: {(3,1.0), (2,0.55), (1,0.20), (0,0)}
+                    // The last element is not an edge, but used to include the number 0 in the cumulitative sum which is used later when choosing an edge
                     let mut cumul_sum: Vec<(usize, f64)> = vec![];
+                    // The edge with the highest probability is the first element
                     for i in (0..edge_probs.len()).rev() {
                         let mut sum = 0.;
                         let mut idx = 0;
@@ -240,27 +241,31 @@ impl PermSolution {
                     cumul_sum.push((0, 0.));
 
                     // Choose an edge based on probabilities
-                    let r: f64 = rand::thread_rng().gen_range(0.0..1.0);
-                    let mut chosen_gene = 0;
+                    // Example:
+                    // A random number in the range [0;1] is choosen, e.g. 0.70
+                    // If the cumulitative sum is: {(3,1.0), (2,0.55), (1,0.20), (0,0)}
+                    // Then the edge with index 3 is chosen
+                    let rn: f64 = rand::thread_rng().gen_range(0.0..1.0);
+                    let mut chosen_node = 0;
                     for i in 0..cumul_sum.len() - 1 {
-                        if cumul_sum[(i + 1) % cumul_sum.len()].1 == 0. {
-                            if cumul_sum[i].1 >= r && r >= cumul_sum[(i + 1) % cumul_sum.len()].1 {
-                                chosen_gene = cumul_sum[i].0;
+                        if cumul_sum[i + 1].1 == 0. {
+                            if cumul_sum[i].1 >= rn && rn >= cumul_sum[i + 1].1 {
+                                chosen_node = cumul_sum[i].0;
                             }
-                        } else if cumul_sum[i].1 >= r && r > cumul_sum[(i + 1) % cumul_sum.len()].1
-                        {
-                            chosen_gene = cumul_sum[i].0;
+                        } else if cumul_sum[i].1 >= rn && rn > cumul_sum[i + 1].1 {
+                            chosen_node = cumul_sum[i].0;
                         }
                     }
 
-                    let chosen_gene_idx =
-                        genes_left.iter().position(|&x| x == chosen_gene).unwrap();
-
-                    solution.append(&mut vec![genes_left.remove(chosen_gene_idx) as f64]);
+                    // Find the chosen node's index in the vector of remaining nodes
+                    let chosen_node_vec_idx =
+                        nodes_left.iter().position(|&x| x == chosen_node).unwrap();
+                    // Remove the node from the list and add it to the solution
+                    solution.append(&mut vec![nodes_left.remove(chosen_node_vec_idx) as f64]);
                 }
 
-                // Complete the solution
-                solution.append(&mut vec![genes_left.pop().unwrap() as f64]);
+                // Complete the solution with the remaining node
+                solution.append(&mut vec![nodes_left.pop().unwrap() as f64]);
 
                 Self {
                     solution,
@@ -269,18 +274,28 @@ impl PermSolution {
                     mutate_func: MutateFunction::None,
                 }
             }
-            _ => panic!("Other problems do not support this constructor"),
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problems are not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Knapsack problems are not supported in the permutation searchspace")
+            }
         }
     }
+
     pub fn set_mutation_function(&mut self, mutate_function: MutateFunction) {
         self.mutate_func = mutate_function;
     }
+
     pub fn get_mutation_function(&self) -> MutateFunction {
         self.mutate_func.clone()
     }
-    /// Reverses the order of the cities from index_1 + 1 to index_2 (including both), effectively doing two_opt_swap
-    /// Takes three arguments: A TSPSolution and two integers: index_1 and index_2
-    /// index_1 has to be smaller than index_2
+
+    /// Reverses the order of the nodes from (index_1 + 1) to index_2 (including both)
+    /// # Arguments
+    /// * `index_1` - The smaller of the two indices of elements to swap
+    /// * `index_2` - The larger of the two indices of elements to swap
+    /// Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
     fn two_opt_swap(&mut self, index_1: usize, index_2: usize) {
         let solution_part_1: Vec<f64> = self.solution[0..=index_1].to_vec();
         let mut solution_part_2: Vec<f64> = self.solution[(index_1 + 1)..=index_2].to_vec();
@@ -293,12 +308,42 @@ impl PermSolution {
         self.solution.append(&mut solution_part_3);
     }
 
+    /// Returns the difference between the fitness of the old and the new soulution, if two_opt_swap were to be performed on the old solution with these indices.
+    /// The returned diffence is positive if the new solution would be better.
+    /// # Arguments
+    /// * `index_1` - The smaller of the two indices of elements to swap
+    /// * `index_2` - The larger of the two indices of elements to swap
+    /// * `tsp_instance` - A reference to the TSPInstance, so that the distance between the elements can be accessed
+    fn two_opt_get_difference(
+        &self,
+        index_1: usize,
+        index_2: usize,
+        tsp_instance: &TSPInstance,
+    ) -> isize {
+        let old_distance: isize = (tsp_instance.get_distance(
+            self.solution[index_1],
+            self.solution[(index_1 + 1) % self.solution.len()],
+        ) + tsp_instance.get_distance(
+            self.solution[index_2],
+            self.solution[(index_2 + 1) % self.solution.len()],
+        )) as isize;
+        let new_distance: isize = (tsp_instance
+            .get_distance(self.solution[index_1], self.solution[index_2])
+            + tsp_instance.get_distance(
+                self.solution[(index_1 + 1) % self.solution.len()],
+                self.solution[(index_2 + 1) % self.solution.len()],
+            )) as isize;
+        old_distance - new_distance
+    }
+
     pub fn set_solution_index(&mut self, index: usize, elem: f64) {
         self.solution[index] = elem;
     }
+
     pub fn get_prob_instance(&self) -> &ProblemInstances {
         &self.problem_instance
     }
+
     pub fn get_instance_graph_nodes(&self) -> Vec<Node> {
         match self.problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => tsp_instance.get_nodes(),

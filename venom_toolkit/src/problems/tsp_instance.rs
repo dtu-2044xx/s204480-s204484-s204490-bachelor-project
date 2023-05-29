@@ -1,24 +1,31 @@
-use regex::Regex;
-use serde::{Deserialize, Serialize};
-
+// File written by Mathias (s204480)
+// Parsing the optimal solution file was added by Peter (s204484)
+use super::{Instance, ProblemInstances};
 use crate::{
     enumerators::MutateFunction,
     helper_functions::read_lines,
     searchspace::{graph::Node, perm_solution::PermSolution, Solution},
 };
+use regex::Regex;
+use serde::{Deserialize, Serialize};
 
-use super::{Instance, ProblemInstances};
-
+/// A data structure that represents a TSP problem
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct TSPInstance {
+    /// The graoh's nodes
     nodes: Vec<Node>,
+    /// The graph's distance matrix
     distance_matrix: Vec<usize>,
+    /// The size of the distance matrix
     matrix_dim: usize,
+    /// The optimal solution of the problem. Is empty if the solution is unknown
     optimal_solution: Vec<f64>,
+    /// The optimal fitness value of the optimal solution. Is 0 if the solution is unknown
     optimal_fitness: usize,
 }
 
 impl TSPInstance {
+    /// Returns a virtually empty `TSPInstance` object, used mostly for testing purposes
     pub fn mock() -> TSPInstance {
         Self {
             nodes: vec![],
@@ -29,6 +36,7 @@ impl TSPInstance {
         }
     }
 
+    /// Calculates the TSP problem's graph's distance matrix
     fn calculate_distance_matrix(&mut self) {
         self.matrix_dim = self.nodes.len();
         for p1 in &self.nodes {
@@ -49,6 +57,10 @@ impl TSPInstance {
         self.matrix_dim
     }
 
+    /// Returns the distance between two given node indices
+    /// # Arguments
+    /// * `row` - The desired row in the distance matrix
+    /// * `col` - The desired column in the distance matrix
     pub fn get_distance(&self, row: f64, col: f64) -> usize {
         let row: usize = row as usize;
         let col: usize = col as usize;
@@ -65,21 +77,6 @@ impl TSPInstance {
         }
     }
 
-    fn _print_distance_matrix(&self) {
-        for row in 0..self.matrix_dim {
-            for col in 0..self.matrix_dim {
-                print!("{:<5}", self.get_distance(row as f64, col as f64));
-            }
-            println!();
-        }
-    }
-
-    fn _print_nodes(&self) {
-        for node in &self.nodes {
-            println!("Index: {}, x: {}, y: {}", node.index, node.x, node.y);
-        }
-    }
-
     pub fn get_optimal_fitness(&self) -> usize {
         self.optimal_fitness
     }
@@ -87,43 +84,53 @@ impl TSPInstance {
 
 impl Instance<TSPInstance> for TSPInstance {
     fn parse(filename: &str) -> TSPInstance {
-        let mut tsp: TSPInstance = TSPInstance::mock();
+        let mut tsp_instance: TSPInstance = TSPInstance::mock();
 
-        // File hosts must exist in current path before this produces output
-        if let Ok(lines) = read_lines(filename) {
-            let re = Regex::new(
-                r"\s*(\d+)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s*$",
-            )
-            .unwrap();
+        // If the file exists it is read
+        match read_lines(filename) {
+            Ok(lines) => {
+                // Regex for parsing the nodes section of a tsp file
+                let re = Regex::new(
+                    r"\s*(\d+)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s+([\+-]?\d+\.?\d*(?:e[\+-]\d+)?)\s*$",
+                )
+                .unwrap();
 
-            // Consumes the iterator, returns an (Optional) String
-            for line in lines.flatten() {
-                if let Some(caps) = re.captures(&line) {
-                    tsp.nodes.push(Node {
-                        index: caps[1].parse::<usize>().unwrap(),
-                        x: caps[2].parse::<f32>().unwrap(),
-                        y: caps[3].parse::<f32>().unwrap(),
-                    });
+                // Goes through the problem file and parses the nodes into our `Node` struct
+                for line in lines.flatten() {
+                    if let Some(caps) = re.captures(&line) {
+                        tsp_instance.nodes.push(Node {
+                            index: caps[1].parse::<usize>().unwrap(),
+                            x: caps[2].parse::<f64>().unwrap(),
+                            y: caps[3].parse::<f64>().unwrap(),
+                        });
+                    }
                 }
+
+                tsp_instance.calculate_distance_matrix();
+            }
+            Err(e) => {
+                panic!("Encountered error: {}", e)
             }
         }
-        tsp.calculate_distance_matrix();
 
+        // Regex for extracting the filename without the file extension
         let regex = Regex::new(r".*\.").unwrap();
         let name_without_extension = regex.find(filename).unwrap().as_str();
         let extension = "opt.tour";
         let path_to_optimal = format!("{}{}", name_without_extension, extension);
+
+        // If the optimal solution file exsists, it will be read
         if let Ok(lines) = read_lines(path_to_optimal) {
             let mut solution: Vec<f64> = vec![];
-            let mut do_stuff: bool = false;
+            let mut begin_reading_solution: bool = false;
             for line in lines.flatten() {
                 if line.contains("TOUR_SECTION") {
-                    do_stuff = true;
+                    begin_reading_solution = true;
                     continue;
                 } else if line.contains("-1") {
                     break;
                 }
-                if do_stuff {
+                if begin_reading_solution {
                     let collection = line.split(' ');
                     for item in collection {
                         let number_result = item.parse::<usize>();
@@ -133,17 +140,19 @@ impl Instance<TSPInstance> for TSPInstance {
                     }
                 }
             }
+            // Create a `PermSolution` object with the optimal solution, and then calculate its fitness
             let mut tsp_solution: PermSolution = PermSolution::new_raw(
                 solution.clone(),
                 0.,
-                ProblemInstances::TSP(tsp.clone()),
+                ProblemInstances::TSP(tsp_instance.clone()),
                 MutateFunction::None,
             );
             tsp_solution.calculate_fitness();
-            tsp.optimal_fitness = tsp_solution.get_fitness() as usize;
-            tsp.optimal_solution = solution;
+            tsp_instance.optimal_fitness = tsp_solution.get_fitness() as usize;
+            tsp_instance.optimal_solution = solution;
         }
-        tsp
+
+        tsp_instance
     }
 }
 

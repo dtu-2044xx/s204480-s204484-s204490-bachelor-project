@@ -1,4 +1,4 @@
-// import {invoke} from "@tauri-apps/api/tauri";
+/** File written by Gustav (s204490) */
 import axios from "axios";
 
 /** Stops the current bitstring computation in the backend */

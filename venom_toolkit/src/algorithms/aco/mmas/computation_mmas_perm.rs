@@ -1,26 +1,27 @@
-use std::{
-    sync::{mpsc::channel, Arc, Mutex},
-    thread::{available_parallelism, spawn},
-};
-
-use bit_vec::BitVec;
-use ts_rs::TS;
-use ws::{connect, CloseCode, Message};
-
+// File written by Gustav (s204490)
+// DLS feature added by Peter (s204484)
+use super::pheromones_perm::PheromonesPerm;
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
     communication::{cluster::MessageContent, PermGenData, PermState},
-    computations::{PermComputation, PermSetup, PermSetupEnum},
-    enumerators::{MMASTypes, MutateFunction},
+    computations::{PermComputation, PermSetup},
+    enumerators::{MMASTypes, MutateFunction, PermSetupEnum},
     helper_functions::calculate_differences,
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
     searchspace::{perm_solution::PermSolution, Solution},
 };
-
-use super::pheromones_perm::PheromonesPerm;
+use bit_vec::BitVec;
+use serde::{Deserialize, Serialize};
+use std::{
+    sync::{mpsc::channel, Arc, Mutex},
+    thread::{available_parallelism, spawn},
+    time::Instant,
+};
+use ts_rs::TS;
+use ws::{connect, CloseCode, Message};
 
 /// Used to initialize an MMAS permutation Computation.
-#[derive(Clone, Debug, serde::Serialize, serde::Deserialize, TS)]
+#[derive(Clone, Debug, Serialize, Deserialize, TS)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
 pub struct MMASPermSetup {
@@ -68,24 +69,42 @@ impl PermSetup for MMASPermSetup {
     }
 }
 
+/// Represents an object that computes MMAS with vectors of floats
 pub struct ComputationMMASPerm {
-    current_generation: Arc<Mutex<usize>>,
+    /// The current generation number
+    current_generation: usize,
+    /// The pheromone table
     pheromones: Arc<Mutex<PheromonesPerm>>,
-    mmas_type: Arc<MMASTypes>,
-    solution: Arc<Mutex<PermSolution>>,
+    /// The type of MMAS used
+    mmas_type: MMASTypes,
+    /// The currently best solution
+    solution: PermSolution,
+    /// The problem the algoritm needs to solve
     problem_instance: Arc<ProblemInstances>,
+    /// How many ants that are made each generation
     ants: usize,
+    /// The MMAS alpha value
     alpha: Arc<f64>,
+    /// The MMAS beta value
     beta: Arc<f64>,
+    /// The run's end conditions
     end_conditions: EndConditions,
-    minimize: Arc<bool>,
+    /// Determines if the fitness value should be minimzed or maximized
+    minimize: bool,
+    /// Determines if the solutions should be made on the cluster
     cluster_computation: bool,
+    /// Determines if the last solution made should be subjected to DLS
     deterministic_search: bool,
+    /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
+    /// Used to keep track of when the computation object was created so CPU time can be calculated
+    start_time: Instant,
 }
 
 impl ComputationMMASPerm {
+    /// Given a `MMASPermSetup` object a `ComputationMMASPerm` object is returned with the desired parameters
     pub fn new(setup: MMASPermSetup) -> Self {
+        // Create `EndConditions` objects
         let mut bit_vec: BitVec = BitVec::from_elem(4, false);
         if setup.gen_count != 0 {
             bit_vec.set(0, true);
@@ -141,66 +160,74 @@ impl ComputationMMASPerm {
 
         solution.calculate_fitness();
 
-        // Update pheromones
+        // Update pheromones w.r.t. the first solution
         pheromones.update(solution.get_solution().clone());
 
         Self {
-            current_generation: Arc::new(Mutex::new(0)),
+            current_generation: 0,
             pheromones: Arc::new(Mutex::new(pheromones)),
-            mmas_type: Arc::new(mmas_type),
-            solution: Arc::new(Mutex::new(solution)),
+            mmas_type,
+            solution,
             ants: setup.ants,
             alpha: Arc::new(setup.alpha),
             beta: Arc::new(setup.beta),
             end_conditions,
-            minimize: Arc::new(true),
+            minimize: true,
             cluster_computation: setup.cluster_computation,
             deterministic_search: setup.deterministic_search,
             problem_instance: Arc::new(problem_instance),
             index: 0,
+            start_time: Instant::now(),
         }
+    }
+
+    pub fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
     }
 
     pub fn set_index(&mut self, index: usize) {
         self.index = index;
     }
 
+    /// Returns a new MMAS permutation solution
+    /// # Arguments
+    /// * `problem_instance` - The problem the solution needs to adhere to
+    /// * `alpha` - the MMAS alpha value
+    /// * `beta` - the MMAS beta value
+    /// * `pheromones` - the pheromone table
     pub fn create_new_solution(
         problem_instance: &ProblemInstances,
         alpha: f64,
         beta: f64,
         pheromones: &PheromonesPerm,
-        sols: &mut Vec<PermSolution>,
     ) -> PermSolution {
         let mut sol = PermSolution::new_probs(problem_instance, alpha, beta, pheromones);
         sol.calculate_fitness();
-        sols.push(sol.clone());
         sol
     }
 }
 
 impl PermComputation for ComputationMMASPerm {
+    /// Runs the algorithm and stores results in the given `PermState` variable
     fn run(&mut self, state: &PermState) {
-        let start_time = std::time::Instant::now();
-        let mut sent_immutable_data = false;
-        let cur_gen_lock = self.current_generation.lock().unwrap();
-        let generations = Arc::new(Mutex::new(vec![*cur_gen_lock]));
+        // Optionally save some immutable data to the state variable
+        match *self.problem_instance {
+            ProblemInstances::TSP(_) => {
+                // TSP needs to save its graph nodes
+                let mut nodes_lock = state.nodes.lock().unwrap();
+                *nodes_lock = self.solution.get_instance_graph_nodes();
+                drop(nodes_lock);
+            }
+            ProblemInstances::Benchmark => {
+                panic!("Benchmark problem is not supported in the permutation searchspace")
+            }
+            ProblemInstances::KS(_) => {
+                panic!("Benchmark problem is not supported in the permutation searchspace")
+            }
+        }
 
-        let sol_lock = self.solution.lock().unwrap();
-        let fitnesses = Arc::new(Mutex::new(vec![sol_lock.get_fitness()]));
-        drop(sol_lock);
-
-        let fit_lock = fitnesses.lock().unwrap();
-        let gen_lock = generations.lock().unwrap();
-
-        let mut generation = *cur_gen_lock;
-        let mut fitness = fit_lock[fit_lock.len() - 1];
-        let mut last_generation_change = gen_lock[gen_lock.len() - 1];
-
-        drop(fit_lock);
-        drop(gen_lock);
-        drop(cur_gen_lock);
-
+        // Setup multithreading computation, if needed
+        // The three variables below has to be initialized no matter what, so they are in scope if they are needed later
         let mut transmitters = vec![];
         let mut receivers = vec![];
         let mut amount_of_threads: usize = available_parallelism().unwrap().into();
@@ -222,19 +249,18 @@ impl PermComputation for ComputationMMASPerm {
                 let problem_instance = Arc::clone(&self.problem_instance);
 
                 spawn(move || loop {
+                    // The thread is blocked until it receives a boolean variable, then it creates a solution and sends it back
                     let make_one = rx_thread.recv();
                     let _ok_l: bool = match make_one {
                         Ok(ok) => ok,
                         Err(_) => break,
                     };
-                    let mut sols: Vec<PermSolution> = vec![];
                     let phero_lock = pheromones.lock().unwrap();
                     let sol = ComputationMMASPerm::create_new_solution(
                         &problem_instance,
                         *alpha,
                         *beta,
                         &phero_lock,
-                        &mut sols,
                     );
                     drop(phero_lock);
                     tx_thread.send(sol).unwrap();
@@ -242,10 +268,11 @@ impl PermComputation for ComputationMMASPerm {
             }
         }
 
+        let mut last_measurement_change = self.current_generation; // Keeps track of the last generation that changed the best measurement value
         while !self.end_conditions.end_condition_reached(
-            generation,
-            fitness,
-            last_generation_change,
+            self.current_generation,
+            self.solution.get_fitness(),
+            last_measurement_change,
         ) {
             // Check if the current run needs to be terminated now
             let stop_lock = state.stop.lock().unwrap();
@@ -256,9 +283,7 @@ impl PermComputation for ComputationMMASPerm {
             }
 
             // Increment the generation counter
-            let mut cur_gen_lock = self.current_generation.lock().unwrap();
-            *cur_gen_lock += 1;
-            drop(cur_gen_lock);
+            self.current_generation += 1;
 
             // Solutions that are found per generation
             let solutions_made = Arc::new(Mutex::<Vec<PermSolution>>::new(vec![]));
@@ -281,6 +306,7 @@ impl PermComputation for ComputationMMASPerm {
                 // Using cluster
                 let ip = format!("ws://{}", state.ip.lock().unwrap());
                 connect(ip, |out| {
+                    // Sends request for lambda solutions
                     let phero_lock = self.pheromones.lock().unwrap();
                     let tsp_instance = &*self.problem_instance;
                     let state = MessageContent::MMASPermReq {
@@ -299,6 +325,7 @@ impl PermComputation for ComputationMMASPerm {
                         if let Ok(text) = msg.into_text() {
                             match serde_json::from_str::<MessageContent>(&text) {
                                 Ok(state) => match state {
+                                    // Listens for a `PermSols` message, which contains the solution and are saved
                                     MessageContent::PermSols { sols } => {
                                         let mut solutions_made_lock =
                                             solutions_made.lock().unwrap();
@@ -325,75 +352,62 @@ impl PermComputation for ComputationMMASPerm {
 
             // Compare fitness and save best
             let solutions_made_lock = solutions_made.lock().unwrap();
-            let mut solution_lock = self.solution.lock().unwrap();
-            for sol in &*solutions_made_lock {
-                if sol.get_fitness() <= solution_lock.get_fitness() && *self.minimize {
-                    *solution_lock = sol.clone();
-                }
-                match *self.mmas_type {
+            for new_sol in &*solutions_made_lock {
+                match self.mmas_type {
                     MMASTypes::NonStar => {
-                        if sol.get_fitness() >= solution_lock.get_fitness() && !*self.minimize {
-                            *solution_lock = sol.clone();
+                        if (!self.minimize && new_sol.get_fitness() >= self.solution.get_fitness())
+                            || (self.minimize
+                                && new_sol.get_fitness() <= self.solution.get_fitness())
+                        {
+                            self.solution = new_sol.clone();
+                            last_measurement_change = self.current_generation;
                         }
                     }
                     MMASTypes::Star => {
-                        if sol.get_fitness() > solution_lock.get_fitness() && !*self.minimize {
-                            *solution_lock = sol.clone();
+                        if (!self.minimize && new_sol.get_fitness() > self.solution.get_fitness())
+                            || (self.minimize
+                                && new_sol.get_fitness() < self.solution.get_fitness())
+                        {
+                            self.solution = new_sol.clone();
+                            last_measurement_change = self.current_generation
                         }
                     }
                 }
             }
 
-            let mut fit_lock = fitnesses.lock().unwrap();
-            let mut gen_lock = generations.lock().unwrap();
-            let cur_gen_lock = self.current_generation.lock().unwrap();
-
-            let gen_l = gen_lock.len();
-            let fit_l = fit_lock.len();
-
-            gen_lock.insert(gen_l, *cur_gen_lock);
-            fit_lock.insert(fit_l, solution_lock.get_fitness());
-
-            drop(fit_lock);
-            drop(gen_lock);
-            drop(cur_gen_lock);
-
             // Update pheromones w.r.t best solution
             let mut phero_lock = self.pheromones.lock().unwrap();
-            phero_lock.update(solution_lock.get_solution().to_owned());
+            phero_lock.update(self.solution.get_solution().to_owned());
             drop(phero_lock);
-            drop(solution_lock);
 
-            // Write data
+            // Write data in state variable
             let mut multi_lock = state.multi.lock().unwrap();
-            let cur_gen_lock = self.current_generation.lock().unwrap();
-            let fit_lock = fitnesses.lock().unwrap();
-            let gen_lock = generations.lock().unwrap();
-            let mut sol_lock = self.solution.lock().unwrap();
 
-            generation = *cur_gen_lock;
-            fitness = fit_lock[fit_lock.len() - 1];
-            last_generation_change = gen_lock[gen_lock.len() - 1];
+            // last_generation_change = generations[generations.len() - 1];
             let mut done: bool;
             if self.end_conditions.end_condition_reached(
-                generation,
-                fitness,
-                last_generation_change,
+                self.current_generation,
+                self.solution.get_fitness(),
+                last_measurement_change,
             ) {
                 done = true;
+
                 if self.deterministic_search {
                     let original_fitness_function: MutateFunction =
-                        sol_lock.get_mutation_function();
-                    sol_lock.set_mutation_function(MutateFunction::DeterministicLocalSearch);
+                        self.solution.get_mutation_function();
+                    self.solution
+                        .set_mutation_function(MutateFunction::DeterministicLocalSearch);
                     loop {
-                        fitness = sol_lock.get_fitness();
-                        sol_lock.mutate();
-                        if sol_lock.get_fitness() == fitness {
+                        let fitness = self.solution.get_fitness();
+                        self.solution.mutate();
+                        if self.solution.get_fitness() == fitness {
                             break;
                         }
                     }
-                    sol_lock.set_mutation_function(original_fitness_function);
+                    self.solution
+                        .set_mutation_function(original_fitness_function);
                 }
+
                 // Check if other potential runs are done
                 multi_lock.finished_runs[self.index] = true;
                 for i in 0..multi_lock.finished_runs.len() {
@@ -406,18 +420,19 @@ impl PermComputation for ComputationMMASPerm {
                 done = false;
             }
 
-            let mut solution = sol_lock.get_solution().clone();
-            for gene in solution.iter_mut() {
-                *gene += 1.
+            let mut solution_vec = self.solution.get_solution().clone();
+            for node_index in solution_vec.iter_mut() {
+                // Convert indices from 0-index to 1-index
+                *node_index += 1.
             }
-            multi_lock.measurements[self.index] = fitness;
-            multi_lock.solutions[self.index] = solution.clone();
+            multi_lock.measurements[self.index] = self.solution.get_fitness();
+            multi_lock.solutions[self.index] = solution_vec.clone();
             multi_lock.done = done;
-            multi_lock.time_spent = start_time.elapsed().as_millis() as usize;
+            multi_lock.time_spent = self.start_time.elapsed().as_millis() as usize;
             drop(multi_lock);
 
             let optimal_fitness: f64;
-            let problem = sol_lock.get_prob_instance();
+            let problem = self.solution.get_prob_instance();
             match problem {
                 ProblemInstances::TSP(tsp_instance) => {
                     optimal_fitness = tsp_instance.get_optimal_fitness() as f64;
@@ -431,47 +446,24 @@ impl PermComputation for ComputationMMASPerm {
             }
 
             let (absolute_difference, percentage_difference): (f64, f64) =
-                calculate_differences(fitness, optimal_fitness, true); // should use minimize instead
+                calculate_differences(self.solution.get_fitness(), optimal_fitness, self.minimize);
 
             let data: PermGenData = PermGenData {
                 done,
-                generation,
-                fitness,
-                solution,
-                optimal_fitness,
+                generation: self.current_generation,
+                measurement: self.solution.get_fitness(),
+                solution: solution_vec,
+                optimal_measurement: optimal_fitness,
                 absolute_difference,
                 percentage_difference,
-                time_spent: start_time.elapsed().as_millis() as usize,
+                time_spent: self.start_time.elapsed().as_millis() as usize,
             };
 
+            // Acquire the lock in order to write to the state variable
             let next_lock = state.next.lock().unwrap();
             let mut gen_data_lock = state.gen_data.lock().unwrap();
-
-            if !sent_immutable_data {
-                match *self.problem_instance {
-                    ProblemInstances::TSP(_) => {
-                        let mut tsp_instance_lock = state.tsp_instance.lock().unwrap();
-                        *tsp_instance_lock = sol_lock.get_instance_graph_nodes().clone();
-                        drop(tsp_instance_lock);
-                    }
-                    ProblemInstances::Benchmark => {
-                        panic!("Benchmark problem is not supported in the permutation searchspace")
-                    }
-                    ProblemInstances::KS(_) => {
-                        panic!("Benchmark problem is not supported in the permutation searchspace")
-                    }
-                }
-                sent_immutable_data = true;
-            }
-
             drop(next_lock);
-
             gen_data_lock.push_back(data);
-
-            drop(cur_gen_lock);
-            drop(fit_lock);
-            drop(gen_lock);
-            drop(sol_lock);
             drop(gen_data_lock);
         }
     }

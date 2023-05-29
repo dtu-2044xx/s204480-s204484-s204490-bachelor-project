@@ -1,26 +1,29 @@
-import {NumberInput, Select, Stack, TextInput, Grid, Checkbox} from "@mantine/core";
+/** File primarily written by Peter (s204484)
+ *  Styling by Mathias (s204480)
+ *  Cluster features add by Gustav (s204490)
+ */
+import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
-// import {invoke} from "@tauri-apps/api/tauri";
 import type {EAPermSetup} from "../../../rustTypes";
-// import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
 	convertTimeLimit,
-	crossoverMethods,
-	mutationMethods,
-	premadeFiles
+	crossoverFunctions,
+	mutationFunctions,
+	premadeFiles,
+	permutationProblems
 } from "../../../functions";
-import {permutationProblems} from "../../../interfaces";
+import {type Settings} from "../../SettingsPage";
 import axios from "axios";
 
-export default function SetupPermutationEA(): JSX.Element {
+export default function SetupPermutationEA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultGenCount = 2_000;
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutateMethod = mutationMethods[4].value;
-	const defaultCrossoverMethod = crossoverMethods[0].value;
+	const defaultMutateFunc = mutationFunctions[4].value;
+	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
 	const defaultTimeLimit = 0;
 	const defaultFitnessLimit = 0;
@@ -31,7 +34,6 @@ export default function SetupPermutationEA(): JSX.Element {
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
 	const dirPermLib = "PermLib/";
-
 	/* Determines if the user's input is valid or not */
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
@@ -39,19 +41,16 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* Determines if the computation should be local or on a cluster */
 	const [clusterComputation, setClusterComputation] =
 		useState<boolean>(defaultClusterComputation);
-	/* Determines if the data of the run should be shown in real time or when the run is finished */
-	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
+	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
-	// const [JSON, setJSON] = useState<JSON>();
-
-	// Object for containing all of the user's parameters
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<EAPermSetup>({
 		filePath: dirPermLib + defaultFilePath,
 		genCount: defaultGenCount,
 		mu: defaultMu,
 		lambda: defaultLambda,
-		mutateMethod: defaultMutateMethod,
-		crossMethod: defaultCrossoverMethod,
+		mutateMethod: defaultMutateFunc,
+		crossMethod: defaultCrossoverFunc,
 		isPlusEa: defaultIsPlusEA,
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
@@ -62,8 +61,7 @@ export default function SetupPermutationEA(): JSX.Element {
 		problemType: defaultProblem
 	});
 
-	const preComputed = setupObj.problemType === "json";
-
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
 		headerText: "EA Permutation Setup",
 		footer: {
@@ -74,36 +72,99 @@ export default function SetupPermutationEA(): JSX.Element {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Checkbox
+					disabled={setupObj.amountOfRuns > 1}
+					id="clusterComputation"
+					label="Use cluster computation to make solutions"
+					checked={clusterComputation}
+					onChange={(event) => {
+						setClusterComputation(event.currentTarget.checked);
+						setSetupObj({
+							...setupObj,
+							clusterComputation: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Checkbox
+					id="deterministicSearch"
+					label={
+						<TextWithTooltip
+							label="Local Search"
+							info="Whether or not deterministic, local search should be done after reaching an end condition."
+						/>
+					}
+					checked={setupObj.deterministicSearch}
+					onChange={(event) => {
+						setSetupObj({
+							...setupObj,
+							deterministicSearch: event.currentTarget.checked
+						});
+					}}
+				/>
+				<Button
+					disabled={setupObj.amountOfRuns > 1}
+					onClick={() => {
+						axios
+							.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
+							.then((content) => {
+								if (!content.data) {
+									setValidityLabel(
+										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + String(settings.settingsParam.centralIp)
+									);
+
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"PermSetup":{"EAPermSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
+					}}
+				>
+					Execute run on cluster
+				</Button>
+			</Stack>
+		),
 		backTo: "/SetupPermutationEA",
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput,
-			start: preComputed ? () => {} : startPermEA,
+			start: startEA,
 			link:
-				setupObj.amountOfRuns > 1 && !preComputed
-					? "/ComputationPermMultiple"
-					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn: JSON, turnOffComputationPage},
+				setupObj.amountOfRuns > 1
+					? "/ComputationMultiple"
+					: "/Computation" + String(setupObj.problemType.toUpperCase()),
+			state: {type: "Permutation"},
 			problem: setupObj.problemType
 		}
 	});
 
 	/* When called it starts the EA computation with the user's parameters. */
-	function startPermEA(): void {
-		/* invoke("setup_perm_ea", {setup: setupObj})
-			.then(() => {
-				console.log("Successfully started perm EA");
-			})
-			.catch((err) => {
-				console.log(err);
-			}); */
+	function startEA(): void {
 		axios
 			.post<EAPermSetup>("http://127.0.0.1:8000/setup_perm_ea", setupObj)
+
 			.then(() => {
 				console.log("Successfully started perm EA");
 			})
@@ -119,6 +180,9 @@ export default function SetupPermutationEA(): JSX.Element {
 			setValidityLabel(
 				"You have choosen a problem that is not supported for this permutation algorithm"
 			);
+		} else if (setupObj.timeLimit === -1) {
+			setValidInput(false);
+			setValidityLabel("That is not a valid time limit.");
 		} else if (
 			setupObj.genCount === 0 &&
 			setupObj.timeLimit === 0 &&
@@ -132,7 +196,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				);
 		} else if (setupObj.mutateMethod === "none" && setupObj.crossMethod === "none") {
 			setValidInput(false);
-			setValidityLabel("Method for mutation and crossover cannot both be none.");
+			setValidityLabel("Function for mutation and crossover cannot both be none.");
 		} else if (
 			setupObj.crossMethod !== "none" &&
 			setupObj.mu !== undefined &&
@@ -145,13 +209,7 @@ export default function SetupPermutationEA(): JSX.Element {
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
-		} else if (setupObj.crossMethod === "position") {
-			setValidInput(false);
-			setValidityLabel(
-				"Position based crossover has not been implemented yet, so please choose another crossover method."
-			);
 		} else if (setupObj.clusterComputation) {
-			/* invoke<boolean>("check_cluster_status") */
 			axios
 				.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
 				.then((content) => {
@@ -159,7 +217,7 @@ export default function SetupPermutationEA(): JSX.Element {
 					if (!clusterReady) {
 						setValidInput(false);
 						setValidityLabel(
-							"A connection to the cluster could not be made. Make sure it is online and that the correct IP address is being used."
+							"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
 						);
 					}
 				})
@@ -180,24 +238,12 @@ export default function SetupPermutationEA(): JSX.Element {
 	/* The HTML for the page */
 	return (
 		<Stack className="page">
-			{/* <FilePicker
-				buttonText="Choose Problem"
-				setFilePath={(val: string) => {
-					setSetupObj((previousSetupObj) => ({...previousSetupObj, filePath: val}));
-				}}
-				setProblem={(val: string) => {
-					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
-				}}
-				defaultFilePath={defaultFilePath}
-				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setJSON}
-			/> */}
 			<Select
 				value={premadeFile}
 				id="ressourceFileSelect"
 				label={
 					<TextWithTooltip
-						text="Premade files"
+						label="Premade files"
 						info="Premade permutation problem files. It includes TSPLib"
 					/>
 				}
@@ -215,7 +261,8 @@ export default function SetupPermutationEA(): JSX.Element {
 					});
 					const filePickerText: HTMLElement | null =
 						document.querySelector("#filePickerText");
-					filePickerText && (filePickerText.innerHTML = "Choose Problem");
+					filePickerText &&
+						(filePickerText.innerHTML = "Upload problem or precomputed file");
 
 					const filePickerAlert: HTMLElement | null =
 						document.querySelector("#filePickerAlert");
@@ -228,10 +275,9 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="genCount"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Generation count"
+								label="Generation count"
 								info="Amount of generations to create before stopping the
 								computaion."
 								important="0 disables this option"
@@ -247,13 +293,12 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<TextInput
 						id="timeLimit"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Time limit"
+								label="Time limit"
 								info="Time before stopping the computation."
 								important="Leave blank to disable this option."
-								example="Examples: '5s', '1h1m5s'."
+								example="Examples: '5', '5s', '1h1m5s'."
 							/>
 						}
 						placeholder={String(defaultTimeLimit)}
@@ -262,7 +307,14 @@ export default function SetupPermutationEA(): JSX.Element {
 							const val = event.currentTarget.value;
 							let timeLimit: number;
 							if (val === "") timeLimit = defaultTimeLimit;
-							else timeLimit = convertTimeLimit(val);
+							else {
+								const [validTimeLimit, timeLimitInSeconds] = convertTimeLimit(val);
+								if (validTimeLimit) {
+									timeLimit = timeLimitInSeconds;
+								} else {
+									timeLimit = -1;
+								}
+							}
 							setSetupObj({...setupObj, timeLimit});
 						}}
 					/>
@@ -270,10 +322,9 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="fitnessLimit"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Desired fitness value."
+								label="Desired fitness value"
 								info="Fitness value to reach to stop the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -288,10 +339,9 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="changeLimit"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Limit without change."
+								label="Limit without change"
 								info="Amount of generations created without an improvement before stopping the computation."
 								important="Leave blank to disable this option."
 							/>
@@ -306,13 +356,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="mu"
-						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								text="Population size ('µ' or 'mu')"
-								info="Amount of individuals in the population"
-							/>
-						}
+						label={<TextWithTooltip label="µ (mu)" info="Population size." />}
 						placeholder={String(defaultMu)}
 						min={1}
 						onChange={(val: number) => {
@@ -323,13 +367,7 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<NumberInput
 						id="lambda"
-						disabled={preComputed}
-						label={
-							<TextWithTooltip
-								text="Offspring count ('λ' or 'lambda')"
-								info="Amount of offspring created each generation"
-							/>
-						}
+						label={<TextWithTooltip label="λ (lambda)" info="Amount of offsprings" />}
 						placeholder={String(defaultLambda)}
 						min={1}
 						onChange={(val: number) => {
@@ -340,58 +378,55 @@ export default function SetupPermutationEA(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mutateMethod"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Mutation method"
-								info="Method used for mutating offspring"
+								label="Mutation function"
+								info="Function used for mutating offspring"
 							/>
 						}
-						placeholder={defaultMutateMethod}
+						placeholder={defaultMutateFunc}
 						data={[
-							mutationMethods[3],
-							mutationMethods[4],
-							mutationMethods[5],
-							mutationMethods[6],
-							mutationMethods[7]
+							mutationFunctions[3],
+							mutationFunctions[4],
+							mutationFunctions[5],
+							mutationFunctions[6],
+							mutationFunctions[7]
 						]}
 						onChange={(val: string) => {
-							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateMethod});
+							setSetupObj({...setupObj, mutateMethod: val ?? defaultMutateFunc});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="crossoverMethod"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Crossover method"
-								info="Method used for mixing parents to create offspring"
+								label="Crossover function"
+								info="Function used for mixing parents to create offspring"
 							/>
 						}
-						placeholder={defaultCrossoverMethod}
-						data={[crossoverMethods[0], crossoverMethods[2], crossoverMethods[3]]}
+						placeholder={defaultCrossoverFunc}
+						data={[crossoverFunctions[0], crossoverFunctions[2]]}
 						onChange={(val: string) => {
 							setSetupObj({
 								...setupObj,
-								crossMethod: val ?? defaultCrossoverMethod
+								crossMethod: val ?? defaultCrossoverFunc
 							});
 						}}
 						searchable
-						nothingFound="That method was not found"
+						nothingFound="That function was not found"
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
 					<Select
 						id="eaType"
-						disabled={preComputed}
 						searchable={true}
 						label={
 							<TextWithTooltip
-								text="EA type"
+								label="EA type"
 								info="Type of EA determining if parents can be part of following generation."
 							/>
 						}
@@ -406,36 +441,11 @@ export default function SetupPermutationEA(): JSX.Element {
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
-					<Select
-						id="deterministicSearch"
-						label={
-							<TextWithTooltip
-								text="Local Search"
-								info="Whether or not deterministic, local search should be done after reaching end condition."
-							/>
-						}
-						placeholder={defaultDeterministicSearch ? "Yes" : "No"}
-						data={[
-							{value: "Yes", label: "Yes"},
-							{value: "No", label: "No"}
-						]}
-						onChange={(val: string) => {
-							setSetupObj({
-								...setupObj,
-								deterministicSearch: val === "Yes" ?? defaultDeterministicSearch
-							});
-						}}
-						searchable
-						nothingFound="That method was not found"
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
 					<NumberInput
 						id="numberOfRuns"
-						disabled={preComputed}
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
+								label="Amount of Runs"
 								info="The amount of times to run these configurations concurrently."
 							/>
 						}
@@ -453,31 +463,6 @@ export default function SetupPermutationEA(): JSX.Element {
 							} else {
 								setSetupObj({...setupObj, amountOfRuns: val});
 							}
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						disabled={preComputed || setupObj.amountOfRuns > 1}
-						id="clusterComputation"
-						label="Use cluster computation"
-						checked={clusterComputation}
-						onChange={(event) => {
-							setClusterComputation(event.currentTarget.checked);
-							setSetupObj({
-								...setupObj,
-								clusterComputation: event.currentTarget.checked
-							});
-						}}
-					/>
-				</Grid.Col>
-				<Grid.Col md={6}>
-					<Checkbox
-						id="turnOffComputationPage"
-						label="Turn off computation page"
-						checked={turnOffComputationPage}
-						onChange={(event) => {
-							setTurnOffComputationPage(event.currentTarget.checked);
 						}}
 					/>
 				</Grid.Col>

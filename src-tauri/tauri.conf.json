@@ -6,7 +6,7 @@
 		"distDir": "../dist"
 	},
 	"package": {
-		"productName": "venom",
+		"productName": "venom_tauri",
 		"version": "../package.json"
 	},
 	"tauri": {
@@ -15,6 +15,9 @@
 			"fs": {
 				"all": true,
 				"scope": ["**"]
+			},
+			"path": {
+				"all": true
 			},
 			"notification": {
 				"all": true

@@ -34,7 +34,6 @@
 	},
 	"plugins": ["react", "@typescript-eslint", "prettier"],
 	"rules": {
-		"@typescript-eslint/quotes": ["error", "double"],
 		"eol-last": ["error", "always"],
 		"prettier/prettier": [
 			"error",

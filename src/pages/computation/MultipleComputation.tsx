@@ -1,5 +1,5 @@
-import {Grid, Text} from "@mantine/core";
-// import {invoke} from "@tauri-apps/api/tauri";
+/** File written by Peter (s204484) and Mathias (s204480) */
+import {Text} from "@mantine/core";
 import {useState, useEffect} from "react";
 import type {BitMultiData} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
@@ -14,47 +14,44 @@ import {
 } from "recharts";
 import type {ValueType, NameType} from "recharts/types/component/DefaultTooltipContent";
 import {stopBit} from "../../services";
-// import {once} from "@tauri-apps/api/event";
-// import {sendNotification} from "@tauri-apps/api/notification";
-// import {useLocation} from "react-router-dom";
 import axios from "axios";
+import {useLocation} from "react-router-dom";
 
 /** Contains the average of all the run's generation count */
 let average: number;
 
 /** The component that gets rendered */
-export default function ComputationBenchmarkMultiple(): JSX.Element {
-	// const location = useLocation();
-	// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export default function MultipleComputation(): JSX.Element {
+	/** Used to receive data from the previously visited page */
+	const location = useLocation();
+	/** Indicates that all of the data has been received from the backend */
 	const [done, setDone] = useState<boolean>(false);
+	/** How much CPU time was used for the computation, measured by the backend */
 	const [timeSpent, setTimeSpent] = useState<number>(0);
-	/* Whether or not the loading overlay should be shown (used when not showing computation) */
-	// const [showOverlay, setShowOverlay] = useState<boolean>(false);
-	const [data, setData] = useState<{generations: number[]; finishedRuns: boolean[]}>({
-		generations: [0],
-		finishedRuns: []
-	});
-	/* Used to change the page to render */
+	/** Contains data used by the histogram. In this page its the amount of generations each run made */
+	const [histogramData, setHistogramData] = useState<number[]>([0]);
+	/* A local variable used to indicate whether or not to stop requesting for data */
 	let doneRequesting = false;
-
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
-
-	average = getAverage(data.generations);
+	/** The average of the values in hisgramgramData array */
+	average = getAverage(histogramData);
+	let invokeCommand: string;
 
 	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "Multiple Benchmark",
+		headerText: "Multiple " + String(location?.state.type),
 		hide: {
 			burger: true,
-			aside: false,
+			asideData: false,
 			startComputation: true,
 			navBar: true,
 			BackToSetup: false
 		},
 		stopBackendFunc: stopBit,
 		footer: {
-			data: [{description: "CPU time [ms]", value: timeSpent}]
+			data: [{description: "CPU time [ms]", value: timeSpent}],
+			loading: !done
 		}
 	});
 
@@ -62,22 +59,22 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 		if (doneRequesting) {
 			clearInterval(intervalId);
 		} else {
-			/* invoke<BitMultiData>("get_bit_multi") */
 			axios
-				.post<BitMultiData>("http://127.0.0.1:8000/get_bit_multi")
+				.post<BitMultiData>("http://127.0.0.1:8000/" + String(invokeCommand))
 				.then((content) => {
 					const data = content.data;
-					console.log("multiple benchmark data: ", data);
+					console.log("Data: ", data);
 					console.log(
 						"data to array of obj: ",
 						data.measurements.map((gen) => {
 							return {generation: gen};
 						})
 					);
-					setData({generations: data.measurements, finishedRuns: data.finishedRuns});
-					setTimeSpent(data.timeSpent);
+					/** The last generation will set done to true, indicating that no more generation will be sent */
+					setDone(data.done);
 					doneRequesting = data.done;
-					setDone(doneRequesting);
+					setHistogramData(data.measurements);
+					setTimeSpent(data.timeSpent);
 				})
 				.catch(() => {
 					console.log("Failed to send request to backend.");
@@ -85,20 +82,14 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 		}
 	}
 
-	/* After the initial render, start requesting data from the backend */
+	/* After the initial render, the following is executed */
 	useEffect(() => {
-		/* const turnOffComputationPage: boolean = location.state?.turnOffComputationPage;
-		if (turnOffComputationPage) {
-			setShowOverlay(true);
-			once("computationDone", (e) => {
-				fetchFromBackend();
-				setShowOverlay(false);
-				sendNotification("Computation is done.");
-			}).catch((e) => {
-				console.log("Didn't receive signal", e);
-			});
-			return;
-		} */
+		/**  Continuously fetch from the backend */
+		if (location.state?.type === "Bitstring" || location.state?.type === "Benchmark") {
+			invokeCommand = "get_bit_multi";
+		} else {
+			invokeCommand = "get_perm_multi";
+		}
 		intervalId = setInterval(() => {
 			fetchFromBackend();
 		}, 30);
@@ -109,20 +100,20 @@ export default function ComputationBenchmarkMultiple(): JSX.Element {
 
 	return (
 		<div className="benchmark-multiple-container">
-			{/* Uncomment for experiment <Text id="doneIndicator">{done.toString()}</Text> */}
-			<TextAverage generations={data.generations} />
-			<PlotGensPerRun generations={data.generations} />
-			{/* <TextAllRuns generations={data.generations} finishedRuns={data.finishedRuns} /> */}
-			{/* <LoadingOverlay visible={showOverlay} overlayBlur={2} /> */}
+			<br></br>
+			<Text id="averageNum">Average: {average} </Text>
+			<PlotGensPerRun generations={histogramData} />
 		</div>
 	);
 }
 
+/** Computes the average of the received number array */
 function getAverage(generations: number[]): number {
 	const sum = generations.reduce((a, b) => a + b) ?? 0;
 	return Math.round(sum / generations.length);
 }
 
+/** The tooltip that appears when hovering over the histogram */
 const CustomTooltip = ({
 	active,
 	payload,
@@ -144,9 +135,8 @@ const CustomTooltip = ({
 	return <></>;
 };
 
+/** Renders the histogram */
 function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
-	// const average = getAverage(props.generations);
-
 	const data = props.generations.map((gen, index) => {
 		const ua = gen < average ? gen : average;
 		const oa = gen < average ? 0 : gen - average;
@@ -174,37 +164,5 @@ function PlotGensPerRun(props: {generations: number[]}): JSX.Element {
 				<YAxis dataKey="generation" />
 			</BarChart>
 		</ResponsiveContainer>
-	);
-}
-
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function TextAllRuns(props: {generations: number[]; finishedRuns: boolean[]}): JSX.Element {
-	console.log("from TextAllRuns: ", props.generations);
-	return (
-		<>
-			<Text>Information about the runs:</Text>
-			<Grid columns={28} justify="space-between">
-				{props.generations?.map((gen, index) => {
-					return (
-						<Grid.Col key={index} xl={4} lg={5} md={6} sm={7} xs={8}>
-							<Text>
-								Run {index + 1}: {gen}{" "}
-								{props.finishedRuns[index] ? "Finished" : "Not done"}
-							</Text>
-						</Grid.Col>
-					);
-				})}
-			</Grid>
-		</>
-	);
-}
-
-function TextAverage(props: {generations: number[]}): JSX.Element {
-	return (
-		<>
-			<br></br>
-			{/* <Text id="averageNum">Average: {getAverage(props.generations)} </Text> */}
-			<Text id="averageNum">Average: {average} </Text>
-		</>
 	);
 }

@@ -1,18 +1,26 @@
-import {Stack, NumberInput, Select, Grid} from "@mantine/core";
-// import {invoke} from "@tauri-apps/api/tauri";
+/** File primarily written by Gustav (s204490)
+ *  Styling by Mathias (s204480)
+ *  Turn off computation page updating feature added by Peter (s204484)
+ */
+import {Stack, NumberInput, Select, Grid, Button} from "@mantine/core";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
-import {type MMASBitsSetup} from "../../../rustTypes";
+import type {MMASBitsSetup} from "../../../rustTypes";
 import {fitnessFunctions} from "../../../functions";
+import {type Settings} from "../../SettingsPage";
 import axios from "axios";
 
-export default function SetupBencmarkACO(): JSX.Element {
+export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
+	/** Default parameter values */
 	const defaultEvaporation = 0.5;
 	const defaultBitstrSize = 24;
 	const defaultMMASTypeStr = "Star";
 	const defaultFitnessFunc = fitnessFunctions[0].value;
 	const defaultAmountOfRuns = 1;
+	/* A label that says what the user needs to do in order to make their input valid */
+	const [validityLabel, setValidityLabel] = useState<string>("");
+	/* Object for containing all of the user's parameters. It is sent to the backend */
 	const [setupObj, setSetupObj] = useState<MMASBitsSetup>({
 		evaporation: defaultEvaporation,
 		bitstrSize: defaultBitstrSize,
@@ -20,40 +28,83 @@ export default function SetupBencmarkACO(): JSX.Element {
 		fitnessFuncStr: defaultFitnessFunc,
 		amountOfRuns: defaultAmountOfRuns
 	});
+
+	/** Gives the app shell the appropiate parameters for this page */
 	appShellPropsSetter({
-		headerText: "ACO Benchmark Setup",
-		backTo: "SetupBenchmarkACO",
+		headerText: "MMMAS Benchmark Setup",
+		backTo: "SetupBenchmarkMMAS",
+		footer: {
+			message: [{text: validityLabel}]
+		},
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
 				return {description: element[0], value: element[1]};
 			})
 		},
+		asideExtra: (
+			<Stack>
+				<Button
+					disabled={setupObj.amountOfRuns > 1}
+					onClick={() => {
+						axios
+							.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
+							.then((content) => {
+								if (!content.data) {
+									setValidityLabel(
+										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+									);
+								} else {
+									const ws = new WebSocket(
+										"ws://" + settings.settingsParam.centralIp
+									);
+
+									ws.onopen = () => {
+										ws.send(
+											'{"SetupObj":{"BitsSetup":{"MMASBitsSetup":' +
+												JSON.stringify(setupObj) +
+												"}}}"
+										);
+									};
+									setValidityLabel(
+										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
+									);
+								}
+							})
+							.catch((err) => {
+								console.log("Failed to check status of cluster: ", err);
+							});
+					}}
+				>
+					Execute run on cluster
+				</Button>
+			</Stack>
+		),
 		hide: {
 			burger: false,
 			startComputation: false,
 			navBar: false,
-			BackToSetup: true
+			BackToSetup: true,
+			aside: false,
+			asideData: true
 		},
 		computation: {
 			validInput: true,
-			start: startACO,
-			link:
-				setupObj.amountOfRuns > 1
-					? "/ComputationBenchmarkMultiple"
-					: "/ComputationBenchmark"
+			start: startMMAS,
+			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
+			state: {type: "Benchmark"},
+			problem: "benchmark"
 		}
 	});
 
-	/* When called it starts the EA computation with the user's parameters. */
-	function startACO(): void {
-		/* invoke("setup_bit_mmas", {setup: setupObj}) */
+	/* When called it starts the MMAS computation with the user's parameters. */
+	function startMMAS(): void {
 		axios
 			.post<MMASBitsSetup>("http://127.0.0.1:8000/setup_bit_mmas", setupObj)
 			.then(() => {
-				console.log("Successfully sent ACO benchmark request to backend.");
+				console.log("Successfully sent MMAS benchmark request to backend.");
 			})
 			.catch(() => {
-				console.log("Failed to send ACO benchmark request to backend.");
+				console.log("Failed to send MMAS benchmark request to backend.");
 			});
 	}
 
@@ -66,7 +117,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						id="bitStrSize"
 						label={
 							<TextWithTooltip
-								text="Bitstring size"
+								label="Bitstring size"
 								info="The amount of bits solutions consists of"
 							/>
 						}
@@ -82,8 +133,8 @@ export default function SetupBencmarkACO(): JSX.Element {
 						id="evaporation"
 						label={
 							<TextWithTooltip
-								text="Evaporation factor"
-								info="How much pheromone that is evaporated each generation."
+								label="Evaporation factor"
+								info="How much the pheromone evaporates each generation."
 							/>
 						}
 						placeholder={String(defaultEvaporation)}
@@ -100,7 +151,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						id="fitnessFunc"
 						label={
 							<TextWithTooltip
-								text="Fitness function"
+								label="Fitness function"
 								info="Pick which fitness function to use"
 							/>
 						}
@@ -116,7 +167,9 @@ export default function SetupBencmarkACO(): JSX.Element {
 				<Grid.Col md={6}>
 					<Select
 						id="mmasType"
-						label={<TextWithTooltip text="ACO type" info="Which type of MMAS to use" />}
+						label={
+							<TextWithTooltip label="MMAS type" info="Which type of MMAS to use" />
+						}
 						placeholder={defaultMMASTypeStr}
 						data={[
 							{label: "MMAS*", value: "Star"},
@@ -125,6 +178,7 @@ export default function SetupBencmarkACO(): JSX.Element {
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
 						}}
+						searchable
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>
@@ -132,8 +186,8 @@ export default function SetupBencmarkACO(): JSX.Element {
 						id="numberOfRuns"
 						label={
 							<TextWithTooltip
-								text="Amount of Runs"
-								info="The amount of times to run these configurations concurrently."
+								label="Amount of Runs"
+								info="The amount of times to run this set of parameters concurrently."
 							/>
 						}
 						placeholder={String(defaultAmountOfRuns)}
