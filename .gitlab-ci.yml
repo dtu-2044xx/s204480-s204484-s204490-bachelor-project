@@ -78,7 +78,7 @@ E2E-testing:
     - cp -a src-tauri/BitLib/. BitLib/
     - npm install
   script:
-    - xvfb-run npm run test:e2e
+    - xvfb-run npm run test:wdio
   artifacts:
     when: always
     reports:
