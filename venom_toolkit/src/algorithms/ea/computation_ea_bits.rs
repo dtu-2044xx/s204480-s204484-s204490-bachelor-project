@@ -348,6 +348,13 @@ impl ComputationEABits {
 
 #[cfg(test)]
 mod test {
+    use std::{
+        collections::VecDeque,
+        sync::{Arc, Mutex},
+    };
+
+    use crate::communication::BitMultiData;
+
     use super::*;
 
     #[test]
@@ -377,5 +384,45 @@ mod test {
         assert!(ea.is_plus_ea);
         assert_eq!(ea.population.get_population().len(), 1);
         assert_eq!(ea.optimal_fitness, 8.);
+    }
+
+    #[test]
+    fn test_run() {
+        let setup = EABitsSetup {
+            change_limit: 0,
+            is_plus_ea: true,
+            fitness_limit: 0.,
+            gen_count: 10,
+            lambda: 1,
+            mu: 1,
+            time_limit: 0,
+            amount_of_runs: 1,
+            problem_type: "benchmark".to_string(),
+            bitstr_size: 24,
+            crossover_func: "none".to_string(),
+            fitness_func: "OneMax".to_string(),
+            mutation_func: "EqualDistFlipImproved".to_string(),
+            mutation_probability: 0.,
+            path: "".to_string(),
+        };
+        // Initialize the `BitMultiData` variable
+        let perm_multi = BitMultiData {
+            measurements: vec![0.; 1],
+            begun_runs: vec![false; 1],
+            finished_runs: vec![false; 1],
+            done: false,
+            time_spent: 0,
+        };
+        let bit_state = BitState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(perm_multi)),
+            bitstr_size: Arc::new(Mutex::new(0)),
+        };
+        let mut ea = ComputationEABits::new(setup);
+        ea.run(&bit_state);
+        let gen_data_lock = bit_state.gen_data.lock().unwrap();
+        assert_eq!(gen_data_lock.back().unwrap().solution, vec![255, 255, 255]);
     }
 }

@@ -468,3 +468,54 @@ impl PermComputation for ComputationMMASPerm {
         }
     }
 }
+#[cfg(test)]
+mod tests {
+    use std::collections::VecDeque;
+
+    use crate::communication::PermMultiData;
+
+    use super::*;
+
+    #[test]
+    fn test_run() {
+        let setup = MMASPermSetup {
+            change_limit: 0,
+            file_path: "test.tsp".to_string(),
+            fitness_limit: 0.,
+            gen_count: 10,
+            cluster_computation: false,
+            time_limit: 0,
+            deterministic_search: false,
+            amount_of_runs: 1,
+            problem_type: "tsp".to_string(),
+            alpha: 1.,
+            beta: 1.,
+            ants: 4,
+            evaporation: 0.5,
+            max_phero: 0.,
+            min_phero: 0.,
+            mmas_type_str: "Star".to_string(),
+        };
+        // Initialize the `PermState` variable
+        let perm_multi = PermMultiData {
+            measurements: vec![0.; 1],
+            solutions: vec![vec![]; 1],
+            begun_runs: vec![false; 1],
+            finished_runs: vec![false; 1],
+            done: false,
+            time_spent: 0,
+        };
+        let perm_state = PermState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            nodes: Arc::new(Mutex::new(vec![])),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(perm_multi)),
+            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+        };
+        let mut mmas = ComputationMMASPerm::new(setup);
+        mmas.run(&perm_state);
+        let gen_data_lock = perm_state.gen_data.lock().unwrap();
+        assert_eq!(gen_data_lock.len(), 10);
+    }
+}
