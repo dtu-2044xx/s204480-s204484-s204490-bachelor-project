@@ -4,7 +4,7 @@ use crate::{
     computations::{BitComputation, BitsSetup},
     enumerators::{BitsSetupEnum, CoolingSchedule, FitnessFunction, MutateFunction},
     helper_functions::{string_to_cooling_enum, string_to_fitness_enum, string_to_mutate_enum},
-    problems::{ks_instance::KSInstance, ProblemInstances},
+    problems::{ks_instance::KSInstance, Instance, ProblemInstances},
     searchspace::{bits_solution::BitsSolution, Solution},
 };
 use bit_vec::BitVec;
