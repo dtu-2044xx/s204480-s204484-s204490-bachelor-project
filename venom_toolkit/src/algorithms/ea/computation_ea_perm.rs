@@ -468,32 +468,3 @@ impl ComputationEAPerm {
         clone
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[ignore]
-    #[test]
-    fn test_run_ea() {
-        let setup = EAPermSetup {
-            change_limit: 0,
-            cross_method: "".to_string(),
-            is_plus_ea: true,
-            file_path: "eil51.tsp".to_string(),
-            fitness_limit: 0.,
-            gen_count: 2000,
-            lambda: 1,
-            cluster_computation: true,
-            mu: 1,
-            mutate_method: "exchange".to_string(),
-            time_limit: 0,
-            deterministic_search: false,
-            amount_of_runs: 1,
-            problem_type: "TSP".to_string(),
-        };
-
-        let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(setup);
-        // ea_computation.run_ea();
-    }
-}
