@@ -11,6 +11,7 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {crossoverFunctions, fitnessFunctions, mutationFunctions} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
 import {type Settings} from "../../SettingsPage";
+import {sendSetupToGrid} from "../../../services";
 
 export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 	// Default values
@@ -78,30 +79,16 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
 					onClick={() => {
-						setValidityLabel("Checking connection to Venom-Grid");
-						const ws = new WebSocket(
+						sendSetupToGrid(
+							setValidityLabel,
+							'{"SetupObj":{"BitsSetup":{"EABitsSetup":' +
+								JSON.stringify(setupObj) +
+								"}}}",
 							"ws://" + String(settings.settingsParam.centralIp)
 						);
-
-						ws.onerror = () => {
-							setValidityLabel(
-								"Make sure the grid is online, that the correct IP address is being used and that it has workers connected"
-							);
-						};
-
-						ws.onopen = () => {
-							ws.send(
-								'{"SetupObj":{"BitsSetup":{"EABitsSetup":' +
-									JSON.stringify(setupObj) +
-									"}}}"
-							);
-							setValidityLabel(
-								"Parameters was sent to grid. The results will be shown in the Results page when its done"
-							);
-						};
 					}}
 				>
-					Execute run on cluster
+					Execute run on Venom-Grid
 				</Button>
 			</Stack>
 		),

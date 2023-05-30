@@ -7,10 +7,10 @@ use std::{
     net::Ipv4Addr,
     sync::{Arc, Mutex},
 };
+use venom_cluster::MessageContent;
 use venom_toolkit::{
-    communication::cluster::{BenchFileData, KSFileData, MessageContent, TSPFileData},
+    communication::{BenchFileData, KSFileData, TSPFileData},
     enumerators::SetupObjs,
-    searchspace::perm_solution::PermSolution,
 };
 use ws::{listen, Handler, Message, Sender};
 
@@ -30,12 +30,8 @@ struct Cli {
 struct Central {
     /// Represents the outgoing connection. Use this to send outgoing data
     out: Sender,
-    /// A vectorr of `PermSolution` objects, used when the cluster has to compute solutions for a client
-    sols: Arc<Mutex<Vec<PermSolution>>>,
     /// A counter of how many workers are connected
     workers: Arc<Mutex<usize>>,
-    /// The amount of solutions requested by a client
-    request_amount: Arc<Mutex<usize>>,
     /// A vector of `SetupObjs` that workers can pop from in order to gain work
     work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
     /// A vector of precompued tsp data files, which a client can request
@@ -63,53 +59,6 @@ impl Handler for Central {
             match serde_json::from_str::<MessageContent>(&text) {
                 Ok(state) => {
                     match state {
-                        // Receiving solutions from worker
-                        MessageContent::PermSols { sols } => {
-                            info!("Received some solutions from a worker");
-                            let mut sols_lock = self.sols.lock().unwrap();
-                            for sol in sols {
-                                sols_lock.push(sol);
-                            }
-                            drop(sols_lock);
-                        }
-                        // Receiving a MMAS permutation request from a client
-                        MessageContent::MMASPermReq {
-                            amount,
-                            problem_instance: tsp_instance,
-                            alpha,
-                            beta,
-                            phero,
-                        } => {
-                            *self.request_amount.lock().unwrap() = amount;
-                            let w = *self.workers.lock().unwrap();
-                            let state = MessageContent::MMASPermReq {
-                                amount: amount / w,
-                                problem_instance: tsp_instance,
-                                alpha,
-                                beta,
-                                phero,
-                            };
-                            let json = serde_json::to_string(&state).unwrap();
-                            let _ = self.out.broadcast(json);
-                            info!("Received a MMAS perm request from a client. Broadcast it to workers")
-                        }
-                        // Receiving a EA permutation request from a client
-                        MessageContent::EAPermReq {
-                            amount,
-                            parents,
-                            crossover_function: crossover_method,
-                        } => {
-                            *self.request_amount.lock().unwrap() = amount;
-                            let w = *self.workers.lock().unwrap();
-                            let state = MessageContent::EAPermReq {
-                                amount: amount / w,
-                                parents,
-                                crossover_function: crossover_method,
-                            };
-                            let json = serde_json::to_string(&state).unwrap();
-                            let _ = self.out.broadcast(json);
-                            info!("Received an EA perm request from a client. Broadcast it to workers")
-                        }
                         // When a worker connects the counter is incremented
                         MessageContent::WorkerConnected => {
                             let mut workers_lock = self.workers.lock().unwrap();
@@ -219,19 +168,6 @@ impl Handler for Central {
                     error!("Could not parse the incoming message: {}\n", e);
                 }
             }
-            // Check if all solutions has been made. Only relevant for when a client has requested solutions to be made with the cluster
-            let amount = *self.request_amount.lock().unwrap();
-            let sol_len = self.sols.lock().unwrap().len();
-            if amount != 0 && amount == sol_len {
-                let state = MessageContent::PermSols {
-                    sols: self.sols.lock().unwrap().clone(),
-                };
-                let json = serde_json::to_string(&state).unwrap();
-                let _ = self.out.broadcast(json);
-                info!("All solutions were made. Broadcast to client");
-                *self.sols.lock().unwrap() = vec![];
-                *self.request_amount.lock().unwrap() = 0;
-            }
         }
         Ok(())
     }
@@ -251,8 +187,6 @@ fn main() {
     }
     let addr = format!("{ip}:{port}");
 
-    let request_amount = Arc::new(Mutex::new(0));
-    let sols = Arc::new(Mutex::new(vec![]));
     let workers = Arc::new(Mutex::new(0));
     let ea_perm_queue = Arc::new(Mutex::new(VecDeque::new()));
     let tsp_files = Arc::new(Mutex::new(vec![]));
@@ -261,8 +195,6 @@ fn main() {
 
     listen(addr, |out| Central {
         out,
-        sols: Arc::clone(&sols),
-        request_amount: Arc::clone(&request_amount),
         workers: Arc::clone(&workers),
         work_queue: Arc::clone(&ea_perm_queue),
         tsp_files: Arc::clone(&tsp_files),

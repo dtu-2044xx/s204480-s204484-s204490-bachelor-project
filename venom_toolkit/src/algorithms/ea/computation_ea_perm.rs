@@ -2,7 +2,7 @@
 use super::{perm_population::PermPopulation, Population};
 use crate::{
     algorithms::end_conditions::EndConditions,
-    communication::{cluster::MessageContent, PermGenData, PermState},
+    communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup},
     enumerators::{CrossOverFunction, MutateFunction, PermSetupEnum},
     helper_functions::{
@@ -18,7 +18,6 @@ use std::{
     time::Instant,
 };
 use ts_rs::TS;
-use ws::{connect, CloseCode, Message};
 
 /// Used to initialize an EA permutation Computation.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -45,8 +44,6 @@ pub struct EAPermSetup {
     pub time_limit: usize,
     /// Path to the problem's file
     pub file_path: String,
-    /// Indicates if the algorithm should run locally or on a cluster
-    pub cluster_computation: bool,
     // Indicates if deterministic search should be performed when reaching an end condition
     pub deterministic_search: bool,
     /// How many runs should be started in parallel
@@ -86,8 +83,6 @@ pub struct ComputationEAPerm {
     end_conditions: EndConditions,
     /// Determines if the last solution made should be subjected to DLS
     deterministic_search: bool,
-    /// Determines if the solutions should be made on the cluster
-    cluster_computation: bool,
     /// The run's index, used for when multiple runs are executed in parallel
     index: usize,
     /// The problem the algoritm needs to solve
@@ -139,29 +134,26 @@ impl PermComputation for ComputationEAPerm {
         let mut receivers = vec![];
         let mut amount_of_threads: usize = std::thread::available_parallelism().unwrap().into();
 
-        if !self.cluster_computation {
-            amount_of_threads *= 3;
-            if amount_of_threads > self.lambda {
-                amount_of_threads = self.lambda;
-            }
-            for _ in 0..amount_of_threads {
-                let (tx_main, rx_thread) = mpsc::channel();
-                let (tx_thread, rx_main) = mpsc::channel();
-                transmitters.push(tx_main);
-                receivers.push(rx_main);
-                let crossover_method: CrossOverFunction = self.crossover_method.clone();
-                // Create threads receiving a vector of parents and then transmitting the offspring back to main
-                std::thread::spawn(move || loop {
-                    let received_solution = rx_thread.recv();
-                    let parents: Vec<PermSolution> = match received_solution {
-                        Ok(vec) => vec,
-                        Err(_) => break,
-                    };
-                    let offspring =
-                        ComputationEAPerm::create_new_solution(parents, &crossover_method);
-                    tx_thread.send(offspring).unwrap();
-                });
-            }
+        amount_of_threads *= 3;
+        if amount_of_threads > self.lambda {
+            amount_of_threads = self.lambda;
+        }
+        for _ in 0..amount_of_threads {
+            let (tx_main, rx_thread) = mpsc::channel();
+            let (tx_thread, rx_main) = mpsc::channel();
+            transmitters.push(tx_main);
+            receivers.push(rx_main);
+            let crossover_method: CrossOverFunction = self.crossover_method.clone();
+            // Create threads receiving a vector of parents and then transmitting the offspring back to main
+            std::thread::spawn(move || loop {
+                let received_solution = rx_thread.recv();
+                let parents: Vec<PermSolution> = match received_solution {
+                    Ok(vec) => vec,
+                    Err(_) => break,
+                };
+                let offspring = ComputationEAPerm::create_new_solution(parents, &crossover_method);
+                tx_thread.send(offspring).unwrap();
+            });
         }
 
         let mut best_fitness = population.get_fittest().get_fitness(); // Keeps track of the best so far fitness value
@@ -182,62 +174,18 @@ impl PermComputation for ComputationEAPerm {
             // Create offsprings
             self.current_generation += 1;
             let offspring = Arc::new(Mutex::new(vec![]));
-            // Determine how to compute solutions
-            if !self.cluster_computation {
-                // Using local multithreading
-                // Send vector(s) of parents to each thread
-                for i in 0..self.lambda {
-                    let parents: Vec<PermSolution> = population.select(2);
-                    transmitters[i % amount_of_threads].send(parents).unwrap();
-                }
-                // Gather all offspring in vector
-                for i in 0..self.lambda {
-                    let mut offspring_lock = offspring.lock().unwrap();
-                    offspring_lock.push(receivers[i % amount_of_threads].recv().unwrap());
-                    drop(offspring_lock);
-                }
-            } else {
-                // Using cluster
-                let ip = format!("ws://{}", state.ip.lock().unwrap());
-                connect(ip, |out| {
-                    // Sends request for lambda solutions
-                    let state = MessageContent::EAPermReq {
-                        amount: self.lambda,
-                        parents: population.select(2),
-                        crossover_function: self.crossover_method.clone(),
-                    };
-                    let json = serde_json::to_string(&state).unwrap();
-                    let _ = out.send(json);
-                    let offspring = Arc::clone(&offspring);
 
-                    move |msg: Message| {
-                        let mut done = false;
-                        if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<MessageContent>(&text) {
-                                Ok(state) => match state {
-                                    // Listens for a `PermSols` message, which contains the solution and are saved
-                                    MessageContent::PermSols { sols } => {
-                                        let mut offspring_lock = offspring.lock().unwrap();
-                                        *offspring_lock = sols;
-                                        drop(offspring_lock);
-                                        done = true;
-                                    }
-                                    _ => {
-                                        done = false;
-                                    }
-                                },
-                                Err(e) => {
-                                    println!("Could not parse status: {}\n", e);
-                                }
-                            }
-                        }
-                        if done {
-                            out.close(CloseCode::Normal).unwrap();
-                        }
-                        Ok(())
-                    }
-                })
-                .unwrap();
+            // Using local multithreading to compute solutions
+            // Send vector(s) of parents to each thread
+            for i in 0..self.lambda {
+                let parents: Vec<PermSolution> = population.select(2);
+                transmitters[i % amount_of_threads].send(parents).unwrap();
+            }
+            // Gather all offspring in vector
+            for i in 0..self.lambda {
+                let mut offspring_lock = offspring.lock().unwrap();
+                offspring_lock.push(receivers[i % amount_of_threads].recv().unwrap());
+                drop(offspring_lock);
             }
 
             // Update the population and find the fittest solution
@@ -384,7 +332,6 @@ impl ComputationEAPerm {
             is_plus_ea: setup.is_plus_ea,
             minimize: true,
             end_conditions,
-            cluster_computation: setup.cluster_computation,
             deterministic_search: setup.deterministic_search,
             index: 0,
             problem_instance,
@@ -487,7 +434,6 @@ mod tests {
             fitness_limit: 0.,
             gen_count: 10,
             lambda: 1,
-            cluster_computation: false,
             mu: 1,
             mutate_method: "2-opt".to_string(),
             time_limit: 0,
@@ -510,7 +456,6 @@ mod tests {
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(perm_multi)),
-            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         };
         let mut ea = ComputationEAPerm::new(setup);
         ea.run(&perm_state);

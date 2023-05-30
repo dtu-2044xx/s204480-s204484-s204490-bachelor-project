@@ -319,7 +319,6 @@ mod tests {
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(perm_multi)),
-            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         };
         let mut sa = ComputationSAPerm::new(setup);
         sa.run(&perm_state);

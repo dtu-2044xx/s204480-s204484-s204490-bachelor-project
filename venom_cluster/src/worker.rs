@@ -7,6 +7,7 @@ use std::{
     net::IpAddr,
     sync::{Arc, Mutex},
 };
+use venom_cluster::MessageContent;
 use venom_toolkit::{
     algorithms::{
         aco::mmas::{
@@ -16,11 +17,10 @@ use venom_toolkit::{
         sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
     },
     communication::{
-        cluster::{BenchFileData, DataPoint, KSFileData, MessageContent, TSPFileData},
-        BitMultiData, BitState, PermMultiData, PermState,
+        BenchFileData, BitMultiData, BitState, DataPoint, KSFileData, PermMultiData, PermState,
+        TSPFileData,
     },
     computations::{BitComputation, PermComputation},
-    searchspace::perm_solution::PermSolution,
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 
@@ -58,46 +58,6 @@ impl Handler for Worker {
             match serde_json::from_str::<MessageContent>(&text) {
                 Ok(state) => {
                     match state {
-                        // Creates the desired amount `PermSolution` objects based on the MMAS algorithm
-                        MessageContent::MMASPermReq {
-                            amount,
-                            problem_instance,
-                            alpha,
-                            beta,
-                            phero,
-                        } => {
-                            info!("Received a request to make MMAS solutions");
-                            let mut sols: Vec<PermSolution> = vec![];
-                            for _ in 0..amount {
-                                sols.push(ComputationMMASPerm::create_new_solution(
-                                    &problem_instance,
-                                    alpha,
-                                    beta,
-                                    &phero,
-                                ));
-                            }
-                            let state = MessageContent::PermSols { sols };
-                            let json = serde_json::to_string(&state).unwrap();
-                            let _ = self.out.send(json);
-                        }
-                        // Creates the desired amount `PermSolution` objects based on EA
-                        MessageContent::EAPermReq {
-                            amount,
-                            parents,
-                            crossover_function: crossover_method,
-                        } => {
-                            info!("Received a request to make EA solutions");
-                            let mut sols: Vec<PermSolution> = vec![];
-                            for _ in 0..amount {
-                                sols.push(ComputationEAPerm::create_new_solution(
-                                    parents.clone(),
-                                    &crossover_method,
-                                ));
-                            }
-                            let state = MessageContent::PermSols { sols };
-                            let json = serde_json::to_string(&state).unwrap();
-                            let _ = self.out.send(json);
-                        }
                         // Sent from central, it means that there is work available which the worker immediatly asks for
                         MessageContent::NotifyWorkers => {
                             let state = MessageContent::AskedForWork;
@@ -126,14 +86,12 @@ impl Handler for Worker {
                                         next: Arc::new(Mutex::new(0)),
                                         stop: Arc::new(Mutex::new(false)),
                                         multi: Arc::new(Mutex::new(perm_multi)),
-                                        ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
                                     };
                                     // Run the appropiate algorithm
                                     match perm_setup {
                                         venom_toolkit::enumerators::PermSetupEnum::EAPermSetup(mut setup) => {
                                             info!("Received an EA perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
-                                            setup.cluster_computation = false;
                                             setup.file_path = format!("src-tauri/{}", setup.file_path);
                                             let mut ea = ComputationEAPerm::new(setup);
                                             ea.set_index(0);
@@ -142,7 +100,6 @@ impl Handler for Worker {
                                         venom_toolkit::enumerators::PermSetupEnum::MMASPermSetup(mut setup) => {
                                             info!("Received an MMAS perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
-                                            setup.cluster_computation = false;
                                             setup.file_path = format!("src-tauri/{}", setup.file_path);
                                             let mut mmas = ComputationMMASPerm::new(setup);
                                             mmas.set_index(0);
@@ -373,7 +330,6 @@ impl Handler for Worker {
                         }
                         MessageContent::AskedForWork => {}
                         MessageContent::CheckStatus => {}
-                        MessageContent::PermSols { sols: _ } => {}
                         MessageContent::TSPFileData(_) => {}
                         MessageContent::WorkerConnected => {}
                         MessageContent::AskedForTSP => {}

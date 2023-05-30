@@ -8,6 +8,7 @@ import {TextWithTooltip} from "../../../components/Tooltip";
 import {premadeFiles, permutationProblems, convertTimeLimit} from "../../../functions";
 import TSPMaker from "../../../components/TSPMaker";
 import {type Settings} from "../../SettingsPage";
+import {sendSetupToGrid} from "../../../services";
 
 export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	const defaultGenCount = 2_000;
@@ -20,7 +21,6 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	const defaultClusterComputation = false;
 	const defaultMaxPhero = 0;
 	const defaultMinPhero = 0;
 	const defaultAmountOfRuns = 1;
@@ -32,9 +32,6 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the computation should be local or on a cluster */
-	const [clusterComputation, setClusterComputation] =
-		useState<boolean>(defaultClusterComputation);
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	/** Name of the chosen premade problem file */
@@ -55,7 +52,6 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 		beta: defaultBeta,
 		evaporation: defaultEvaporation,
 		mmasTypeStr: defaultMMASTypeStr,
-		clusterComputation: defaultClusterComputation,
 		deterministicSearch: defaultDeterministicSearch,
 		maxPhero: defaultMaxPhero,
 		minPhero: defaultMinPhero,
@@ -74,19 +70,6 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 		},
 		asideExtra: (
 			<Stack>
-				<Checkbox
-					disabled={preComputed || setupObj.amountOfRuns > 1}
-					id="clusterComputation"
-					label="Use cluster computation to make solutions"
-					checked={clusterComputation}
-					onChange={(event) => {
-						setClusterComputation(event.currentTarget.checked);
-						setSetupObj({
-							...setupObj,
-							clusterComputation: event.currentTarget.checked
-						});
-					}}
-				/>
 				<Checkbox
 					id="turnOffComputationPage"
 					label="Turn off computation page"
@@ -115,30 +98,16 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
 					onClick={() => {
-						setValidityLabel("Checking connection to Venom-Grid");
-						const ws = new WebSocket(
+						sendSetupToGrid(
+							setValidityLabel,
+							'{"SetupObj":{"PermSetup":{"MMASPermSetup":' +
+								JSON.stringify(setupObj) +
+								"}}}",
 							"ws://" + String(settings.settingsParam.centralIp)
 						);
-
-						ws.onerror = () => {
-							setValidityLabel(
-								"Make sure the grid is online, that the correct IP address is being used and that it has workers connected"
-							);
-						};
-
-						ws.onopen = () => {
-							ws.send(
-								'{"SetupObj":{"PermSetup":{"MMASPermSetup":' +
-									JSON.stringify(setupObj) +
-									"}}}"
-							);
-							setValidityLabel(
-								"Parameters was sent to grid. The results will be shown in the Results page when its done"
-							);
-						};
 					}}
 				>
-					Execute run on cluster
+					Execute run on Venom-Grid
 				</Button>
 			</Stack>
 		),
@@ -203,19 +172,6 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 				setValidityLabel(
 					"Desired fitness cannot be the only end condition as it might not be possible to reach."
 				);
-		} else if (setupObj.clusterComputation) {
-			invoke<boolean>("check_cluster_status")
-				.then((clusterReady) => {
-					if (!clusterReady) {
-						setValidInput(false);
-						setValidityLabel(
-							"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
-						);
-					}
-				})
-				.catch((err) => {
-					console.log("Failed to check status of cluster: ", err);
-				});
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -512,10 +468,8 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAmountOfRuns;
 							if (val > 1) {
-								setClusterComputation(false);
 								setSetupObj({
 									...setupObj,
-									clusterComputation: false,
 									amountOfRuns: val
 								});
 							} else {
