@@ -156,6 +156,7 @@ export default function AppShellMain(): JSX.Element {
 						<NavLinkBuilder
 							navSections={navbarData.navSections}
 							hideActiveNav={appShellProps.hide?.activeNav}
+							onClick={appShellProps.stopBackendFunc}
 						/>
 					</Navbar.Section>
 				</Navbar>
@@ -264,6 +265,7 @@ export default function AppShellMain(): JSX.Element {
 							hidden={appShellProps.hide?.startComputation}
 							onClick={() => {
 								appShellProps.computation?.start();
+								setNavOpened(false);
 							}}
 							component={Link}
 							to={appShellProps.computation?.link ?? "/"}

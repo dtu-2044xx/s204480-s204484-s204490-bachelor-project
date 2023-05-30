@@ -9,10 +9,15 @@ export interface INavbar {
 		pages: Array<{label: string; linkTo: string; id: string}>;
 	}>;
 	hideActiveNav?: boolean;
+	onClick?: any;
 }
 
 /** Renders the sidebar's navigator */
-export function NavLinkBuilder({navSections, hideActiveNav = false}: INavbar): JSX.Element {
+export function NavLinkBuilder({
+	navSections,
+	hideActiveNav = false,
+	onClick = () => {}
+}: INavbar): JSX.Element {
 	const [activeNav, setActiveNav] = useState<number>();
 	return (
 		<>
@@ -38,6 +43,7 @@ export function NavLinkBuilder({navSections, hideActiveNav = false}: INavbar): J
 									variant="filled"
 									onClick={() => {
 										setActiveNav(navSections.length * indexIn + indexOut);
+										onClick();
 									}}
 									component={Link}
 									to={page.linkTo}

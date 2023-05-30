@@ -50,12 +50,13 @@ export default function ComputationKnapsack(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "Benchmark",
 		hide: {
-			burger: true,
+			burger: false,
 			aside: showOverlay,
 			asideData: false,
 			startComputation: true,
-			navBar: true,
-			BackToSetup: false
+			navBar: false,
+			BackToSetup: false,
+			activeNav: true
 		},
 		asideExtra: (
 			<Button
