@@ -80,6 +80,13 @@ describe("EA permutation setup page", () => {
 		await page.open();
 	});
 
+	it("Should be able to start a computation and stop it by going back to the setup page", async () => {
+		await expect(page.startBtn).toBeClickable();
+		await page.mu.setValue(1000);
+		await page.lambda.setValue(1000);
+		await page.startBtn.click();
+		await $("#backBtn").click();
+	});
 	it("Should be able to start the computation with default values and receive 2000 generations", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();

@@ -46,6 +46,12 @@ describe("EA benchmark setup page", () => {
 		await page.open();
 	});
 
+	it("Should be able to start a computation and stop it by going back to the setup page", async () => {
+		await expect(page.startBtn).toBeClickable();
+		await page.bitStrSize.setValue(1000);
+		await page.startBtn.click();
+		await $("#backBtn").click();
+	});
 	it("Should be able to start the computation with default values and receive a best fitness of 24", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
