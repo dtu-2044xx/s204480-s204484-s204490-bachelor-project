@@ -7,7 +7,7 @@ use std::{
     net::IpAddr,
     sync::{Arc, Mutex},
 };
-use venom_cluster::MessageContent;
+use venom_grid::MessageContent;
 use venom_toolkit::{
     algorithms::{
         aco::mmas::{

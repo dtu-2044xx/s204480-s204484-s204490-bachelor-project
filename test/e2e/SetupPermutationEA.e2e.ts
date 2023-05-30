@@ -46,10 +46,6 @@ class SetupPermutationEA {
 		return $("#numberOfRuns");
 	}
 
-	get clusterComputation(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#clusterComputation");
-	}
-
 	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
@@ -172,12 +168,11 @@ describe("EA permutation setup page", () => {
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
-		it("Should not be able be able to use the cluster, if its offline", async () => {
+		it("Should not be able be able to use the grid, if its offline", async () => {
 			await $("#infoBtn").click();
-			await changeSelect(page.mutateMethod, "Jump");
-			await page.clusterComputation.click();
+			await $("#sendToGrid").click();
 			await expect(page.validity).toHaveText(
-				"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
+				"Make sure the grid is online, that the correct IP address is being used and that it has workers connected"
 			);
 			await expect(page.startBtn).not.toBeClickable();
 		});

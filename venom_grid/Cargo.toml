@@ -1,7 +1,7 @@
 [package]
-name = "venom_cluster"
+name = "venom_grid"
 version = "1.0.0"
-description = "This crate contains the central and worker nodes' binaries, used by the venom cluster network"
+description = "This crate contains the central and worker nodes' distributed programs"
 authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
 repository = "https://lab.compute.dtu.dk/cawi/bachelor-project"
 edition = "2021"

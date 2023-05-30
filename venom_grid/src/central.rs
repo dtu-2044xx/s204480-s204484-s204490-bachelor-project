@@ -7,7 +7,7 @@ use std::{
     net::Ipv4Addr,
     sync::{Arc, Mutex},
 };
-use venom_cluster::MessageContent;
+use venom_grid::MessageContent;
 use venom_toolkit::{
     communication::{BenchFileData, KSFileData, TSPFileData},
     enumerators::SetupObjs,
@@ -78,7 +78,7 @@ impl Handler for Central {
                             }
                             drop(workers_lock);
                         }
-                        // A setup object from the user, which needs to be fully computed on the cluster
+                        // A setup object from the user, which needs to be fully computed on the grid
                         MessageContent::SetupObj(setup) => {
                             // Receive a setup object, which is pushed into the work queue
                             let mut work_queue_lock = self.work_queue.lock().unwrap();

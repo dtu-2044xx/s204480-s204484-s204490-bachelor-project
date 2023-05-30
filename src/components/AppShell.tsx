@@ -53,8 +53,8 @@ const navbarData: INavbar = {
 			]
 		},
 		{
-			topic: "Cluster results",
-			pages: [{label: "Results", linkTo: "/ClusterResults", id: "ClusterResults"}]
+			topic: "Grid results",
+			pages: [{label: "Results", linkTo: "/GridResults", id: "GridResults"}]
 		}
 	]
 };
@@ -215,7 +215,10 @@ export default function AppShellMain(): JSX.Element {
 							style={{backgroundColor: "transparent"}}
 							hidden={appShellProps.hide?.BackToSetup ?? true}
 							component={Link}
-							onClick={appShellProps.stopBackendFunc}
+							onClick={() => {
+								setNavOpened((o) => !o);
+								appShellProps.stopBackendFunc?.();
+							}}
 							to={appShellProps.backTo ?? "/"}
 						>
 							BACK TO SETUP

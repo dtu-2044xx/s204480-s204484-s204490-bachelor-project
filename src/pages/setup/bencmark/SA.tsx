@@ -1,6 +1,6 @@
 /** File primarily written by Peter (s204484)
  *  Styling by Mathias (s204480)
- *  Cluster features add by Gustav (s204490)
+ *  Grid features add by Gustav (s204490)
  */
 import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
@@ -68,6 +68,7 @@ export default function SetupBenchmarkSA(settings: Settings): JSX.Element {
 				/>
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="sendToGrid"
 					onClick={() => {
 						sendSetupToGrid(
 							setValidityLabel,

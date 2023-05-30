@@ -97,6 +97,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 				/>
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="sendToGrid"
 					onClick={() => {
 						sendSetupToGrid(
 							setValidityLabel,

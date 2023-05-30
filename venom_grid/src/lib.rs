@@ -1,4 +1,4 @@
-//! Data structures used by the cluster network
+//! Data structures used by the grid
 use serde::{Deserialize, Serialize};
 use venom_toolkit::{
     communication::{BenchFileData, KSFileData, TSPFileData},
@@ -11,7 +11,7 @@ pub enum MessageContent {
     WorkerConnected,
     /// Used by clients to check if Central has one or more workers connected
     CheckStatus,
-    /// A request containing a setup object used to start a run on the cluster, e.g. an EA permutation setup would start an EA permutation run
+    /// A request containing a setup object used to start a run on the grid, e.g. an EA permutation setup would start an EA permutation run
     SetupObj(SetupObjs),
     /// Used by the Central node to tell its workers that there is work to do
     NotifyWorkers,

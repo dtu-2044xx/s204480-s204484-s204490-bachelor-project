@@ -91,6 +91,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 				/>
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="sendToGrid"
 					onClick={() => {
 						sendSetupToGrid(
 							setValidityLabel,

@@ -61,7 +61,7 @@ export default function SettingsPage(settings: Settings): JSX.Element {
 				}}
 			/>
 			<TextInput
-				label="Central cluster node ip address. If no error is shown then it was changed successfully"
+				label="Central grid node ip address. If no error is shown then it was changed successfully"
 				defaultValue={settings.settingsParam.centralIp}
 				onChange={(event) => {
 					const valid = ValidateIPaddress(event.currentTarget.value);

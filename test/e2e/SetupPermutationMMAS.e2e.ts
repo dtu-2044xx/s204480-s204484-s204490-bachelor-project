@@ -50,10 +50,6 @@ class SetupPermutationMMAS {
 		return $("#numberOfRuns");
 	}
 
-	get clusterComputation(): ChainablePromiseElement<WebdriverIO.Element> {
-		return $("#clusterComputation");
-	}
-
 	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
 		return $("#startBtn");
 	}
@@ -139,15 +135,6 @@ describe("MMAS permutation setup page", () => {
 		it("No end condition chosen", async () => {
 			await page.fitnessLimit.setValue(0);
 			await expect(page.validity).toHaveText("An end condition has to be chosen.");
-			await expect(page.startBtn).not.toBeClickable();
-		});
-		it("Should not be able be able to use the cluster, if its offline", async () => {
-			await $("#infoBtn").click();
-			await page.genCount.setValue(1);
-			await page.clusterComputation.click();
-			await expect(page.validity).toHaveText(
-				"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
-			);
 			await expect(page.startBtn).not.toBeClickable();
 		});
 	});

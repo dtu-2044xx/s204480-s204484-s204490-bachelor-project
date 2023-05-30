@@ -1,6 +1,6 @@
 /** File primarily written by Peter (s204484)
  *  Styling by Mathias (s204480)
- *  Cluster features add by Gustav (s204490)
+ *  Grid features add by Gustav (s204490)
  */
 import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
@@ -105,6 +105,7 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 				/>
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
+					id="sendToGrid"
 					onClick={() => {
 						sendSetupToGrid(
 							setValidityLabel,
