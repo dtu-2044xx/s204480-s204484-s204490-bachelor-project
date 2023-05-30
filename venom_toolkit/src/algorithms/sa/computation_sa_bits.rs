@@ -342,11 +342,11 @@ mod test {
         let setup = SABitsSetup {
             amount_of_runs: 1,
             bitstr_size: 24,
-            cooling_schedule: "linear".to_string(),
+            cooling_schedule: "exponential".to_string(),
             fitness_func: "OneMax".to_string(),
-            mutation_func: "EqualDistFlip".to_string(),
-            mutation_probability: 0.5,
-            start_temperature: 500.,
+            mutation_func: "RLS".to_string(),
+            mutation_probability: 0.,
+            start_temperature: 0.,
             path: "".to_string(),
             problem_type: "benchmark".to_string(),
         };
