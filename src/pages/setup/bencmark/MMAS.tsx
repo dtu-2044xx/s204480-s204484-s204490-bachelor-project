@@ -62,32 +62,27 @@ export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
 				<Button
 					disabled={preComputed || setupObj.amountOfRuns > 1}
 					onClick={() => {
-						invoke<boolean>("check_cluster_status")
-							.then((clusterReady) => {
-								if (!clusterReady) {
-									setValidityLabel(
-										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
-									);
-								} else {
-									const ws = new WebSocket(
-										"ws://" + settings.settingsParam.centralIp
-									);
+						setValidityLabel("Checking connection to Venom-Grid");
+						const ws = new WebSocket(
+							"ws://" + String(settings.settingsParam.centralIp)
+						);
 
-									ws.onopen = () => {
-										ws.send(
-											'{"SetupObj":{"BitsSetup":{"MMASBitsSetup":' +
-												JSON.stringify(setupObj) +
-												"}}}"
-										);
-									};
-									setValidityLabel(
-										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
-									);
-								}
-							})
-							.catch((err) => {
-								console.log("Failed to check status of cluster: ", err);
-							});
+						ws.onerror = () => {
+							setValidityLabel(
+								"Make sure the grid is online, that the correct IP address is being used and that it has workers connected"
+							);
+						};
+
+						ws.onopen = () => {
+							ws.send(
+								'{"SetupObj":{"BitsSetup":{"MMASBitsSetup":' +
+									JSON.stringify(setupObj) +
+									"}}}"
+							);
+							setValidityLabel(
+								"Parameters was sent to grid. The results will be shown in the Results page when its done"
+							);
+						};
 					}}
 				>
 					Execute run on cluster
