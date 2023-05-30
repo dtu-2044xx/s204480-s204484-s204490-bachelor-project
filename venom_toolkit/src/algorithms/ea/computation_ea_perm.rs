@@ -471,29 +471,50 @@ impl ComputationEAPerm {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::VecDeque;
+
+    use crate::communication::PermMultiData;
+
     use super::*;
 
-    #[ignore]
     #[test]
-    fn test_run_ea() {
+    fn test_run() {
         let setup = EAPermSetup {
             change_limit: 0,
-            cross_method: "".to_string(),
+            cross_method: "none".to_string(),
             is_plus_ea: true,
-            file_path: "eil51.tsp".to_string(),
+            file_path: "test.tsp".to_string(),
             fitness_limit: 0.,
-            gen_count: 2000,
+            gen_count: 10,
             lambda: 1,
-            cluster_computation: true,
+            cluster_computation: false,
             mu: 1,
-            mutate_method: "exchange".to_string(),
+            mutate_method: "2-opt".to_string(),
             time_limit: 0,
             deterministic_search: false,
             amount_of_runs: 1,
-            problem_type: "TSP".to_string(),
+            problem_type: "tsp".to_string(),
         };
-
-        let mut _ea_computation: ComputationEAPerm = ComputationEAPerm::new(setup);
-        // ea_computation.run_ea();
+        // Initialize the `PermState` variable
+        let perm_multi = PermMultiData {
+            measurements: vec![0.; 1],
+            solutions: vec![vec![]; 1],
+            begun_runs: vec![false; 1],
+            finished_runs: vec![false; 1],
+            done: false,
+            time_spent: 0,
+        };
+        let perm_state = PermState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            nodes: Arc::new(Mutex::new(vec![])),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(perm_multi)),
+            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
+        };
+        let mut ea = ComputationEAPerm::new(setup);
+        ea.run(&perm_state);
+        let gen_data_lock = perm_state.gen_data.lock().unwrap();
+        assert_eq!(gen_data_lock.len(), 10);
     }
 }

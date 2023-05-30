@@ -208,6 +208,13 @@ impl BitComputation for ComputationMMASBits {
 
 #[cfg(test)]
 mod tests {
+    use std::{
+        collections::VecDeque,
+        sync::{Arc, Mutex},
+    };
+
+    use crate::communication::BitMultiData;
+
     use super::*;
 
     #[test]
@@ -220,11 +227,41 @@ mod tests {
             mmas_type_str: "Star".to_string(),
         };
 
-        let aco: ComputationMMASBits = ComputationMMASBits::new(setup);
-        assert_eq!(aco.current_generation, 0);
-        assert_eq!(aco.optimal_fitness, 4.);
-        assert_eq!(aco.mmas_type, MMASTypes::Star);
-        assert_eq!(aco.fitness_func, FitnessFunction::OneMax);
-        assert_eq!(aco.bitstr_size, 4);
+        let mmas: ComputationMMASBits = ComputationMMASBits::new(setup);
+        assert_eq!(mmas.current_generation, 0);
+        assert_eq!(mmas.optimal_fitness, 4.);
+        assert_eq!(mmas.mmas_type, MMASTypes::Star);
+        assert_eq!(mmas.fitness_func, FitnessFunction::OneMax);
+        assert_eq!(mmas.bitstr_size, 4);
+    }
+
+    #[test]
+    fn test_run() {
+        let setup = MMASBitsSetup {
+            amount_of_runs: 1,
+            bitstr_size: 24,
+            evaporation: 0.5,
+            fitness_func_str: "OneMax".to_string(),
+            mmas_type_str: "Star".to_string(),
+        };
+        // Initialize the `BitMultiData` variable
+        let perm_multi = BitMultiData {
+            measurements: vec![0.; 1],
+            begun_runs: vec![false; 1],
+            finished_runs: vec![false; 1],
+            done: false,
+            time_spent: 0,
+        };
+        let bit_state = BitState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(perm_multi)),
+            bitstr_size: Arc::new(Mutex::new(0)),
+        };
+        let mut mmas = ComputationMMASBits::new(setup);
+        mmas.run(&bit_state);
+        let gen_data_lock = bit_state.gen_data.lock().unwrap();
+        assert_eq!(gen_data_lock.back().unwrap().solution, vec![255, 255, 255]);
     }
 }

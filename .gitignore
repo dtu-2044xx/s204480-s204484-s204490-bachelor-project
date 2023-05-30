@@ -31,3 +31,6 @@ target/
 
 # JUnit reports
 junitReports
+
+# Experiment results
+experiment_results

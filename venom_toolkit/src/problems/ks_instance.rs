@@ -1,4 +1,5 @@
 // File written by Gustav (s204490)
+use super::Instance;
 use serde::{Deserialize, Serialize};
 use std::{fs::File, path::Path};
 
@@ -17,12 +18,6 @@ pub struct KSInstance {
 }
 
 impl KSInstance {
-    pub fn parse(filename: &str) -> KSInstance {
-        let json_file_path = Path::new(filename);
-        let file = File::open(json_file_path).expect("Error in opening knapsack file");
-        serde_json::from_reader(file).expect("Error in parsing knapsack file")
-    }
-
     /// Returns the weight of the given item index
     pub fn get_weight_for(&self, item_index: usize) -> f64 {
         self.weights[item_index]
@@ -39,5 +34,13 @@ impl KSInstance {
 
     pub fn get_item_amount(&self) -> usize {
         self.items
+    }
+}
+
+impl Instance<KSInstance> for KSInstance {
+    fn parse(filename: &str) -> KSInstance {
+        let json_file_path = Path::new(filename);
+        let file = File::open(json_file_path).expect("Error in opening knapsack file");
+        serde_json::from_reader(file).expect("Error in parsing knapsack file")
     }
 }
