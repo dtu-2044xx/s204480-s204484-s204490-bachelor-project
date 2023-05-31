@@ -188,7 +188,7 @@ fn main() {
     let addr = format!("{ip}:{port}");
 
     let workers = Arc::new(Mutex::new(0));
-    let ea_perm_queue = Arc::new(Mutex::new(VecDeque::new()));
+    let work_queue = Arc::new(Mutex::new(VecDeque::new()));
     let tsp_files = Arc::new(Mutex::new(vec![]));
     let bench_files = Arc::new(Mutex::new(vec![]));
     let ks_files = Arc::new(Mutex::new(vec![]));
@@ -196,7 +196,7 @@ fn main() {
     listen(addr, |out| Central {
         out,
         workers: Arc::clone(&workers),
-        work_queue: Arc::clone(&ea_perm_queue),
+        work_queue: Arc::clone(&work_queue),
         tsp_files: Arc::clone(&tsp_files),
         bench_files: Arc::clone(&bench_files),
         ks_files: Arc::clone(&ks_files),
