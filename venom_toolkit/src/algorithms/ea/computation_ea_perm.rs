@@ -327,7 +327,7 @@ impl ComputationEAPerm {
         Self {
             current_generation: 0,
             mu: setup.mu,
-            lambda: setup.mu,
+            lambda: setup.lambda,
             mutate_method: string_to_mutate_enum(setup.mutate_method),
             crossover_method: string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
