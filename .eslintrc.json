@@ -21,7 +21,9 @@
 		"public/*",
 		"vite-env.d.ts",
 		"vite.config.ts",
-		"target/*"
+		"target/*",
+		"venom_toolkit",
+		"venom_grid"
 	],
 	"parser": "@typescript-eslint/parser",
 	"parserOptions": {

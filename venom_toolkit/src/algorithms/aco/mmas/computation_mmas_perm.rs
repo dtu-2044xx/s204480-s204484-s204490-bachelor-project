@@ -423,7 +423,7 @@ mod tests {
     fn test_run() {
         let setup = MMASPermSetup {
             change_limit: 0,
-            file_path: "test.tsp".to_string(),
+            file_path: "tsp_test.txt".to_string(),
             fitness_limit: 0.,
             gen_count: 10,
             time_limit: 0,
@@ -457,6 +457,13 @@ mod tests {
         let mut mmas = ComputationMMASPerm::new(setup);
         mmas.run(&perm_state);
         let gen_data_lock = perm_state.gen_data.lock().unwrap();
+        // Check if the desired amount of generations were made
         assert_eq!(gen_data_lock.len(), 10);
+        // Check if the solution consist of four cities
+        assert_eq!(gen_data_lock.back().unwrap().solution.len(), 4);
+        // Check if the solution has each city's index. Together with the previous assert this we have also checked that each city only appears once in the solution
+        for i in 1..=4 {
+            assert!(gen_data_lock.back().unwrap().solution.contains(&(i as f64)));
+        }
     }
 }

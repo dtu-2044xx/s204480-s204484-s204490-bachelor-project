@@ -300,7 +300,7 @@ mod tests {
             amount_of_runs: 1,
             problem_type: "tsp".to_string(),
             cooling_schedule: "exponential".to_string(),
-            file_path: "test.tsp".to_string(),
+            file_path: "tsp_test.txt".to_string(),
             mutation_method: "2-opt".to_string(),
             start_temperature: 0.,
         };
@@ -323,6 +323,13 @@ mod tests {
         let mut sa = ComputationSAPerm::new(setup);
         sa.run(&perm_state);
         let gen_data_lock = perm_state.gen_data.lock().unwrap();
-        assert_eq!(gen_data_lock.len(), 119);
+        // Check if the desired amount of generations were made
+        assert_eq!(gen_data_lock.len(), 170);
+        // Check if the solution consist of four cities
+        assert_eq!(gen_data_lock.back().unwrap().solution.len(), 4);
+        // Check if the solution has each city's index. Together with the previous assert this we have also checked that each city only appears once in the solution
+        for i in 1..=4 {
+            assert!(gen_data_lock.back().unwrap().solution.contains(&(i as f64)));
+        }
     }
 }
