@@ -1,6 +1,6 @@
 [workspace]
 members = [
     "venom_toolkit",
-    "venom_webserver",
+    "venom_web",
     "venom_grid"
 ]

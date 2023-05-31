@@ -16,7 +16,7 @@
 	"type": "module",
 	"scripts": {
 		"build": "tsc && vite build",
-		"dev": "npm run build && cargo run -p venom_webserver",
+		"dev": "npm run build && cargo run -p venom_web",
 		"preview": "vite preview",
 		"lint": "eslint .",
 		"lint:fix": "eslint --fix .",

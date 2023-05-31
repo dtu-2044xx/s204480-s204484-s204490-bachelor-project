@@ -1,7 +1,7 @@
 [package]
 name = "venom_toolkit"
 version = "1.0.0"
-description = "This crate contains all of the business logic used for the Venom-Tauri desktop application and Venom-Webserver. It is however independent of the Tauri crate, making it possible to use it in other projects."
+description = "This crate contains all of the business logic used for the Venom-Tauri desktop application and Venom-Web. It is however independent of the Tauri crate, making it possible to use it in other projects."
 authors = ["Gustav F. H. Siegfried <s204490@student.dtu.dk>", "Mathias L. Jensen <s204480@student.dtu.dk>", "Peter P. K. Frederiksen <s204484@student.dtu.dk>"]
 repository = "https://lab.compute.dtu.dk/cawi/bachelor-project"
 edition = "2021"
