@@ -62,7 +62,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 		backTo: "/SetUpBenchmarkEA",
 		aside: {
 			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: element[1]};
+				return {description: element[0], value: String(element[1])};
 			})
 		},
 		asideExtra: (
