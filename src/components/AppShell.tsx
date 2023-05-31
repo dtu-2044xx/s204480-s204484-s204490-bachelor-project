@@ -180,14 +180,16 @@ export default function AppShellMain(): JSX.Element {
 							className="Aside-container"
 							style={{maxWidth: "100%", overflowX: "hidden"}}
 						>
-							{appShellProps.aside?.data?.map((item, index) => {
-								return (
-									<div key={index} className="Aside-item">
-										<div className="Aside-left">{item.description}: </div>
-										<div className="Aside-right">{item.value}</div>
-									</div>
-								);
-							})}
+							{Object.entries({...appShellProps.aside?.data})
+								.filter((element) => String(element[1]) !== "")
+								.map((element, index) => {
+									return (
+										<div key={index} className="Aside-item">
+											<div className="Aside-left">{element[0]}: </div>
+											<div className="Aside-right">{String(element[1])}</div>
+										</div>
+									);
+								})}
 						</div>
 					</Aside.Section>
 				</Aside>

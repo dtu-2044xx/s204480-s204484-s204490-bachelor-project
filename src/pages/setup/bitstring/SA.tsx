@@ -61,9 +61,7 @@ export default function SetupBitstringSA(settings: Settings): JSX.Element {
 		},
 		backTo: "/SetupBitstringSA",
 		aside: {
-			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: String(element[1])};
-			})
+			data: setupObj
 		},
 		asideExtra: (
 			<Stack>

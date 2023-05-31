@@ -64,9 +64,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 		headerText: "MMAS Permutation Setup",
 		backTo: "/SetupPermutationMMAS",
 		aside: {
-			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: String(element[1])};
-			})
+			data: setupObj
 		},
 		asideExtra: (
 			<Stack>
