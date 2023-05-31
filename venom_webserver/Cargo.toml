@@ -10,7 +10,6 @@ rocket = { version = "0.5.0-rc.2", features=["json"]}
 serde = "1.0.152"
 rocket_cors = "0.5.2"
 venom_toolkit = { path = "../venom_toolkit" }
-ws = "0.9.2"
 
 [dependencies.rocket_dyn_templates]
 features = ["handlebars"]

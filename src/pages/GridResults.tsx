@@ -18,7 +18,7 @@ interface ks {
 	KSFiles: KSFileData[];
 }
 
-export default function ClusterResults(settings: Settings): JSX.Element {
+export default function GridResults(settings: Settings): JSX.Element {
 	/* Arrays for containing all the files */
 	const [tspFiles, setTspFiles] = useState<TSPFileData[]>([]);
 	const [benchFiles, setBenchFiles] = useState<BenchFileData[]>([]);

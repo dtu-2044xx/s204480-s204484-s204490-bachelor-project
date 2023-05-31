@@ -191,7 +191,6 @@ impl PermSolution {
         match problem_instance.clone() {
             ProblemInstances::TSP(tsp_instance) => {
                 let mut solution: Vec<f64> = vec![0.]; // Node with index 0 is always the starting point
-                let size = tsp_instance.get_matrix_dim();
                 let mut nodes_left: Vec<usize> = (1..tsp_instance.get_matrix_dim()).collect();
 
                 while nodes_left.len() != 1 {
@@ -199,44 +198,33 @@ impl PermSolution {
                     let src = *solution.last().unwrap();
                     let mut r = 0.;
                     let mut edge_probs: Vec<(usize, f64)> = vec![]; // The usize is the index of the node we want to go to. The f64 is the corresponding edge's probability value
-                    for dest in 0..size {
-                        // Check if destination node is already in the solution
-                        let mut visited = solution.iter();
-                        match visited.find(|&&n| n == dest as f64) {
-                            // If visited then try next edge
-                            Some(_) => {
-                                continue;
-                            }
-                            None => {
-                                let tau = pheromones.lookup(src as usize, dest);
-                                let eta = 1. / (tsp_instance.get_distance(src, dest as f64)) as f64;
-                                r += tau.powf(alpha) * eta.powf(beta);
-                                edge_probs.push((dest, tau.powf(alpha) * eta.powf(beta)));
-                            }
-                        }
+                    for dest in nodes_left.iter() {
+                        let tau = pheromones.lookup(src as usize, *dest);
+                        let eta = 1. / (tsp_instance.get_distance(src, *dest as f64)) as f64;
+                        r += tau.powf(alpha) * eta.powf(beta);
+                        edge_probs.push((*dest, tau.powf(alpha) * eta.powf(beta)));
                     }
 
-                    // Calculate probability for each edge and sort in ascending order
+                    // Calculate probability for each edge and sort in descending order.
                     for prob in &mut edge_probs {
                         prob.1 /= r;
                     }
-                    edge_probs.sort_by(|(_, a), (_, b)| a.partial_cmp(b).unwrap());
+                    edge_probs.sort_by(|(_, a), (_, b)| b.partial_cmp(a).unwrap());
 
                     // Create cumulitative sum
                     // Example:
-                    // If the edge probabilities are {(1,0.20), (2,0.35), (3,0.45)}
+                    // If the edge probabilities are {(3,0.45), (2,0.35), (1,0.20)}
                     // The cumulitative sum becomes: {(3,1.0), (2,0.55), (1,0.20), (0,0)}
                     // The last element is not an edge, but used to include the number 0 in the cumulitative sum which is used later when choosing an edge
                     let mut cumul_sum: Vec<(usize, f64)> = vec![];
-                    // The edge with the highest probability is the first element
-                    for i in (0..edge_probs.len()).rev() {
+                    // For each element in edge_probs we need to sum itself and the rest of the vector
+                    for i in 0..edge_probs.len() {
                         let mut sum = 0.;
-                        let mut idx = 0;
-                        for (j, item) in edge_probs.iter().enumerate().take(i + 1) {
-                            sum += item.1;
-                            idx = j;
+                        for (_, prop) in edge_probs.iter().skip(i) {
+                            // If we are at element 1 then we do not need to include element 0 in the sum, it is therefore skipped
+                            sum += prop
                         }
-                        cumul_sum.push((edge_probs[idx].0, sum));
+                        cumul_sum.push((edge_probs[i].0, sum));
                     }
                     cumul_sum.push((0, 0.));
 

@@ -33,3 +33,6 @@ junitReports
 
 # Experiment results
 experiment_results
+
+# ts-rs generated files
+venom_toolkit/bindings

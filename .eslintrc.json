@@ -15,7 +15,15 @@
 		"plugin:prettier/recommended"
 	],
 	"overrides": [],
-	"ignorePatterns": ["dist/*", "public/*", "vite-env.d.ts", "vite.config.ts", "target/*"],
+	"ignorePatterns": [
+		"dist/*",
+		"public/*",
+		"vite-env.d.ts",
+		"vite.config.ts",
+		"target/*",
+		"venom_toolkit",
+		"venom_grid"
+	],
 	"parser": "@typescript-eslint/parser",
 	"parserOptions": {
 		"project": ["tsconfig.json"],

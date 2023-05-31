@@ -16,6 +16,7 @@ import {
 } from "../../../functions";
 import {type Settings} from "../../SettingsPage";
 import axios from "axios";
+import {sendSetupToGrid} from "../../../services";
 
 export default function SetupBitstringEA(settings: Settings): JSX.Element {
 	// Default values
@@ -74,37 +75,18 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 			<Stack>
 				<Button
 					disabled={setupObj.amountOfRuns > 1}
+					id="sendToGrid"
 					onClick={() => {
-						axios
-							.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
-							.then((content) => {
-								if (!content.data) {
-									setValidityLabel(
-										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
-									);
-								} else {
-									const ws = new WebSocket(
-										"ws://" + settings.settingsParam.centralIp
-									);
-
-									ws.onopen = () => {
-										ws.send(
-											'{"SetupObj":{"BitsSetup":{"EABitsSetup":' +
-												JSON.stringify(setupObj) +
-												"}}}"
-										);
-									};
-									setValidityLabel(
-										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
-									);
-								}
-							})
-							.catch((err) => {
-								console.log("Failed to check status of cluster: ", err);
-							});
+						sendSetupToGrid(
+							setValidityLabel,
+							'{"SetupObj":{"BitsSetup":{"EABitsSetup":' +
+								JSON.stringify(setupObj) +
+								"}}}",
+							"ws://" + String(settings.settingsParam.centralIp)
+						);
 					}}
 				>
-					Execute run on cluster
+					Execute run on Venom-Grid
 				</Button>
 			</Stack>
 		),

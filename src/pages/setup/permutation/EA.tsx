@@ -1,6 +1,6 @@
 /** File primarily written by Peter (s204484)
  *  Styling by Mathias (s204480)
- *  Cluster features add by Gustav (s204490)
+ *  Grid features add by Gustav (s204490)
  */
 import {NumberInput, Select, Stack, TextInput, Grid, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
@@ -16,6 +16,7 @@ import {
 } from "../../../functions";
 import {type Settings} from "../../SettingsPage";
 import axios from "axios";
+import {sendSetupToGrid} from "../../../services";
 
 export default function SetupPermutationEA(settings: Settings): JSX.Element {
 	// Default values
@@ -29,7 +30,6 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 	const defaultFitnessLimit = 0;
 	const defaultChangeLimit = 0;
 	const defaultFilePath = "eil51.tsp";
-	const defaultClusterComputation = false;
 	const defaultAmountOfRuns = 1;
 	const defaultProblem = permutationProblems.tsp;
 	const defaultDeterministicSearch = false;
@@ -38,9 +38,6 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 	const [validInput, setValidInput] = useState<boolean>(true);
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
-	/* Determines if the computation should be local or on a cluster */
-	const [clusterComputation, setClusterComputation] =
-		useState<boolean>(defaultClusterComputation);
 	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	/* Object for containing all of the user's parameters. It is sent to the backend */
@@ -55,7 +52,6 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 		timeLimit: defaultTimeLimit,
 		fitnessLimit: defaultFitnessLimit,
 		changeLimit: defaultChangeLimit,
-		clusterComputation: defaultClusterComputation,
 		deterministicSearch: defaultDeterministicSearch,
 		amountOfRuns: defaultAmountOfRuns,
 		problemType: defaultProblem
@@ -75,19 +71,6 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 		asideExtra: (
 			<Stack>
 				<Checkbox
-					disabled={setupObj.amountOfRuns > 1}
-					id="clusterComputation"
-					label="Use cluster computation to make solutions"
-					checked={clusterComputation}
-					onChange={(event) => {
-						setClusterComputation(event.currentTarget.checked);
-						setSetupObj({
-							...setupObj,
-							clusterComputation: event.currentTarget.checked
-						});
-					}}
-				/>
-				<Checkbox
 					id="deterministicSearch"
 					label={
 						<TextWithTooltip
@@ -105,37 +88,18 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 				/>
 				<Button
 					disabled={setupObj.amountOfRuns > 1}
+					id="sendToGrid"
 					onClick={() => {
-						axios
-							.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
-							.then((content) => {
-								if (!content.data) {
-									setValidityLabel(
-										"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
-									);
-								} else {
-									const ws = new WebSocket(
-										"ws://" + String(settings.settingsParam.centralIp)
-									);
-
-									ws.onopen = () => {
-										ws.send(
-											'{"SetupObj":{"PermSetup":{"EAPermSetup":' +
-												JSON.stringify(setupObj) +
-												"}}}"
-										);
-									};
-									setValidityLabel(
-										"Parameters was sent to cluster. The results will be shown in the Results page when its done"
-									);
-								}
-							})
-							.catch((err) => {
-								console.log("Failed to check status of cluster: ", err);
-							});
+						sendSetupToGrid(
+							setValidityLabel,
+							'{"SetupObj":{"PermSetup":{"EAPermSetup":' +
+								JSON.stringify(setupObj) +
+								"}}}",
+							"ws://" + String(settings.settingsParam.centralIp)
+						);
 					}}
 				>
-					Execute run on cluster
+					Execute run on Venom-Grid
 				</Button>
 			</Stack>
 		),
@@ -209,21 +173,6 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 			setValidityLabel(
 				"The amount of offspring cannot be smaller than the population for (µ, λ) EA."
 			);
-		} else if (setupObj.clusterComputation) {
-			axios
-				.post<boolean>("http://127.0.0.1:8000/check_cluster_status")
-				.then((content) => {
-					const clusterReady = content.data;
-					if (!clusterReady) {
-						setValidInput(false);
-						setValidityLabel(
-							"Make sure the cluster is online, that the correct IP address is being used and that it has workers connected"
-						);
-					}
-				})
-				.catch((err) => {
-					console.log("Failed to check status of cluster: ", err);
-				});
 		} else {
 			setValidInput(true);
 			setValidityLabel("");
@@ -454,10 +403,8 @@ export default function SetupPermutationEA(settings: Settings): JSX.Element {
 						onChange={(val: number) => {
 							if (val === undefined) val = defaultAmountOfRuns;
 							if (val > 1) {
-								setClusterComputation(false);
 								setSetupObj({
 									...setupObj,
-									clusterComputation: false,
 									amountOfRuns: val
 								});
 							} else {

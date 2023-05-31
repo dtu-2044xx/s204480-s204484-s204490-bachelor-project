@@ -42,11 +42,12 @@ export default function MultipleComputation(): JSX.Element {
 	appShellPropsSetter({
 		headerText: "Multiple " + String(location?.state.type),
 		hide: {
-			burger: true,
+			burger: false,
 			asideData: false,
 			startComputation: true,
-			navBar: true,
-			BackToSetup: false
+			navBar: false,
+			BackToSetup: false,
+			activeNav: true
 		},
 		stopBackendFunc: stopBit,
 		footer: {

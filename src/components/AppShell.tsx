@@ -53,8 +53,8 @@ const navbarData: INavbar = {
 			]
 		},
 		{
-			topic: "Cluster results",
-			pages: [{label: "Results", linkTo: "/ClusterResults", id: "ClusterResults"}]
+			topic: "Grid results",
+			pages: [{label: "Results", linkTo: "/GridResults", id: "GridResults"}]
 		}
 	]
 };
@@ -156,6 +156,7 @@ export default function AppShellMain(): JSX.Element {
 						<NavLinkBuilder
 							navSections={navbarData.navSections}
 							hideActiveNav={appShellProps.hide?.activeNav}
+							onClick={appShellProps.stopBackendFunc}
 						/>
 					</Navbar.Section>
 				</Navbar>
@@ -214,7 +215,10 @@ export default function AppShellMain(): JSX.Element {
 							style={{backgroundColor: "transparent"}}
 							hidden={appShellProps.hide?.BackToSetup ?? true}
 							component={Link}
-							onClick={appShellProps.stopBackendFunc}
+							onClick={() => {
+								setNavOpened((o) => !o);
+								appShellProps.stopBackendFunc?.();
+							}}
 							to={appShellProps.backTo ?? "/"}
 						>
 							BACK TO SETUP
@@ -264,6 +268,7 @@ export default function AppShellMain(): JSX.Element {
 							hidden={appShellProps.hide?.startComputation}
 							onClick={() => {
 								appShellProps.computation?.start();
+								setNavOpened(false);
 							}}
 							component={Link}
 							to={appShellProps.computation?.link ?? "/"}

@@ -59,7 +59,6 @@ export interface EAPermSetup {
 	mutateMethod: string;
 	timeLimit: number;
 	filePath: string;
-	clusterComputation: boolean;
 	deterministicSearch: boolean;
 	amountOfRuns: number;
 	problemType: string;
@@ -93,7 +92,6 @@ export interface MMASPermSetup {
 	ants: number;
 	alpha: number;
 	beta: number;
-	clusterComputation: boolean;
 	maxPhero: number;
 	minPhero: number;
 	deterministicSearch: boolean;

@@ -3,11 +3,7 @@
 #[macro_use]
 extern crate rocket;
 
-use rocket::{
-    fs::NamedFile,
-    serde::json::{serde_json, Json},
-    State,
-};
+use rocket::{fs::NamedFile, serde::json::Json, State};
 use std::{
     collections::VecDeque,
     io,
@@ -31,15 +27,11 @@ use venom_toolkit::{
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
     },
-    communication::{
-        cluster::MessageContent, BitGenData, BitMultiData, BitState, PermGenData, PermMultiData,
-        PermState,
-    },
+    communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
     enumerators::{BitsSetupEnum, PermSetupEnum},
     searchspace::graph::Node,
 };
-use ws::{connect, CloseCode, Message};
 
 #[get("/")] // Send the website's index.html file
 async fn index() -> io::Result<NamedFile> {
@@ -94,7 +86,6 @@ where
             next: arc.next.clone(),
             stop: arc.stop.clone(),
             multi: arc.multi.clone(),
-            ip: arc.ip.clone(),
         };
         let setup_clone = setup.clone();
         spawn(move || loop {
@@ -341,44 +332,6 @@ async fn stop_bit(arc: &State<BitState>) {
     drop(stop_lock);
 }
 
-#[post("/check_cluster_status")]
-async fn check_cluster_status(arc: &State<PermState>) -> Json<bool> {
-    let rtn = Arc::new(Mutex::new(false));
-    let ip = format!("ws://{}", arc.ip.lock().unwrap());
-    connect(ip, |out| {
-        let state = MessageContent::CheckStatus;
-        let json = serde_json::to_string(&state).unwrap();
-        let _ = out.send(json);
-        let rtn = Arc::clone(&rtn);
-
-        move |msg: Message| {
-            if let Ok(text) = msg.into_text() {
-                match serde_json::from_str::<bool>(&text) {
-                    Ok(status) => {
-                        let mut rtn_lock = rtn.lock().unwrap();
-                        *rtn_lock = status;
-                    }
-                    Err(e) => {
-                        println!("Could not parse status: {}\n", e);
-                    }
-                }
-            }
-            out.close(CloseCode::Normal).unwrap();
-            Ok(())
-        }
-    })
-    .unwrap();
-    let rtn_lock = rtn.lock().unwrap();
-    Json(*rtn_lock)
-}
-
-#[post("/set_central_ip", data = "<user_input>")]
-async fn set_central_ip(arc: &State<PermState>, user_input: Json<String>) {
-    let ip = user_input.0;
-    let mut ip_lock = arc.ip.lock().unwrap();
-    *ip_lock = ip;
-}
-
 #[launch]
 fn rocket() -> _ {
     let init_bit_multi_data = BitMultiData {
@@ -419,8 +372,6 @@ fn rocket() -> _ {
                 get_bit_multi,
                 get_bitstr_size,
                 get_perm_multi,
-                check_cluster_status,
-                set_central_ip,
             ],
         )
         .manage(PermState {
@@ -429,7 +380,6 @@ fn rocket() -> _ {
             next: Arc::new(Mutex::new(0)),
             stop: Arc::new(Mutex::new(false)),
             multi: Arc::new(Mutex::new(init_perm_multi_data)),
-            ip: Arc::new(Mutex::new("127.0.0.1:5556".to_string())),
         })
         .manage(BitState {
             gen_data: Arc::new(Mutex::new(VecDeque::new())),

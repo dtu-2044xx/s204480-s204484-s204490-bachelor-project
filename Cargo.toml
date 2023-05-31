@@ -2,5 +2,5 @@
 members = [
     "venom_toolkit",
     "venom_webserver",
-    "venom_cluster"
+    "venom_grid"
 ]

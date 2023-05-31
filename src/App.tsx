@@ -4,7 +4,6 @@
 import {type ColorScheme, ColorSchemeProvider, MantineProvider} from "@mantine/core";
 import {useHotkeys, useLocalStorage} from "@mantine/hooks";
 import {MemoryRouter, Routes, Route} from "react-router-dom";
-import "./App.css";
 import AppShellMain from "./components/AppShell";
 import ComputationBenchmark from "./pages/computation/Benchmark";
 import ComputationTSP from "./pages/computation/TSP";
@@ -22,7 +21,7 @@ import MultipleComputation from "./pages/computation/MultipleComputation";
 import SetupBitstringEA from "./pages/setup/bitstring/EA";
 import SetupBitstringSA from "./pages/setup/bitstring/SA";
 import ComputationKnapsack from "./pages/computation/KS";
-import ClusterResults from "./pages/ClusterResults";
+import GridResults from "./pages/GridResults";
 
 export default function App(): JSX.Element {
 	const defaultSettings: SettingsParam = {color: "blue", centralIp: "127.0.0.1:5556"};
@@ -157,9 +156,9 @@ export default function App(): JSX.Element {
 									element={<MultipleComputation />}
 								/>
 								<Route
-									path="/ClusterResults"
+									path="/GridResults"
 									element={
-										<ClusterResults
+										<GridResults
 											setSettings={setSettings}
 											settingsParam={settings}
 										/>

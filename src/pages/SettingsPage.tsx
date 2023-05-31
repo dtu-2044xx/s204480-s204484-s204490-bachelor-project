@@ -5,7 +5,6 @@ import {useState} from "react";
 import {appShellPropsSetter} from "../components/AppShellProps";
 import {Select, Stack, TextInput} from "@mantine/core";
 import {ValidateIPaddress} from "../functions";
-import axios from "axios";
 
 export interface SettingsParam {
 	color?: string;
@@ -61,20 +60,12 @@ export default function SettingsPage(settings: Settings): JSX.Element {
 				}}
 			/>
 			<TextInput
-				label="Central cluster node ip address. If no error is shown then it was changed successfully"
+				label="Central grid node ip address. If no error is shown then it was changed successfully"
 				defaultValue={settings.settingsParam.centralIp}
 				onChange={(event) => {
 					const valid = ValidateIPaddress(event.currentTarget.value);
 					if (valid === "") {
 						setValidIp("");
-						axios
-							.post("http://127.0.0.1:8000/set_central_ip", event.currentTarget.value)
-							.then(() => {
-								console.log("Successfully changed the ip.");
-							})
-							.catch(() => {
-								console.log("Failed to change the ip");
-							});
 						settings.setSettings({
 							color: settings.settingsParam.color,
 							centralIp: event.currentTarget.value

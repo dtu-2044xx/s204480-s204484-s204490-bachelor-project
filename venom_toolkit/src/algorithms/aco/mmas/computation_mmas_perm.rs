@@ -3,7 +3,7 @@
 use super::pheromones_perm::PheromonesPerm;
 use crate::{
     algorithms::{aco::Pheromones, end_conditions::EndConditions},
-    communication::{cluster::MessageContent, PermGenData, PermState},
+    communication::{PermGenData, PermState},
     computations::{PermComputation, PermSetup},
     enumerators::{MMASTypes, MutateFunction, PermSetupEnum},
     helper_functions::calculate_differences,
@@ -18,7 +18,6 @@ use std::{
     time::Instant,
 };
 use ts_rs::TS;
-use ws::{connect, CloseCode, Message};
 
 /// Used to initialize an MMAS permutation Computation.
 #[derive(Clone, Debug, Serialize, Deserialize, TS)]
@@ -45,8 +44,6 @@ pub struct MMASPermSetup {
     pub alpha: f64,
     /// How much the edge length weight statistically
     pub beta: f64,
-    /// Indicates if the algorithm should run locally or on a cluster
-    pub cluster_computation: bool,
     /// Highest possible pheromone value
     pub max_phero: f64,
     /// Lowest possible pheromone value
@@ -91,8 +88,6 @@ pub struct ComputationMMASPerm {
     end_conditions: EndConditions,
     /// Determines if the fitness value should be minimzed or maximized
     minimize: bool,
-    /// Determines if the solutions should be made on the cluster
-    cluster_computation: bool,
     /// Determines if the last solution made should be subjected to DLS
     deterministic_search: bool,
     /// The run's index, used for when multiple runs are executed in parallel
@@ -173,7 +168,6 @@ impl ComputationMMASPerm {
             beta: Arc::new(setup.beta),
             end_conditions,
             minimize: true,
-            cluster_computation: setup.cluster_computation,
             deterministic_search: setup.deterministic_search,
             problem_instance: Arc::new(problem_instance),
             index: 0,
@@ -232,40 +226,38 @@ impl PermComputation for ComputationMMASPerm {
         let mut receivers = vec![];
         let mut amount_of_threads: usize = available_parallelism().unwrap().into();
 
-        if !self.cluster_computation {
-            amount_of_threads *= 3;
-            if amount_of_threads > self.ants {
-                amount_of_threads = self.ants;
-            }
-            for _ in 0..amount_of_threads {
-                let (tx_main, rx_thread) = channel();
-                let (tx_thread, rx_main) = channel();
-                transmitters.push(tx_main);
-                receivers.push(rx_main);
+        amount_of_threads *= 3;
+        if amount_of_threads > self.ants {
+            amount_of_threads = self.ants;
+        }
+        for _ in 0..amount_of_threads {
+            let (tx_main, rx_thread) = channel();
+            let (tx_thread, rx_main) = channel();
+            transmitters.push(tx_main);
+            receivers.push(rx_main);
 
-                let alpha = Arc::clone(&self.alpha);
-                let beta = Arc::clone(&self.beta);
-                let pheromones = Arc::clone(&self.pheromones);
-                let problem_instance = Arc::clone(&self.problem_instance);
+            let alpha = Arc::clone(&self.alpha);
+            let beta = Arc::clone(&self.beta);
+            let pheromones = Arc::clone(&self.pheromones);
+            let problem_instance = Arc::clone(&self.problem_instance);
 
-                spawn(move || loop {
-                    // The thread is blocked until it receives a boolean variable, then it creates a solution and sends it back
-                    let make_one = rx_thread.recv();
-                    let _ok_l: bool = match make_one {
-                        Ok(ok) => ok,
-                        Err(_) => break,
-                    };
-                    let phero_lock = pheromones.lock().unwrap();
-                    let sol = ComputationMMASPerm::create_new_solution(
-                        &problem_instance,
-                        *alpha,
-                        *beta,
-                        &phero_lock,
-                    );
-                    drop(phero_lock);
-                    tx_thread.send(sol).unwrap();
-                });
-            }
+            spawn(move || loop {
+                // The thread is blocked until it receives a boolean variable, then it creates a solution and sends it back
+                let make_one = rx_thread.recv();
+                let _ok_l: bool = match make_one {
+                    Ok(ok) => ok,
+                    Err(_) => break,
+                };
+                let phero_lock = pheromones.lock().unwrap();
+                let sol = ComputationMMASPerm::create_new_solution(
+                    &problem_instance,
+                    *alpha,
+                    *beta,
+                    &phero_lock,
+                );
+                drop(phero_lock);
+                tx_thread.send(sol).unwrap();
+            });
         }
 
         let mut last_measurement_change = self.current_generation; // Keeps track of the last generation that changed the best measurement value
@@ -288,66 +280,17 @@ impl PermComputation for ComputationMMASPerm {
             // Solutions that are found per generation
             let solutions_made = Arc::new(Mutex::<Vec<PermSolution>>::new(vec![]));
 
-            // Determine how to compute solutions
-            if !self.cluster_computation {
-                // Using local multithreading:
-                // Send request for a solution per ant
-                for i in 0..self.ants {
-                    let t = true;
-                    transmitters[i % amount_of_threads].send(t).unwrap();
-                }
-                // Gather all solutions
-                for i in 0..self.ants {
-                    let mut solutions_made_lock = solutions_made.lock().unwrap();
-                    solutions_made_lock.push(receivers[i % amount_of_threads].recv().unwrap());
-                    drop(solutions_made_lock);
-                }
-            } else {
-                // Using cluster
-                let ip = format!("ws://{}", state.ip.lock().unwrap());
-                connect(ip, |out| {
-                    // Sends request for lambda solutions
-                    let phero_lock = self.pheromones.lock().unwrap();
-                    let tsp_instance = &*self.problem_instance;
-                    let state = MessageContent::MMASPermReq {
-                        amount: self.ants,
-                        problem_instance: tsp_instance.to_owned(),
-                        alpha: *self.alpha,
-                        beta: *self.beta,
-                        phero: phero_lock.clone(),
-                    };
-                    let json = serde_json::to_string(&state).unwrap();
-                    let _ = out.send(json);
-                    let solutions_made = Arc::clone(&solutions_made);
-
-                    move |msg: Message| {
-                        let mut done = false;
-                        if let Ok(text) = msg.into_text() {
-                            match serde_json::from_str::<MessageContent>(&text) {
-                                Ok(state) => match state {
-                                    // Listens for a `PermSols` message, which contains the solution and are saved
-                                    MessageContent::PermSols { sols } => {
-                                        let mut solutions_made_lock =
-                                            solutions_made.lock().unwrap();
-                                        *solutions_made_lock = sols;
-                                        done = true;
-                                    }
-                                    _ => {
-                                        done = false;
-                                    }
-                                },
-                                Err(e) => {
-                                    println!("Could not parse status: {}\n", e);
-                                }
-                            }
-                        }
-                        if done {
-                            out.close(CloseCode::Normal).unwrap();
-                        }
-                        Ok(())
-                    }
-                })
-                .unwrap();
+            // Using local multithreading to compute solutions
+            // Send request for a solution per ant
+            for i in 0..self.ants {
+                let t = true;
+                transmitters[i % amount_of_threads].send(t).unwrap();
+            }
+            // Gather all solutions
+            for i in 0..self.ants {
+                let mut solutions_made_lock = solutions_made.lock().unwrap();
+                solutions_made_lock.push(receivers[i % amount_of_threads].recv().unwrap());
+                drop(solutions_made_lock);
             }
 
             // Compare fitness and save best
@@ -465,6 +408,62 @@ impl PermComputation for ComputationMMASPerm {
             drop(next_lock);
             gen_data_lock.push_back(data);
             drop(gen_data_lock);
+        }
+    }
+}
+#[cfg(test)]
+mod tests {
+    use std::collections::VecDeque;
+
+    use crate::communication::PermMultiData;
+
+    use super::*;
+
+    #[test]
+    fn test_run() {
+        let setup = MMASPermSetup {
+            change_limit: 0,
+            file_path: "tsp_test.txt".to_string(),
+            fitness_limit: 0.,
+            gen_count: 10,
+            time_limit: 0,
+            deterministic_search: false,
+            amount_of_runs: 1,
+            problem_type: "tsp".to_string(),
+            alpha: 1.,
+            beta: 1.,
+            ants: 4,
+            evaporation: 0.5,
+            max_phero: 0.,
+            min_phero: 0.,
+            mmas_type_str: "Star".to_string(),
+        };
+        // Initialize the `PermState` variable
+        let perm_multi = PermMultiData {
+            measurements: vec![0.; 1],
+            solutions: vec![vec![]; 1],
+            begun_runs: vec![false; 1],
+            finished_runs: vec![false; 1],
+            done: false,
+            time_spent: 0,
+        };
+        let perm_state = PermState {
+            gen_data: Arc::new(Mutex::new(VecDeque::new())),
+            nodes: Arc::new(Mutex::new(vec![])),
+            next: Arc::new(Mutex::new(0)),
+            stop: Arc::new(Mutex::new(false)),
+            multi: Arc::new(Mutex::new(perm_multi)),
+        };
+        let mut mmas = ComputationMMASPerm::new(setup);
+        mmas.run(&perm_state);
+        let gen_data_lock = perm_state.gen_data.lock().unwrap();
+        // Check if the desired amount of generations were made
+        assert_eq!(gen_data_lock.len(), 10);
+        // Check if the solution consist of four cities
+        assert_eq!(gen_data_lock.back().unwrap().solution.len(), 4);
+        // Check if the solution has each city's index. Together with the previous assert this we have also checked that each city only appears once in the solution
+        for i in 1..=4 {
+            assert!(gen_data_lock.back().unwrap().solution.contains(&(i as f64)));
         }
     }
 }

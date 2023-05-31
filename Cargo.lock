@@ -2460,7 +2460,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "830b7e5d4d90034032940e4ace0d9a9a057e7a45cd94e6c007832e39edb82f6d"
 
 [[package]]
-name = "venom_cluster"
+name = "venom_grid"
 version = "1.0.0"
 dependencies = [
  "clap",
@@ -2482,7 +2482,6 @@ dependencies = [
  "serde",
  "serde_json",
  "ts-rs",
- "ws",
 ]
 
 [[package]]
@@ -2495,7 +2494,6 @@ dependencies = [
  "rocket_dyn_templates",
  "serde",
  "venom_toolkit",
- "ws",
 ]
 
 [[package]]
