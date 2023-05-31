@@ -2,9 +2,8 @@
 // DLS feature added by Peter (s204484)
 use super::pheromones_perm::PheromonesPerm;
 use crate::{
-    algorithms::{aco::Pheromones, end_conditions::EndConditions},
+    algorithms::{aco::Pheromones, end_conditions::EndConditions, PermComputation, PermSetup},
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup},
     enumerators::{MMASTypes, MutateFunction, PermSetupEnum},
     helper_functions::calculate_differences,
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},

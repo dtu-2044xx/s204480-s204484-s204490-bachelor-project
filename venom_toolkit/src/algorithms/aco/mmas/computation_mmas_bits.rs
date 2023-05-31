@@ -1,9 +1,8 @@
 // File written by Gustav (s204490)
 use super::pheromones_bits::PheromonesBits;
 use crate::{
-    algorithms::aco::Pheromones,
+    algorithms::{aco::Pheromones, BitComputation, BitsSetup},
     communication::{BitGenData, BitState},
-    computations::{BitComputation, BitsSetup},
     enumerators::{BitsSetupEnum, FitnessFunction, MMASTypes},
     helper_functions::string_to_fitness_enum,
     searchspace::{bits_solution::BitsSolution, Solution},

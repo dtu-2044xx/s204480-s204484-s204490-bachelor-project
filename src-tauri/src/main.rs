@@ -26,9 +26,9 @@ use venom_toolkit::{
             computation_sa_bits::{ComputationSABits, SABitsSetup},
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
+        BitComputation, BitsSetup, PermComputation, PermSetup,
     },
     communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
-    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
     enumerators::{BitsSetupEnum, PermSetupEnum},
     searchspace::graph::Node,
 };

@@ -1,9 +1,8 @@
 // File written by Peter (s204484)
 use super::{perm_population::PermPopulation, Population};
 use crate::{
-    algorithms::end_conditions::EndConditions,
+    algorithms::{end_conditions::EndConditions, PermComputation, PermSetup},
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup},
     enumerators::{CrossOverFunction, MutateFunction, PermSetupEnum},
     helper_functions::{
         calculate_differences, generate_numbers, string_to_crossover_enum, string_to_mutate_enum,

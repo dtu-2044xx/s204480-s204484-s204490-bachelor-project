@@ -15,12 +15,12 @@ use venom_toolkit::{
         },
         ea::{computation_ea_bits::ComputationEABits, computation_ea_perm::ComputationEAPerm},
         sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
+        BitComputation, PermComputation,
     },
     communication::{
         BenchFileData, BitMultiData, BitState, DataPoint, KSFileData, PermMultiData, PermState,
         TSPFileData,
     },
-    computations::{BitComputation, PermComputation},
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 

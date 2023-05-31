@@ -1,7 +1,7 @@
 // File written by Peter (s204484)
 use crate::{
+    algorithms::{PermComputation, PermSetup},
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup},
     enumerators::{CoolingSchedule, MutateFunction, PermSetupEnum},
     helper_functions::{calculate_differences, string_to_cooling_enum, string_to_mutate_enum},
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
