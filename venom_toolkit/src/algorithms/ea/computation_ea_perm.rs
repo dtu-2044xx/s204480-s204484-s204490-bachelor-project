@@ -150,7 +150,9 @@ impl Computation<PermState> for ComputationEAPerm {
                     Ok(vec) => vec,
                     Err(_) => break,
                 };
-                let offspring = ComputationEAPerm::create_new_solution(parents, &crossover_method);
+                let mut offspring: PermSolution =
+                    ComputationEAPerm::crossover(parents, &crossover_method);
+                offspring.mutate();
                 tx_thread.send(offspring).unwrap();
             });
         }
@@ -397,21 +399,6 @@ impl ComputationEAPerm {
                 panic!("One-point crossover is not supported in the permutation searchspace")
             }
         }
-    }
-
-    /// Creates a new solution
-    ///
-    /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
-    /// Arguments
-    /// * `parents` - the parents of the solution
-    /// * `crossover_func` - the crossover function to use
-    pub fn create_new_solution(
-        parents: Vec<PermSolution>,
-        crossover_func: &CrossOverFunction,
-    ) -> PermSolution {
-        let mut clone: PermSolution = ComputationEAPerm::crossover(parents, crossover_func);
-        clone.mutate();
-        clone
     }
 }
 

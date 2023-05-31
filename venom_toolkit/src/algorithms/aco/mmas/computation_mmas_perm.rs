@@ -181,23 +181,6 @@ impl ComputationMMASPerm {
     pub fn set_index(&mut self, index: usize) {
         self.index = index;
     }
-
-    /// Returns a new MMAS permutation solution
-    /// # Arguments
-    /// * `problem_instance` - The problem the solution needs to adhere to
-    /// * `alpha` - the MMAS alpha value
-    /// * `beta` - the MMAS beta value
-    /// * `pheromones` - the pheromone table
-    pub fn create_new_solution(
-        problem_instance: &ProblemInstances,
-        alpha: f64,
-        beta: f64,
-        pheromones: &PheromonesPerm,
-    ) -> PermSolution {
-        let mut sol = PermSolution::new_probs(problem_instance, alpha, beta, pheromones);
-        sol.calculate_fitness();
-        sol
-    }
 }
 
 impl Computation<PermState> for ComputationMMASPerm {
@@ -248,12 +231,9 @@ impl Computation<PermState> for ComputationMMASPerm {
                     Err(_) => break,
                 };
                 let phero_lock = pheromones.lock().unwrap();
-                let sol = ComputationMMASPerm::create_new_solution(
-                    &problem_instance,
-                    *alpha,
-                    *beta,
-                    &phero_lock,
-                );
+                let mut sol =
+                    PermSolution::new_probs(&problem_instance, *alpha, *beta, &phero_lock);
+                sol.calculate_fitness();
                 drop(phero_lock);
                 tx_thread.send(sol).unwrap();
             });
