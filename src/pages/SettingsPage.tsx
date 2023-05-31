@@ -4,7 +4,6 @@
 import {useState} from "react";
 import {appShellPropsSetter} from "../components/AppShellProps";
 import {Select, Stack, TextInput} from "@mantine/core";
-import {invoke} from "@tauri-apps/api/tauri";
 import {ValidateIPaddress} from "../functions";
 
 export interface SettingsParam {
@@ -67,13 +66,6 @@ export default function SettingsPage(settings: Settings): JSX.Element {
 					const valid = ValidateIPaddress(event.currentTarget.value);
 					if (valid === "") {
 						setValidIp("");
-						invoke("set_central_ip", {ip: event.currentTarget.value})
-							.then(() => {
-								console.log("Successfully changed the ip.");
-							})
-							.catch(() => {
-								console.log("Failed to change the ip");
-							});
 						settings.setSettings({
 							color: settings.settingsParam.color,
 							centralIp: event.currentTarget.value
