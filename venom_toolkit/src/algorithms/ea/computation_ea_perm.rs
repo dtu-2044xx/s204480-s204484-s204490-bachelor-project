@@ -91,7 +91,14 @@ pub struct ComputationEAPerm {
 }
 
 impl Computation<PermState> for ComputationEAPerm {
-    /// Runs the algorithm and stores results in the given `PermState` variable
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &PermState) {
         // Create the initial population
         let mut population: PermPopulation;
@@ -338,14 +345,6 @@ impl ComputationEAPerm {
             problem_instance,
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 
     /// Performs the crossover operation and returns the newly made solution

@@ -79,7 +79,14 @@ pub struct ComputationSABits {
 }
 
 impl Computation<BitState> for ComputationSABits {
-    /// Runs the algorithm and stores results in the given `BitState` variable
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &BitState) {
         let mut temperature: f64 = self.start_temperature;
         let mut solution: BitsSolution;
@@ -268,14 +275,6 @@ impl ComputationSABits {
             problem_instance,
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 }
 

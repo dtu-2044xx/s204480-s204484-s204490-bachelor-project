@@ -89,7 +89,14 @@ pub struct ComputationEABits {
 }
 
 impl Computation<BitState> for ComputationEABits {
-    /// Runs the algorithm and stores results in the given `BitState` variable
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &BitState) {
         // Optionally save some immutable data to the state variable
         match self.problem_instance {
@@ -298,14 +305,6 @@ impl ComputationEABits {
             crossover_func: string_to_crossover_enum(setup.crossover_func),
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 
     /// Performs the crossover operation and returns the newly made solution
