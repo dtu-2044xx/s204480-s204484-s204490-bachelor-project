@@ -12,10 +12,7 @@ use crate::{
 };
 use bit_vec::BitVec;
 use serde::{Deserialize, Serialize};
-use std::{
-    sync::{mpsc, Arc, Mutex},
-    time::Instant,
-};
+use std::{sync::mpsc, time::Instant};
 use ts_rs::TS;
 
 /// Used to initialize an EA permutation Computation.
@@ -181,7 +178,6 @@ impl Computation<PermState> for ComputationEAPerm {
 
             // Create offsprings
             self.current_generation += 1;
-            let offspring = Arc::new(Mutex::new(vec![]));
 
             // Using local multithreading to compute solutions
             // Send vector(s) of parents to each thread
@@ -190,22 +186,19 @@ impl Computation<PermState> for ComputationEAPerm {
                 transmitters[i % amount_of_threads].send(parents).unwrap();
             }
             // Gather all offspring in vector
+            let mut offsprings: Vec<PermSolution> = vec![];
             for i in 0..self.lambda {
-                let mut offspring_lock = offspring.lock().unwrap();
-                offspring_lock.push(receivers[i % amount_of_threads].recv().unwrap());
-                drop(offspring_lock);
+                offsprings.push(receivers[i % amount_of_threads].recv().unwrap());
             }
 
             // Update the population and find the fittest solution
-            let mut offspring_lock = offspring.lock().unwrap();
             if self.is_plus_ea {
                 // is mu + lambda ea
-                population.get_mut_population().append(&mut offspring_lock);
+                population.get_mut_population().append(&mut offsprings);
             } else {
                 // is mu, lambda ea
-                population.set_population(offspring_lock.to_vec());
+                population.set_population(offsprings);
             }
-            drop(offspring_lock);
             population.sort_by_fitness();
             let mut next_generation_population: Vec<PermSolution> = vec![];
             for i in 0..self.mu {
@@ -334,7 +327,7 @@ impl ComputationEAPerm {
         Self {
             current_generation: 0,
             mu: setup.mu,
-            lambda: setup.mu,
+            lambda: setup.lambda,
             mutate_method: string_to_mutate_enum(setup.mutate_method),
             crossover_method: string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
@@ -403,7 +396,10 @@ impl ComputationEAPerm {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
+    use std::{
+        collections::VecDeque,
+        sync::{Arc, Mutex},
+    };
 
     use crate::communication::PermMultiData;
 

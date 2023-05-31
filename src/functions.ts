@@ -173,7 +173,7 @@ export function ValidateIPaddress(ipaddress: string): string {
 export const mutationFunctions: SelectItem[] = [
 	{
 		value: "EqualDistFlip",
-		label: "All bits have equal probability of flipping"
+		label: "Equal Distribution Flip"
 	},
 	{
 		value: "EqualDistFlipImproved",
@@ -187,7 +187,7 @@ export const mutationFunctions: SelectItem[] = [
 	{value: "2-opt", label: "2-opt"},
 	{
 		value: "Deterministic Local Search",
-		label: "Deterministic, local search"
+		label: "Deterministic local search"
 	},
 	{value: "exchange", label: "Exchange"},
 	{value: "jump", label: "Jump"}

@@ -19,7 +19,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
-	const defaultMutationFunc = mutationFunctions[0].value;
+	const defaultMutationFunc = mutationFunctions[1].value;
 	const defaultMutationProbability = 0;
 	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
