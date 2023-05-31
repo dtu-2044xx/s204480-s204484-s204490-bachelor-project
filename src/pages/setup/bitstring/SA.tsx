@@ -22,7 +22,7 @@ export default function SetupBitstringSA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultStartTemperature = 0;
 	const defaultCoolingSchedule = coolingSchedules[0].value;
-	const defaultMutationFunction = mutationFunctions[2].value;
+	const defaultMutationFunction = mutationFunctions[1].value;
 	const defaultMutationProbability = 0;
 	const defaultAmountOfRuns = 1;
 	const defaultFilePath = "test.ks";
