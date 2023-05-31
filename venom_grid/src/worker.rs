@@ -15,7 +15,7 @@ use venom_toolkit::{
         },
         ea::{computation_ea_bits::ComputationEABits, computation_ea_perm::ComputationEAPerm},
         sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
-        BitComputation, PermComputation,
+        Computation,
     },
     communication::{
         BenchFileData, BitMultiData, BitState, DataPoint, KSFileData, PermMultiData, PermState,

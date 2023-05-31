@@ -1,7 +1,7 @@
 // File written by Gustav (s204490)
 use super::{bits_population::BitsPopulation, Population};
 use crate::{
-    algorithms::{end_conditions::EndConditions, BitComputation, BitsSetup},
+    algorithms::{end_conditions::EndConditions, Computation, Setup},
     communication::{BitGenData, BitState},
     enumerators::{BitsSetupEnum, CrossOverFunction, FitnessFunction, MutateFunction},
     helper_functions::{string_to_crossover_enum, string_to_fitness_enum, string_to_mutate_enum},
@@ -51,7 +51,7 @@ pub struct EABitsSetup {
     pub change_limit: usize,
 }
 
-impl BitsSetup for EABitsSetup {
+impl Setup<BitsSetupEnum> for EABitsSetup {
     fn get_amount_of_runs(self) -> usize {
         self.amount_of_runs
     }
@@ -88,7 +88,7 @@ pub struct ComputationEABits {
     start_time: Instant,
 }
 
-impl BitComputation for ComputationEABits {
+impl Computation<BitState> for ComputationEABits {
     /// Runs the algorithm and stores results in the given `BitState` variable
     fn run(&mut self, state: &BitState) {
         // Optionally save some immutable data to the state variable

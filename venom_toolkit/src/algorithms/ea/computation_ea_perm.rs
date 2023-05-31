@@ -1,7 +1,7 @@
 // File written by Peter (s204484)
 use super::{perm_population::PermPopulation, Population};
 use crate::{
-    algorithms::{end_conditions::EndConditions, PermComputation, PermSetup},
+    algorithms::{end_conditions::EndConditions, Computation, Setup},
     communication::{PermGenData, PermState},
     enumerators::{CrossOverFunction, MutateFunction, PermSetupEnum},
     helper_functions::{
@@ -51,7 +51,7 @@ pub struct EAPermSetup {
     pub problem_type: String,
 }
 
-impl PermSetup for EAPermSetup {
+impl Setup<PermSetupEnum> for EAPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::EAPermSetup(self)
     }
@@ -90,7 +90,7 @@ pub struct ComputationEAPerm {
     start_time: Instant,
 }
 
-impl PermComputation for ComputationEAPerm {
+impl Computation<PermState> for ComputationEAPerm {
     /// Runs the algorithm and stores results in the given `PermState` variable
     fn run(&mut self, state: &PermState) {
         // Create the initial population

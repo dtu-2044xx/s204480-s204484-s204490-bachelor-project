@@ -1,6 +1,6 @@
 // File written by Peter (s204484)
 use crate::{
-    algorithms::{BitComputation, BitsSetup},
+    algorithms::{Computation, Setup},
     communication::{BitGenData, BitState},
     enumerators::{BitsSetupEnum, CoolingSchedule, FitnessFunction, MutateFunction},
     helper_functions::{string_to_cooling_enum, string_to_fitness_enum, string_to_mutate_enum},
@@ -41,7 +41,7 @@ pub struct SABitsSetup {
     pub path: String,
 }
 
-impl BitsSetup for SABitsSetup {
+impl Setup<BitsSetupEnum> for SABitsSetup {
     fn get_amount_of_runs(self) -> usize {
         self.amount_of_runs
     }
@@ -78,7 +78,7 @@ pub struct ComputationSABits {
     start_time: Instant,
 }
 
-impl BitComputation for ComputationSABits {
+impl Computation<BitState> for ComputationSABits {
     /// Runs the algorithm and stores results in the given `BitState` variable
     fn run(&mut self, state: &BitState) {
         let mut temperature: f64 = self.start_temperature;

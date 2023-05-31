@@ -2,7 +2,7 @@
 // DLS feature added by Peter (s204484)
 use super::pheromones_perm::PheromonesPerm;
 use crate::{
-    algorithms::{aco::Pheromones, end_conditions::EndConditions, PermComputation, PermSetup},
+    algorithms::{aco::Pheromones, end_conditions::EndConditions, Computation, Setup},
     communication::{PermGenData, PermState},
     enumerators::{MMASTypes, MutateFunction, PermSetupEnum},
     helper_functions::calculate_differences,
@@ -55,7 +55,7 @@ pub struct MMASPermSetup {
     pub problem_type: String,
 }
 
-impl PermSetup for MMASPermSetup {
+impl Setup<PermSetupEnum> for MMASPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::MMASPermSetup(self)
     }
@@ -200,7 +200,7 @@ impl ComputationMMASPerm {
     }
 }
 
-impl PermComputation for ComputationMMASPerm {
+impl Computation<PermState> for ComputationMMASPerm {
     /// Runs the algorithm and stores results in the given `PermState` variable
     fn run(&mut self, state: &PermState) {
         // Optionally save some immutable data to the state variable

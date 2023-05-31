@@ -26,7 +26,7 @@ use venom_toolkit::{
             computation_sa_bits::{ComputationSABits, SABitsSetup},
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
-        BitComputation, BitsSetup, PermComputation, PermSetup,
+        Computation, Setup,
     },
     communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     enumerators::{BitsSetupEnum, PermSetupEnum},
@@ -56,9 +56,9 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup, window: Window) 
 /// * `arc` - a state variable that shared between threads
 /// * `setup` - the setup object that implements the `PermSetup` trait
 /// * `window` - a object representing the GUI window that invoked the command
-fn setup_perm<Setup>(arc: State<PermState>, setup: Setup, window: Window)
+fn setup_perm<SetupObj>(arc: State<PermState>, setup: SetupObj, window: Window)
 where
-    Setup: PermSetup + Clone + Send + 'static,
+    SetupObj: Setup<PermSetupEnum> + Clone + Send + 'static,
 {
     // Reset the PermState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();
@@ -187,9 +187,9 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup, window: Window) {
 /// * `arc` - a state variable that shared between threads
 /// * `setup` - the setup object that implements the `BitsSetup` trait
 /// * `window` - a object representing the GUI window that invoked the command
-fn setup_bit<Setup>(arc: State<BitState>, setup: Setup, window: Window)
+fn setup_bit<SetupObj>(arc: State<BitState>, setup: SetupObj, window: Window)
 where
-    Setup: BitsSetup + Clone + Send + 'static,
+    SetupObj: Setup<BitsSetupEnum> + Clone + Send + 'static,
 {
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();

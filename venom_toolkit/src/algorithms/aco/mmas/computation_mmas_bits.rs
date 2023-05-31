@@ -1,7 +1,7 @@
 // File written by Gustav (s204490)
 use super::pheromones_bits::PheromonesBits;
 use crate::{
-    algorithms::{aco::Pheromones, BitComputation, BitsSetup},
+    algorithms::{aco::Pheromones, Computation, Setup},
     communication::{BitGenData, BitState},
     enumerators::{BitsSetupEnum, FitnessFunction, MMASTypes},
     helper_functions::string_to_fitness_enum,
@@ -28,7 +28,7 @@ pub struct MMASBitsSetup {
     pub amount_of_runs: usize,
 }
 
-impl BitsSetup for MMASBitsSetup {
+impl Setup<BitsSetupEnum> for MMASBitsSetup {
     fn get_amount_of_runs(self) -> usize {
         self.amount_of_runs
     }
@@ -109,7 +109,7 @@ impl ComputationMMASBits {
     }
 }
 
-impl BitComputation for ComputationMMASBits {
+impl Computation<BitState> for ComputationMMASBits {
     /// Runs the algorithm and stores results in the given `BitState` variable
     fn run(&mut self, state: &BitState) {
         // Save the bitstring size in the state variable

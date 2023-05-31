@@ -1,6 +1,6 @@
 // File written by Peter (s204484)
 use crate::{
-    algorithms::{PermComputation, PermSetup},
+    algorithms::{Computation, Setup},
     communication::{PermGenData, PermState},
     enumerators::{CoolingSchedule, MutateFunction, PermSetupEnum},
     helper_functions::{calculate_differences, string_to_cooling_enum, string_to_mutate_enum},
@@ -36,7 +36,7 @@ pub struct SAPermSetup {
     pub problem_type: String,
 }
 
-impl PermSetup for SAPermSetup {
+impl Setup<PermSetupEnum> for SAPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::SAPermSetup(self)
     }
@@ -69,7 +69,7 @@ pub struct ComputationSAPerm {
     start_time: Instant,
 }
 
-impl PermComputation for ComputationSAPerm {
+impl Computation<PermState> for ComputationSAPerm {
     /// Runs the algorithm and stores results in the given `PermState` variable
     fn run(&mut self, state: &PermState) {
         // Create first solution
