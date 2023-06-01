@@ -1,0 +1,125 @@
+import {writeFile} from "fs";
+import {beforeEach} from "mocha";
+import {Key, type ChainablePromiseElement} from "webdriverio";
+
+class SetupPermutationMMAS {
+	get title(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#title");
+	}
+
+	get generations(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#genCount");
+	}
+
+	get ants(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#ants");
+	}
+
+	get alpha(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#alpha");
+	}
+
+	get beta(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#beta");
+	}
+
+	get evaporation(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#evaporation");
+	}
+
+	get mmasType(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#mmasType");
+	}
+
+	get numberOfRuns(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#numberOfRuns");
+	}
+
+	get startBtn(): ChainablePromiseElement<WebdriverIO.Element> {
+		return $("#startBtn");
+	}
+
+	async open(): Promise<void> {
+		await $("#SetupPermutationMMAS").click();
+	}
+}
+
+async function changeSelect(
+	selectElem: ChainablePromiseElement<WebdriverIO.Element>,
+	value: string
+): Promise<void> {
+	await selectElem.setValue("a");
+	await browser.keys([Key.Ctrl, "a", Key.Backspace]);
+	await selectElem.setValue(value);
+	await browser.keys([Key.ArrowDown, Key.Enter]);
+}
+
+interface IResult {
+	ants: number;
+	alpha: number;
+	beta: number;
+	evaporation: number;
+	mmasType: string;
+	average?: string;
+	fitness?: string;
+}
+
+describe("MMAS permutation experiment", () => {
+	const page = new SetupPermutationMMAS();
+	let resultObj: IResult;
+
+	const resultArr: IResult[] = [];
+	const pageArr = [page.alpha, page.beta, page.evaporation];
+
+	beforeEach(async () => {
+		await page.open();
+	});
+
+	it("MMAS permutation tuning", async () => {
+		for (let j = 0; j < pageArr.length; j++) {
+			for (let i = 0; i < 10; i += 0.4) {
+				await page.numberOfRuns.setValue(5);
+				await page.generations.setValue(5000);
+				await page.ants.setValue(30);
+				await pageArr[j].setValue(i);
+				await changeSelect(page.mmasType, "MMAS*");
+
+				if (j === 0) {
+					resultObj = {ants: 30, alpha: i, beta: 1, evaporation: 0.5, mmasType: "MMAS*"};
+				}
+				if (j === 1) {
+					resultObj = {ants: 30, alpha: 1, beta: i, evaporation: 0.5, mmasType: "MMAS*"};
+				}
+				if (j === 2) {
+					resultObj = {ants: 30, alpha: 1, beta: 1, evaporation: i, mmasType: "MMAS*"};
+				}
+
+				await page.startBtn.click();
+				const checkmark = await $("#checkmark");
+				await checkmark.waitUntil(
+					async function () {
+						return await checkmark.isDisplayed();
+					},
+					{
+						timeout: 10000000
+					}
+				);
+
+				const average = await $("#averageNum").getText();
+				const fitness = await $("#Curr-fitness").getText();
+				resultArr.push({...resultObj, average, fitness});
+
+				await $("#backBtn").click();
+			}
+		}
+		writeFile(
+			"./experiment_results/MMAS-perm-tuning.txt",
+			JSON.stringify(resultArr),
+			function (err) {
+				if (err) {
+					console.error("Could not write to experiment results file");
+				}
+			}
+		);
+	});
+});
