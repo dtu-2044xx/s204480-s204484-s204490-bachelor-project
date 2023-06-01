@@ -324,7 +324,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Number of ants"
-								info="The number of ants that traverse each generation. One for every logical CPU"
+								info="The number of ants that traverse each generation"
 							/>
 						}
 						placeholder={String(defaultAnts)}
