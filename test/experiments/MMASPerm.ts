@@ -74,9 +74,9 @@ describe("MMAS permutation experiment", () => {
 	});
 
 	it("MMAS permutation tuning", async () => {
-		for (let j = 2; j < 3; j++) {
-			let a = 0.4;
-			let b = 5;
+		for (let j = 0; j < 2; j++) {
+			let a = 10;
+			let b = 8.5;
 			let c = 0;
 
 			for (let i = 0; i < 25; i++) {
@@ -86,15 +86,15 @@ describe("MMAS permutation experiment", () => {
 				await changeSelect(page.mmasType, "MMAS*");
 
 				if (j === 0) {
-					await page.alpha.setValue(a);
+					await page.ants.setValue(a);
 					resultObj = {
-						ants: 30,
-						alpha: a,
+						ants: a,
+						alpha: 0.8,
 						beta: 9.6,
-						evaporation: 4.4,
+						evaporation: 0.088,
 						mmasType: "MMAS*"
 					};
-					a += 0.04;
+					a += 2;
 				}
 				if (j === 1) {
 					await page.beta.setValue(b);
@@ -102,10 +102,10 @@ describe("MMAS permutation experiment", () => {
 						ants: 30,
 						alpha: 0.8,
 						beta: b,
-						evaporation: 4.4,
+						evaporation: 0.088,
 						mmasType: "MMAS*"
 					};
-					b += 0.5;
+					b += 0.1;
 				}
 				if (j === 2) {
 					await page.evaporation.setValue(c);
@@ -116,7 +116,7 @@ describe("MMAS permutation experiment", () => {
 						evaporation: c,
 						mmasType: "MMAS*"
 					};
-					c += 0.008;
+					c += 0.08;
 				}
 
 				await page.startBtn.click();
