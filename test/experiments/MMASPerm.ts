@@ -74,10 +74,10 @@ describe("MMAS permutation experiment", () => {
 	});
 
 	it("MMAS permutation tuning", async () => {
-		for (let j = 0; j < 3; j++) {
+		for (let j = 2; j < 3; j++) {
 			let a = 0.4;
 			let b = 5;
-			let c = 1;
+			let c = 0;
 
 			for (let i = 0; i < 25; i++) {
 				await page.numberOfRuns.setValue(5);
@@ -116,7 +116,7 @@ describe("MMAS permutation experiment", () => {
 						evaporation: c,
 						mmasType: "MMAS*"
 					};
-					c += 0.5;
+					c += 0.008;
 				}
 
 				await page.startBtn.click();
