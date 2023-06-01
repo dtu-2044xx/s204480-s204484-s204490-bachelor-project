@@ -82,7 +82,7 @@ describe("SA benchmark setup page", () => {
 		await expect(page.bitStrSize).toHaveValue("1");
 	});
 	it("Should not allow mutation probability to be negative", async () => {
-		await changeSelect(page.mutateMethod, "All");
+		await changeSelect(page.mutateMethod, "Equal Distribution Flip");
 		await page.mutatationProbability.setValue(-1);
 		await browser.keys([Key.Tab]);
 		await expect(page.mutatationProbability).toHaveValue("0.000");
