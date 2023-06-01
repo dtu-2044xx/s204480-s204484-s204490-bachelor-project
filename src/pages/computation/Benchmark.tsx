@@ -3,7 +3,7 @@ import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";
 import {exportData, strToBits} from "../../functions";
-import type {BenchFileData, BitGenData, DataPoint} from "../../rustTypes";
+import type {BenchDatafile, BitGenData, DataPoint} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
 import Hypercube from "../../components/Hypercube";
@@ -40,7 +40,7 @@ export default function ComputationBenchmark(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 	/** Data file that contains all of the state variable values. This is what the user can download */
-	const fileDataOut: BenchFileData = {
+	const datafileOut: BenchDatafile = {
 		problemType: "benchmark",
 		bitstrSize,
 		solutions,
@@ -67,7 +67,7 @@ export default function ComputationBenchmark(): JSX.Element {
 				mb="lg"
 				disabled={!done}
 				onClick={() => {
-					exportData(fileDataOut);
+					exportData(datafileOut);
 				}}
 			>
 				Download
@@ -100,8 +100,8 @@ export default function ComputationBenchmark(): JSX.Element {
 			return;
 		}
 		/** If the user chose to upload a precomputed file, then its data is used, otherwise the page begins fetching from the backend continuously */
-		const fileDataIn: BenchFileData = location.state?.fileDataIn;
-		if (fileDataIn === undefined) {
+		const datafileIn: BenchDatafile = location.state?.datafileIn;
+		if (datafileIn === undefined) {
 			intervalId = setInterval(() => {
 				fetchFromBackend();
 			}, 30);
@@ -109,11 +109,11 @@ export default function ComputationBenchmark(): JSX.Element {
 				clearInterval(intervalId);
 			};
 		} else {
-			setBitstrSize(fileDataIn.bitstrSize);
-			setSolutions(fileDataIn.solutions);
-			setDataPoints(fileDataIn.dataPoints);
-			setTimeSpent(fileDataIn.timeSpent);
-			setCurrentMeasurement(fileDataIn.bestFitness);
+			setBitstrSize(datafileIn.bitstrSize);
+			setSolutions(datafileIn.solutions);
+			setDataPoints(datafileIn.dataPoints);
+			setTimeSpent(datafileIn.timeSpent);
+			setCurrentMeasurement(datafileIn.bestFitness);
 			setDone(true);
 		}
 	}, []);

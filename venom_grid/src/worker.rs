@@ -18,8 +18,8 @@ use venom_toolkit::{
         Computation,
     },
     communication::{
-        BenchFileData, BitMultiData, BitState, DataPoint, KSFileData, PermMultiData, PermState,
-        TSPFileData,
+        BenchDatafile, BitMultiData, BitState, DataPoint, KSDatafile, PermMultiData, PermState,
+        TSPDatafile,
     },
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
@@ -137,7 +137,7 @@ impl Handler for Worker {
 
                                             let nodes_lock = perm_state.nodes.lock().unwrap();
 
-                                            let filedata = TSPFileData {
+                                            let datafile = TSPDatafile {
                                                 problem_type: "tsp".to_string(),
                                                 absolute_difference: last_gen.absolute_difference,
                                                 percentage_difference: last_gen
@@ -153,7 +153,7 @@ impl Handler for Worker {
                                             };
 
                                             // Send data file to central
-                                            let state = MessageContent::TSPFileData(filedata);
+                                            let state = MessageContent::TSPDatafile(datafile);
                                             let json = serde_json::to_string(&state).unwrap();
                                             let _ = self.out.send(json);
                                             info!("Sent tsp data file to central");
@@ -257,7 +257,7 @@ impl Handler for Worker {
                                             solutions.push(solution);
                                         }
 
-                                        let filedata = BenchFileData {
+                                        let datafile = BenchDatafile {
                                             best_fitness: last_gen.measurement,
                                             bitstr_size: *bit_state.bitstr_size.lock().unwrap(),
                                             time_spent: last_gen.time_spent,
@@ -267,7 +267,7 @@ impl Handler for Worker {
                                         };
 
                                         // Send data file to central
-                                        let state = MessageContent::BenchFileData(filedata);
+                                        let state = MessageContent::BenchDatafile(datafile);
                                         let json = serde_json::to_string(&state).unwrap();
                                         let _ = self.out.send(json);
                                         info!("Sent benchmark data file to central");
@@ -305,7 +305,7 @@ impl Handler for Worker {
                                                     solutions.push(solution);
                                                 }
 
-                                                let filedata = KSFileData {
+                                                let datafile = KSDatafile {
                                                     problem_type: "ks".to_string(),
                                                     best_fitness: last_gen.measurement,
                                                     generations: last_gen.generation,
@@ -315,7 +315,7 @@ impl Handler for Worker {
                                                 };
 
                                                 // Send data file to central
-                                                let state = MessageContent::KSFileData(filedata);
+                                                let state = MessageContent::KSDatafile(datafile);
                                                 let json = serde_json::to_string(&state).unwrap();
                                                 let _ = self.out.send(json);
                                                 info!("Sent knapsack data file to central");
@@ -330,15 +330,15 @@ impl Handler for Worker {
                         }
                         MessageContent::AskedForWork => {}
                         MessageContent::CheckStatus => {}
-                        MessageContent::TSPFileData(_) => {}
+                        MessageContent::TSPDatafile(_) => {}
                         MessageContent::WorkerConnected => {}
                         MessageContent::AskedForTSP => {}
                         MessageContent::TSPFiles(_) => {}
-                        MessageContent::BenchFileData(_) => {}
+                        MessageContent::BenchDatafile(_) => {}
                         MessageContent::BenchFiles(_) => {}
                         MessageContent::AskedForBench => {}
                         MessageContent::AskedForKS => {}
-                        MessageContent::KSFileData(_) => {}
+                        MessageContent::KSDatafile(_) => {}
                         MessageContent::KSFiles(_) => {}
                     }
                 }

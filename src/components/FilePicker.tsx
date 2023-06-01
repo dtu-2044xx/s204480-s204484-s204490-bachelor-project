@@ -4,7 +4,7 @@ import {useState} from "react";
 import {open} from "@tauri-apps/api/dialog";
 import {IconAlertCircle} from "@tabler/icons-react";
 import {BaseDirectory, exists, readTextFile} from "@tauri-apps/api/fs";
-import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
+import type {BenchDatafile, KSDatafile, TSPDatafile} from "../rustTypes";
 
 interface FilePickerProps {
 	buttonText?: string;
@@ -12,7 +12,7 @@ interface FilePickerProps {
 	setProblem?: (val: string) => void;
 	defaultFilePath?: string;
 	SetRessourceFileSelect?: (val: null) => void;
-	setJSON?: (val: TSPFileData | KSFileData | BenchFileData) => void;
+	setJSON?: (val: TSPDatafile | KSDatafile | BenchDatafile) => void;
 	setFileIsPreComputed?: (val: boolean) => void;
 }
 
@@ -60,7 +60,7 @@ export default function FilePicker({
 		(async () => {
 			const fileExists = await exists(path, {dir: BaseDirectory.LocalData});
 			if (!fileExists) return;
-			const parsedJSON: TSPFileData | KSFileData | BenchFileData = JSON.parse(
+			const parsedJSON: TSPDatafile | KSDatafile | BenchDatafile = JSON.parse(
 				await readTextFile(path, {dir: BaseDirectory.LocalData})
 			);
 			setJSON(parsedJSON);

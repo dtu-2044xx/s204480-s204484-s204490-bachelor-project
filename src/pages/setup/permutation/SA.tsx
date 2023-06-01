@@ -5,7 +5,7 @@
 import {Stack, Grid, NumberInput, Select, Checkbox, Button} from "@mantine/core";
 import {useEffect, useState} from "react";
 import {invoke} from "@tauri-apps/api/tauri";
-import type {BenchFileData, KSFileData, SAPermSetup, TSPFileData} from "../../../rustTypes";
+import type {BenchDatafile, KSDatafile, SAPermSetup, TSPDatafile} from "../../../rustTypes";
 import FilePicker from "../../../components/FilePicker";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
@@ -39,7 +39,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	/** If a file was uploaded it is stored here */
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [datafileIn, setDatafileIn] = useState<KSDatafile | TSPDatafile | BenchDatafile>();
 	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 	/* Object for containing all of the user's parameters. It is sent to the backend */
@@ -129,7 +129,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationMultiple"
 					: "/Computation" + setupObj.problemType.toUpperCase(),
-			state: {fileDataIn, turnOffComputationPage, type: "Permutation"},
+			state: {datafileIn, turnOffComputationPage, type: "Permutation"},
 			problem: setupObj.problemType,
 			preComputed
 		}
@@ -176,7 +176,7 @@ export default function SetupPermutationSA(settings: Settings): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setFileDataIn}
+				setJSON={setDatafileIn}
 				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select

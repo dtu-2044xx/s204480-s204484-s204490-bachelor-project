@@ -127,7 +127,7 @@ pub struct DataPoint {
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct TSPFileData {
+pub struct TSPDatafile {
     /// Describes what problem this file has data for. It is used by the frontend in order to navigate to the correct page. It is always "tsp" for this file
     pub problem_type: String,
     /// The best fitness value found
@@ -155,7 +155,7 @@ pub struct TSPFileData {
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct KSFileData {
+pub struct KSDatafile {
     /// Describes what problem this file has data for. It is used by the frontend in order to navigate to the correct page. It is always "tsp" for this file
     pub problem_type: String,
     /// The best fitness value found
@@ -174,7 +174,7 @@ pub struct KSFileData {
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
-pub struct BenchFileData {
+pub struct BenchDatafile {
     /// Describes what problem this file has data for. It is used by the frontend in order to navigate to the correct page. It is always "tsp" for this file
     pub problem_type: String,
     /// The size of the run's bitstring

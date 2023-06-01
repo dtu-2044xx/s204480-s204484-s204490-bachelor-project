@@ -1,28 +1,28 @@
 /** File written by Gustav (s204490) */
 import {useState, useEffect} from "react";
-import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
+import type {BenchDatafile, KSDatafile, TSPDatafile} from "../rustTypes";
 
 import {appShellPropsSetter} from "../components/AppShellProps";
 import {type Settings} from "./SettingsPage";
 
 /* Interfaces for the data structure received by Central */
 interface tsp {
-	TSPFiles: TSPFileData[];
+	TSPFiles: TSPDatafile[];
 }
 
 interface bench {
-	BenchFiles: BenchFileData[];
+	BenchFiles: BenchDatafile[];
 }
 
 interface ks {
-	KSFiles: KSFileData[];
+	KSFiles: KSDatafile[];
 }
 
 export default function GridResults(settings: Settings): JSX.Element {
 	/* Arrays for containing all the files */
-	const [tspFiles, setTspFiles] = useState<TSPFileData[]>([]);
-	const [benchFiles, setBenchFiles] = useState<BenchFileData[]>([]);
-	const [ksFiles, setKsFiles] = useState<KSFileData[]>([]);
+	const [tspFiles, setTspFiles] = useState<TSPDatafile[]>([]);
+	const [benchFiles, setBenchFiles] = useState<BenchDatafile[]>([]);
+	const [ksFiles, setKsFiles] = useState<KSDatafile[]>([]);
 
 	const ws = new WebSocket("ws://" + settings.settingsParam.centralIp);
 

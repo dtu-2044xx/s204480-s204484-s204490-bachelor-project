@@ -1,7 +1,7 @@
 //! Data structures used by the grid
 use serde::{Deserialize, Serialize};
 use venom_toolkit::{
-    communication::{BenchFileData, KSFileData, TSPFileData},
+    communication::{BenchDatafile, KSDatafile, TSPDatafile},
     enumerators::SetupObjs,
 };
 
@@ -18,21 +18,21 @@ pub enum MessageContent {
     /// Used by the workers to ask the Central for some work
     AskedForWork,
     /// Used by the workers to send a finished run's TSP data file to the Central node
-    TSPFileData(TSPFileData),
+    TSPDatafile(TSPDatafile),
     /// Used by the clients to ask for TSP data files
     AskedForTSP,
     /// Used by Central to give the client a list of TSP data files
-    TSPFiles(Vec<TSPFileData>),
+    TSPFiles(Vec<TSPDatafile>),
     /// Used by the workers to send a finished run's benchmark data file to the Central node
-    BenchFileData(BenchFileData),
+    BenchDatafile(BenchDatafile),
     /// Used by Central to give the client a list of benchmark data files
-    BenchFiles(Vec<BenchFileData>),
+    BenchFiles(Vec<BenchDatafile>),
     /// Used by the clients to ask for benchmark data files
     AskedForBench,
     /// Used by the workers to send a finished run's knapsack data file to the Central node
-    KSFileData(KSFileData),
+    KSDatafile(KSDatafile),
     /// Used by Central to give the client a list of knapsack data files
-    KSFiles(Vec<KSFileData>),
+    KSFiles(Vec<KSDatafile>),
     /// Used by the clients to ask for knapsack data files
     AskedForKS,
 }

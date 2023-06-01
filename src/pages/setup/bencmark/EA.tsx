@@ -5,7 +5,7 @@
 import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
-import type {BenchFileData, EABitsSetup, KSFileData, TSPFileData} from "../../../rustTypes";
+import type {BenchDatafile, EABitsSetup, KSDatafile, TSPDatafile} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {crossoverFunctions, fitnessFunctions, mutationFunctions} from "../../../functions";
@@ -31,7 +31,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 	/* A label that says what the user needs to do in order to make their input valid */
 	const [validityLabel, setValidityLabel] = useState<string>("");
 	/** If a file was uploaded it is stored here */
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [datafileIn, setDatafileIn] = useState<KSDatafile | TSPDatafile | BenchDatafile>();
 	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 	/* Object for containing all of the user's parameters. It is sent to the backend */
@@ -107,7 +107,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 				  }
 				: startEA,
 			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
-			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
+			state: {datafileIn, turnOffComputationPage, type: "Benchmark"},
 			problem: "benchmark",
 			preComputed
 		}
@@ -161,7 +161,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={""}
-				setJSON={setFileDataIn}
+				setJSON={setDatafileIn}
 				setFileIsPreComputed={setPreComputed}
 			/>
 			<Grid>
