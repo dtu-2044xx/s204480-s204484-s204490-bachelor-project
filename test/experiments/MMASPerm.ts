@@ -75,23 +75,48 @@ describe("MMAS permutation experiment", () => {
 
 	it("MMAS permutation tuning", async () => {
 		for (let j = 0; j < 3; j++) {
-			for (let i = 0; i < 10; i += 0.4) {
+			let a = 0.4;
+			let b = 5;
+			let c = 1;
+
+			for (let i = 0; i < 25; i++) {
 				await page.numberOfRuns.setValue(5);
-				await page.generations.setValue(5000);
+				await page.generations.setValue(3000);
 				await page.ants.setValue(30);
 				await changeSelect(page.mmasType, "MMAS*");
 
 				if (j === 0) {
-					await page.alpha.setValue(i);
-					resultObj = {ants: 30, alpha: i, beta: 1, evaporation: 0.5, mmasType: "MMAS*"};
+					await page.alpha.setValue(a);
+					resultObj = {
+						ants: 30,
+						alpha: a,
+						beta: 9.6,
+						evaporation: 4.4,
+						mmasType: "MMAS*"
+					};
+					a += 0.04;
 				}
 				if (j === 1) {
-					await page.beta.setValue(i);
-					resultObj = {ants: 30, alpha: 1, beta: i, evaporation: 0.5, mmasType: "MMAS*"};
+					await page.beta.setValue(b);
+					resultObj = {
+						ants: 30,
+						alpha: 0.8,
+						beta: b,
+						evaporation: 4.4,
+						mmasType: "MMAS*"
+					};
+					b += 0.5;
 				}
 				if (j === 2) {
-					await page.evaporation.setValue(i);
-					resultObj = {ants: 30, alpha: 1, beta: 1, evaporation: i, mmasType: "MMAS*"};
+					await page.evaporation.setValue(c);
+					resultObj = {
+						ants: 30,
+						alpha: 0.8,
+						beta: 9.6,
+						evaporation: c,
+						mmasType: "MMAS*"
+					};
+					c += 0.5;
 				}
 
 				await page.startBtn.click();
