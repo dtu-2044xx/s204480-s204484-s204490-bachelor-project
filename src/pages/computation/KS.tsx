@@ -2,7 +2,7 @@
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState, useEffect} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";
-import type {BitGenData, DataPoint, KSFileData} from "../../rustTypes";
+import type {BitGenData, DataPoint, KSDatafile} from "../../rustTypes";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopBit} from "../../services";
 import {once} from "@tauri-apps/api/event";
@@ -37,7 +37,7 @@ export default function ComputationKnapsack(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 	/** Data file that contains all of the state variable values. This is what the user can download */
-	const fileDataOut: KSFileData = {
+	const datafileOut: KSDatafile = {
 		problemType: "ks",
 		bestFitness: currentMeasurement,
 		dataPoints,
@@ -63,7 +63,7 @@ export default function ComputationKnapsack(): JSX.Element {
 				mb="lg"
 				disabled={!done}
 				onClick={() => {
-					exportData(fileDataOut);
+					exportData(datafileOut);
 				}}
 			>
 				Download
@@ -96,8 +96,8 @@ export default function ComputationKnapsack(): JSX.Element {
 			return;
 		}
 		/** If the user chose to upload a precomputed file, then its data is used, otherwise the page begins fetching from the backend continuously */
-		const fileDataIn: KSFileData = location.state?.fileDataIn;
-		if (fileDataIn === undefined) {
+		const datafileIn: KSDatafile = location.state?.datafileIn;
+		if (datafileIn === undefined) {
 			intervalId = setInterval(() => {
 				fetchFromBackend();
 			}, 30);
@@ -105,11 +105,11 @@ export default function ComputationKnapsack(): JSX.Element {
 				clearInterval(intervalId);
 			};
 		} else {
-			setCurrentMeasurement(fileDataIn.bestFitness);
-			setGenerations(fileDataIn.generations);
-			setSolutions(fileDataIn.solutions);
-			setDataPoints(fileDataIn.dataPoints);
-			setTimeSpent(fileDataIn.timeSpent);
+			setCurrentMeasurement(datafileIn.bestFitness);
+			setGenerations(datafileIn.generations);
+			setSolutions(datafileIn.solutions);
+			setDataPoints(datafileIn.dataPoints);
+			setTimeSpent(datafileIn.timeSpent);
 			setDone(true);
 		}
 	}, []);

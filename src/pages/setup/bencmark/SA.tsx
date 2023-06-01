@@ -6,7 +6,7 @@ import {Stack, NumberInput, Select, Grid, Checkbox, Button} from "@mantine/core"
 import {invoke} from "@tauri-apps/api/tauri";
 import {useState} from "react";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
-import type {BenchFileData, KSFileData, SABitsSetup, TSPFileData} from "../../../rustTypes";
+import type {BenchDatafile, KSDatafile, SABitsSetup, TSPDatafile} from "../../../rustTypes";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {coolingSchedules, fitnessFunctions, mutationFunctions} from "../../../functions";
 import FilePicker from "../../../components/FilePicker";
@@ -27,7 +27,7 @@ export default function SetupBenchmarkSA(settings: Settings): JSX.Element {
 	/* Determines if the data of the run should be shown in real time or when the run is finished */
 	const [turnOffComputationPage, setTurnOffComputationPage] = useState<boolean>(false);
 	/** If a file was uploaded it is stored here */
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [datafileIn, setDatafileIn] = useState<KSDatafile | TSPDatafile | BenchDatafile>();
 	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 	/* Object for containing all of the user's parameters. It is sent to the backend */
@@ -97,7 +97,7 @@ export default function SetupBenchmarkSA(settings: Settings): JSX.Element {
 				  }
 				: startSA,
 			link: setupObj.amountOfRuns > 1 ? "/ComputationMultiple" : "/ComputationBenchmark",
-			state: {fileDataIn, turnOffComputationPage, type: "Benchmark"},
+			state: {datafileIn, turnOffComputationPage, type: "Benchmark"},
 			problem: "benchmark",
 			preComputed
 		}
@@ -126,7 +126,7 @@ export default function SetupBenchmarkSA(settings: Settings): JSX.Element {
 					setSetupObj((previousSetupObj) => ({...previousSetupObj, problemType: val}));
 				}}
 				defaultFilePath={""}
-				setJSON={setFileDataIn}
+				setJSON={setDatafileIn}
 				setFileIsPreComputed={setPreComputed}
 			/>
 			<Grid>

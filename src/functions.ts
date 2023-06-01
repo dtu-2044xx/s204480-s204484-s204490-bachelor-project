@@ -1,6 +1,6 @@
 /** File written by everyone */
 import {type SelectItem} from "@mantine/core";
-import type {BenchFileData, KSFileData, TSPFileData} from "./rustTypes";
+import type {BenchDatafile, KSDatafile, TSPDatafile} from "./rustTypes";
 
 /** Convert string containing a binary number into an array of integers, with a given size.
  * Function written by Gustav (s204490)
@@ -216,9 +216,9 @@ export const coolingSchedules: SelectItem[] = [
  *  Inspiration from TODO
  *  Function written by Gustav (s204490)
  */
-export const exportData = (fileDataOut: KSFileData | TSPFileData | BenchFileData): void => {
+export const exportData = (datafileOut: KSDatafile | TSPDatafile | BenchDatafile): void => {
 	const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
-		JSON.stringify(fileDataOut)
+		JSON.stringify(datafileOut)
 	)}`;
 	const link = document.createElement("a");
 	link.href = jsonString;

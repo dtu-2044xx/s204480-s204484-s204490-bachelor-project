@@ -9,7 +9,7 @@ use std::{
 };
 use venom_grid::MessageContent;
 use venom_toolkit::{
-    communication::{BenchFileData, KSFileData, TSPFileData},
+    communication::{BenchDatafile, KSDatafile, TSPDatafile},
     enumerators::SetupObjs,
 };
 use ws::{listen, Handler, Message, Sender};
@@ -35,11 +35,11 @@ struct Central {
     /// A vector of `SetupObjs` that workers can pop from in order to gain work
     work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
     /// A vector of precompued tsp data files, which a client can request
-    tsp_files: Arc<Mutex<Vec<TSPFileData>>>,
+    tsp_files: Arc<Mutex<Vec<TSPDatafile>>>,
     /// A vector of precompued benchmark data files, which a client can request
-    bench_files: Arc<Mutex<Vec<BenchFileData>>>,
+    bench_files: Arc<Mutex<Vec<BenchDatafile>>>,
     /// A vector of precompued knapsack data files, which a client can request
-    ks_files: Arc<Mutex<Vec<KSFileData>>>,
+    ks_files: Arc<Mutex<Vec<KSDatafile>>>,
 }
 
 impl Handler for Central {
@@ -91,7 +91,7 @@ impl Handler for Central {
                             info!("Received a setup object from a client. Broadcast it to workers")
                         }
                         // Receives tsp data file from a worker, and stores it
-                        MessageContent::TSPFileData(file) => {
+                        MessageContent::TSPDatafile(file) => {
                             let mut tsp_files_lock = self.tsp_files.lock().unwrap();
                             tsp_files_lock.push(file);
                             let state = MessageContent::TSPFiles(tsp_files_lock.to_vec());
@@ -101,7 +101,7 @@ impl Handler for Central {
                             info!("Received a tsp data file from a worker. Broadcast it to client");
                         }
                         // Receives benchmark file from a worker, and stores it
-                        MessageContent::BenchFileData(file) => {
+                        MessageContent::BenchDatafile(file) => {
                             let mut bench_files_lock = self.bench_files.lock().unwrap();
                             bench_files_lock.push(file);
                             let state = MessageContent::BenchFiles(bench_files_lock.to_vec());
@@ -111,7 +111,7 @@ impl Handler for Central {
                             info!("Received a benchmark data file from a worker. Broadcast it to client");
                         }
                         // Receives knapsack file from a worker, and stores it
-                        MessageContent::KSFileData(file) => {
+                        MessageContent::KSDatafile(file) => {
                             let mut ks_files_lock = self.ks_files.lock().unwrap();
                             ks_files_lock.push(file);
                             let state = MessageContent::KSFiles(ks_files_lock.to_vec());

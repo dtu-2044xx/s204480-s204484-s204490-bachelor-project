@@ -51,14 +51,14 @@ async function changeSelect(
 
 describe("SA benchmark experiment", () => {
 	const page = new SetupBenchmarkSA();
-	const rls: number[] = [];
+	const rls: string[] = [];
 
 	beforeEach(async () => {
 		await page.open();
 	});
 
 	it("SA RLS should look like (1+1) EA with RLS, both with OneMax", async () => {
-		for (let index = 100; index <= 200; index += 100) {
+		for (let index = 100; index <= 3000; index += 100) {
 			await page.startTemperature.setValue(1);
 			await changeSelect(page.cooling, "Exp");
 			await page.bitStrSize.setValue(index);
@@ -75,7 +75,7 @@ describe("SA benchmark experiment", () => {
 					timeout: 10000000
 				}
 			);
-			rls.push(parseInt(await $("#averageNum").getText()));
+			rls.push(await $("#averageNum").getText());
 			await $("#backBtn").click();
 		}
 		writeFile("./experiment_results/sa-rls.txt", JSON.stringify(rls), function (err) {

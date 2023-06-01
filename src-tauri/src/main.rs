@@ -35,20 +35,20 @@ use venom_toolkit::{
 
 /// Tauri command for receiving an EA permutation setup object
 #[tauri::command]
-fn setup_perm_ea(arc: State<PermState>, setup: EAPermSetup, window: Window) {
-    setup_perm(arc, setup, window)
+fn setup_perm_ea(state: State<PermState>, setup: EAPermSetup, window: Window) {
+    setup_perm(state, setup, window)
 }
 
 /// Tauri command for receiving an SA permutation setup object
 #[tauri::command]
-fn setup_perm_sa(arc: State<PermState>, setup: SAPermSetup, window: Window) {
-    setup_perm(arc, setup, window)
+fn setup_perm_sa(state: State<PermState>, setup: SAPermSetup, window: Window) {
+    setup_perm(state, setup, window)
 }
 
 /// Tauri command for receiving an MMAS permutation setup object
 #[tauri::command]
-fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup, window: Window) {
-    setup_perm(arc, setup, window)
+fn setup_perm_mmas(state: State<PermState>, setup: MMASPermSetup, window: Window) {
+    setup_perm(state, setup, window)
 }
 
 /// Starts a permutation run
@@ -56,15 +56,15 @@ fn setup_perm_mmas(arc: State<PermState>, setup: MMASPermSetup, window: Window) 
 /// * `arc` - a state variable that shared between threads
 /// * `setup` - the setup object that implements the `PermSetup` trait
 /// * `window` - a object representing the GUI window that invoked the command
-fn setup_perm<SetupObj>(arc: State<PermState>, setup: SetupObj, window: Window)
+fn setup_perm<SetupObj>(state: State<PermState>, setup: SetupObj, window: Window)
 where
     SetupObj: Setup<PermSetupEnum> + Clone + Send + 'static,
 {
     // Reset the PermState variable, i.e. clear the previous run's data
-    let mut gen_data_lock = arc.gen_data.lock().unwrap();
-    let mut genes_data_lock = arc.nodes.lock().unwrap();
-    let mut stop_lock = arc.stop.lock().unwrap();
-    let mut multi_lock = arc.multi.lock().unwrap();
+    let mut gen_data_lock = state.gen_data.lock().unwrap();
+    let mut genes_data_lock = state.nodes.lock().unwrap();
+    let mut stop_lock = state.stop.lock().unwrap();
+    let mut multi_lock = state.multi.lock().unwrap();
     *gen_data_lock = VecDeque::new();
     *genes_data_lock = vec![];
     *stop_lock = false;
@@ -93,11 +93,11 @@ where
     let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
         let state = PermState {
-            gen_data: arc.gen_data.clone(),
-            nodes: arc.nodes.clone(),
-            next: arc.next.clone(),
-            stop: arc.stop.clone(),
-            multi: arc.multi.clone(),
+            gen_data: state.gen_data.clone(),
+            nodes: state.nodes.clone(),
+            next: state.next.clone(),
+            stop: state.stop.clone(),
+            multi: state.multi.clone(),
         };
         let setup_clone = setup.clone();
         let window_arc_clone = window_arc.clone();
@@ -166,20 +166,20 @@ where
 
 /// Tauri command for receiving an EA bits setup object
 #[tauri::command]
-fn setup_bit_ea(arc: State<BitState>, setup: EABitsSetup, window: Window) {
-    setup_bit(arc, setup, window)
+fn setup_bit_ea(state: State<BitState>, setup: EABitsSetup, window: Window) {
+    setup_bit(state, setup, window)
 }
 
 /// Tauri command for receiving an MMAS bits setup object
 #[tauri::command]
-fn setup_bit_mmas(arc: State<BitState>, setup: MMASBitsSetup, window: Window) {
-    setup_bit(arc, setup, window)
+fn setup_bit_mmas(state: State<BitState>, setup: MMASBitsSetup, window: Window) {
+    setup_bit(state, setup, window)
 }
 
 /// Tauri command for receiving an SA bits setup object
 #[tauri::command]
-fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup, window: Window) {
-    setup_bit(arc, setup, window)
+fn setup_bit_sa(state: State<BitState>, setup: SABitsSetup, window: Window) {
+    setup_bit(state, setup, window)
 }
 
 /// Start a bitstring run
@@ -187,15 +187,15 @@ fn setup_bit_sa(arc: State<BitState>, setup: SABitsSetup, window: Window) {
 /// * `arc` - a state variable that shared between threads
 /// * `setup` - the setup object that implements the `BitsSetup` trait
 /// * `window` - a object representing the GUI window that invoked the command
-fn setup_bit<SetupObj>(arc: State<BitState>, setup: SetupObj, window: Window)
+fn setup_bit<SetupObj>(state: State<BitState>, setup: SetupObj, window: Window)
 where
     SetupObj: Setup<BitsSetupEnum> + Clone + Send + 'static,
 {
     // Reset the BitState variable, i.e. clear the previous run's data
-    let mut gen_data_lock = arc.gen_data.lock().unwrap();
-    let mut bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
-    let mut stop_lock = arc.stop.lock().unwrap();
-    let mut multi_lock = arc.multi.lock().unwrap();
+    let mut gen_data_lock = state.gen_data.lock().unwrap();
+    let mut bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
+    let mut stop_lock = state.stop.lock().unwrap();
+    let mut multi_lock = state.multi.lock().unwrap();
     *gen_data_lock = VecDeque::new();
     *bitstr_size_front_lock = 0;
     *stop_lock = false;
@@ -222,19 +222,19 @@ where
     let window_arc = Arc::new(Mutex::new(window));
     let start_time: Instant = Instant::now();
     for _ in 0..amount_of_threads {
-        let state = BitState {
-            gen_data: arc.gen_data.clone(),
-            bitstr_size: arc.bitstr_size.clone(),
-            next: arc.next.clone(),
-            stop: arc.stop.clone(),
-            multi: arc.multi.clone(),
+        let state_clone = BitState {
+            gen_data: state.gen_data.clone(),
+            bitstr_size: state.bitstr_size.clone(),
+            next: state.next.clone(),
+            stop: state.stop.clone(),
+            multi: state.multi.clone(),
         };
         let setup_clone = setup.clone();
         let window_arc_clone = window_arc.clone();
         spawn(move || loop {
             // The thread starts off with checking if there a still more runs to start
-            let next_lock = state.next.lock().unwrap();
-            let mut multi_lock = state.multi.lock().unwrap();
+            let next_lock = state_clone.next.lock().unwrap();
+            let mut multi_lock = state_clone.multi.lock().unwrap();
             drop(next_lock);
             let mut index: usize = multi_lock.begun_runs.len();
             for i in 0..index {
@@ -258,24 +258,24 @@ where
                     let mut ea: ComputationEABits = ComputationEABits::new(setup_obj);
                     ea.set_index(index);
                     ea.set_start_time(start_time);
-                    ea.run(&state);
+                    ea.run(&state_clone);
                 }
                 BitsSetupEnum::MMASBitsSetup(setup_obj) => {
                     let mut mmas: ComputationMMASBits = ComputationMMASBits::new(setup_obj);
                     mmas.set_index(index);
                     mmas.set_start_time(start_time);
-                    mmas.run(&state);
+                    mmas.run(&state_clone);
                 }
                 BitsSetupEnum::SABitsSetup(setup_obj) => {
                     let mut sa: ComputationSABits = ComputationSABits::new(setup_obj);
                     sa.set_index(index);
                     sa.set_start_time(start_time);
-                    sa.run(&state);
+                    sa.run(&state_clone);
                 }
             }
             // Checks if all the runs are finished. If so then emit to the frontend that it is done (this is only used if the user turned off the computation page updating)
             let mut done: bool = true;
-            let multi_lock = state.multi.lock().unwrap();
+            let multi_lock = state_clone.multi.lock().unwrap();
             for i in 0..multi_lock.finished_runs.len() {
                 if !multi_lock.finished_runs[i] {
                     done = false;
@@ -296,9 +296,9 @@ where
 
 /// Tauri command that returns the generation data stored in the managed `BitState` variable
 #[tauri::command]
-fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
-    let next_lock = arc.next.lock().unwrap();
-    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+fn get_bit_gens(state: State<BitState>) -> Vec<BitGenData> {
+    let next_lock = state.next.lock().unwrap();
+    let mut gen_data_lock = state.gen_data.lock().unwrap();
     drop(next_lock);
     let mut res: Vec<BitGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
@@ -310,9 +310,9 @@ fn get_bit_gens(arc: State<BitState>) -> Vec<BitGenData> {
 
 /// Tauri command that returns the bitstring size stored in the managed `BitState` variable
 #[tauri::command]
-fn get_bitstr_size(arc: State<BitState>) -> usize {
-    let next_lock = arc.next.lock().unwrap();
-    let bitstr_size_front_lock = arc.bitstr_size.lock().unwrap();
+fn get_bitstr_size(state: State<BitState>) -> usize {
+    let next_lock = state.next.lock().unwrap();
+    let bitstr_size_front_lock = state.bitstr_size.lock().unwrap();
     drop(next_lock);
     let res = *bitstr_size_front_lock;
     drop(bitstr_size_front_lock);
@@ -321,9 +321,9 @@ fn get_bitstr_size(arc: State<BitState>) -> usize {
 
 /// Tauri command that returns the multi-run data stored in the managed `BitState` variable
 #[tauri::command]
-fn get_bit_multi(arc: State<BitState>) -> BitMultiData {
-    let next_lock = arc.next.lock().unwrap();
-    let multi_lock = arc.multi.lock().unwrap();
+fn get_bit_multi(state: State<BitState>) -> BitMultiData {
+    let next_lock = state.next.lock().unwrap();
+    let multi_lock = state.multi.lock().unwrap();
     drop(next_lock);
     let res = multi_lock.clone();
     drop(multi_lock);
@@ -332,9 +332,9 @@ fn get_bit_multi(arc: State<BitState>) -> BitMultiData {
 
 /// Tauri command that returns the generation data stored in the managed `PermState` variable
 #[tauri::command]
-fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
-    let next_lock = arc.next.lock().unwrap();
-    let mut gen_data_lock = arc.gen_data.lock().unwrap();
+fn get_perm_gens(state: State<PermState>) -> Vec<PermGenData> {
+    let next_lock = state.next.lock().unwrap();
+    let mut gen_data_lock = state.gen_data.lock().unwrap();
     drop(next_lock);
     let mut res: Vec<PermGenData> = vec![];
     for _ in 0..gen_data_lock.len() {
@@ -346,9 +346,9 @@ fn get_perm_gens(arc: State<PermState>) -> Vec<PermGenData> {
 
 /// Tauri command that returns the graph nodes stored in the managed `PermState` variable
 #[tauri::command]
-fn get_graph_nodes(arc: State<PermState>) -> Vec<Node> {
-    let next_lock = arc.next.lock().unwrap();
-    let graph_nodes_lock = arc.nodes.lock().unwrap();
+fn get_graph_nodes(state: State<PermState>) -> Vec<Node> {
+    let next_lock = state.next.lock().unwrap();
+    let graph_nodes_lock = state.nodes.lock().unwrap();
     drop(next_lock);
     let res: Vec<Node> = graph_nodes_lock.clone();
     drop(graph_nodes_lock);
@@ -357,9 +357,9 @@ fn get_graph_nodes(arc: State<PermState>) -> Vec<Node> {
 
 /// Tauri command that returns the multi-run data stored in the managed `PermState` variable
 #[tauri::command]
-fn get_perm_multi(arc: State<PermState>) -> PermMultiData {
-    let next_lock = arc.next.lock().unwrap();
-    let multi_lock = arc.multi.lock().unwrap();
+fn get_perm_multi(state: State<PermState>) -> PermMultiData {
+    let next_lock = state.next.lock().unwrap();
+    let multi_lock = state.multi.lock().unwrap();
     drop(next_lock);
     let res = multi_lock.clone();
     drop(multi_lock);
@@ -368,16 +368,16 @@ fn get_perm_multi(arc: State<PermState>) -> PermMultiData {
 
 /// Tauri command that stops the current run in the managed `PermState` variable
 #[tauri::command]
-fn stop_perm(arc: State<PermState>) {
-    let mut stop_lock = arc.stop.lock().unwrap();
+fn stop_perm(state: State<PermState>) {
+    let mut stop_lock = state.stop.lock().unwrap();
     *stop_lock = true;
     drop(stop_lock);
 }
 
 /// Tauri command that stops the current run in the managed `BitState` variable
 #[tauri::command]
-fn stop_bit(arc: State<BitState>) {
-    let mut stop_lock = arc.stop.lock().unwrap();
+fn stop_bit(state: State<BitState>) {
+    let mut stop_lock = state.stop.lock().unwrap();
     *stop_lock = true;
     drop(stop_lock);
 }

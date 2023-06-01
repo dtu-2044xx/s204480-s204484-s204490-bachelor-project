@@ -2,7 +2,7 @@
 import {useEffect, useState} from "react";
 import MeasurementPlot from "../../components/MeasurementPlot";
 import SolutionGraph from "../../components/SolutionGraph";
-import type {DataPoint, Node, PermGenData, TSPFileData} from "../../rustTypes";
+import type {DataPoint, Node, PermGenData, TSPDatafile} from "../../rustTypes";
 import {invoke} from "@tauri-apps/api/tauri";
 import {appShellPropsSetter} from "../../components/AppShellProps";
 import {stopPerm} from "../../services";
@@ -46,7 +46,7 @@ export default function ComputationTSP(): JSX.Element {
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
 	/** Data file that contains all of the state variable values. This is what the user can download */
-	const fileDataOut: TSPFileData = {
+	const datafileOut: TSPDatafile = {
 		problemType: "tsp",
 		absoluteDifference,
 		bestFitness: currentMeasurement,
@@ -77,7 +77,7 @@ export default function ComputationTSP(): JSX.Element {
 				mb="lg"
 				disabled={!done}
 				onClick={() => {
-					exportData(fileDataOut);
+					exportData(datafileOut);
 				}}
 			>
 				Download
@@ -113,8 +113,8 @@ export default function ComputationTSP(): JSX.Element {
 			return;
 		}
 		/** If the user chose to upload a precomputed file, then its data is used, otherwise the page begins fetching from the backend continuously */
-		const fileDataIn: TSPFileData = location.state?.fileDataIn;
-		if (fileDataIn === undefined) {
+		const datafileIn: TSPDatafile = location.state?.datafileIn;
+		if (datafileIn === undefined) {
 			intervalId = setInterval(() => {
 				fetchFromBackend();
 			}, 30);
@@ -122,16 +122,16 @@ export default function ComputationTSP(): JSX.Element {
 				clearInterval(intervalId);
 			};
 		} else {
-			setAbsoluteDifference(fileDataIn.absoluteDifference);
-			setCurrentMeasurement(fileDataIn.bestFitness);
-			setDataPoints(fileDataIn.dataPoints);
-			setGenerations(fileDataIn.generations);
-			setNodes(fileDataIn.nodes);
-			setOptimalFitness(fileDataIn.optimalFitness);
-			setPercentageDifference(fileDataIn.percentageDifference);
-			setSolutions(fileDataIn.solutionHistory);
-			setTimeSpent(fileDataIn.timeSpent);
-			setStartDrawing(fileDataIn.startDrawing);
+			setAbsoluteDifference(datafileIn.absoluteDifference);
+			setCurrentMeasurement(datafileIn.bestFitness);
+			setDataPoints(datafileIn.dataPoints);
+			setGenerations(datafileIn.generations);
+			setNodes(datafileIn.nodes);
+			setOptimalFitness(datafileIn.optimalFitness);
+			setPercentageDifference(datafileIn.percentageDifference);
+			setSolutions(datafileIn.solutionHistory);
+			setTimeSpent(datafileIn.timeSpent);
+			setStartDrawing(datafileIn.startDrawing);
 			setDone(true);
 		}
 	}, []);

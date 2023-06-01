@@ -5,7 +5,7 @@ import FilePicker from "../components/FilePicker";
 import {useState} from "react";
 import {Link} from "react-router-dom";
 import {permutationProblems} from "../functions";
-import type {BenchFileData, KSFileData, TSPFileData} from "../rustTypes";
+import type {BenchDatafile, KSDatafile, TSPDatafile} from "../rustTypes";
 
 export default function Start(): JSX.Element {
 	appShellPropsSetter({
@@ -21,18 +21,18 @@ export default function Start(): JSX.Element {
 
 	const [problemType, setProblemType] = useState<string>(permutationProblems.tsp);
 	const [preComputed, setPreComputed] = useState<boolean>(false);
-	const [fileDataIn, setFileDataIn] = useState<TSPFileData | KSFileData | BenchFileData>();
+	const [datafileIn, setDatafileIn] = useState<TSPDatafile | KSDatafile | BenchDatafile>();
 
 	return (
 		<Stack id="start-page" style={{height: "100%"}}>
 			<FilePicker
-				setJSON={setFileDataIn}
+				setJSON={setDatafileIn}
 				setProblem={setProblemType}
 				setFileIsPreComputed={setPreComputed}
 			/>
 			<Button<typeof Link>
 				to={"/Computation" + problemType.toUpperCase()}
-				state={{fileDataIn}}
+				state={{datafileIn}}
 				component={Link}
 				disabled={!preComputed}
 			>

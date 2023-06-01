@@ -116,7 +116,7 @@ describe("MMAS permutation experiment", () => {
 						evaporation: c,
 						mmasType: "MMAS*"
 					};
-					c += 0.08;
+					c += 0.008;
 				}
 
 				await page.startBtn.click();

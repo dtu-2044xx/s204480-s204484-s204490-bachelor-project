@@ -5,7 +5,7 @@
 import {Stack, NumberInput, Select, Grid, TextInput, Checkbox, Button} from "@mantine/core";
 import {invoke} from "@tauri-apps/api/tauri";
 import {useEffect, useState} from "react";
-import type {BenchFileData, EABitsSetup, KSFileData, TSPFileData} from "../../../rustTypes";
+import type {BenchDatafile, EABitsSetup, KSDatafile, TSPDatafile} from "../../../rustTypes";
 import {appShellPropsSetter} from "../../../components/AppShellProps";
 import {TextWithTooltip} from "../../../components/Tooltip";
 import {
@@ -44,7 +44,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 	/** Name of the chosen premade problem file */
 	const [premadeFile, setPremadeFile] = useState<string | null>(null);
 	/** If a file was uploaded it is stored here */
-	const [fileDataIn, setFileDataIn] = useState<KSFileData | TSPFileData | BenchFileData>();
+	const [datafileIn, setDatafileIn] = useState<KSDatafile | TSPDatafile | BenchDatafile>();
 	/** Determines if a precomputed file was uploaded */
 	const [preComputed, setPreComputed] = useState<boolean>(false);
 	/* Object for containing all of the user's parameters. It is sent to the backend */
@@ -126,7 +126,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 				setupObj.amountOfRuns > 1 && !preComputed
 					? "/ComputationMultiple"
 					: "/Computation" + String(setupObj.problemType.toUpperCase()),
-			state: {fileDataIn, turnOffComputationPage, type: "Bitstring"},
+			state: {datafileIn, turnOffComputationPage, type: "Bitstring"},
 			problem: setupObj.problemType,
 			preComputed
 		}
@@ -201,7 +201,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 				}}
 				defaultFilePath={defaultFilePath}
 				SetRessourceFileSelect={setPremadeFile}
-				setJSON={setFileDataIn}
+				setJSON={setDatafileIn}
 				setFileIsPreComputed={setPreComputed}
 			/>
 			<Select
