@@ -408,6 +408,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
 						}}
+						searchable
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

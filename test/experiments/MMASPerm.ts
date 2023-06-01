@@ -61,7 +61,6 @@ interface IResult {
 	evaporation: number;
 	mmasType: string;
 	average?: string;
-	fitness?: string;
 }
 
 describe("MMAS permutation experiment", () => {
@@ -69,28 +68,29 @@ describe("MMAS permutation experiment", () => {
 	let resultObj: IResult;
 
 	const resultArr: IResult[] = [];
-	const pageArr = [page.alpha, page.beta, page.evaporation];
 
 	beforeEach(async () => {
 		await page.open();
 	});
 
 	it("MMAS permutation tuning", async () => {
-		for (let j = 0; j < pageArr.length; j++) {
+		for (let j = 0; j < 3; j++) {
 			for (let i = 0; i < 10; i += 0.4) {
 				await page.numberOfRuns.setValue(5);
 				await page.generations.setValue(5000);
 				await page.ants.setValue(30);
-				await pageArr[j].setValue(i);
 				await changeSelect(page.mmasType, "MMAS*");
 
 				if (j === 0) {
+					await page.alpha.setValue(i);
 					resultObj = {ants: 30, alpha: i, beta: 1, evaporation: 0.5, mmasType: "MMAS*"};
 				}
 				if (j === 1) {
+					await page.beta.setValue(i);
 					resultObj = {ants: 30, alpha: 1, beta: i, evaporation: 0.5, mmasType: "MMAS*"};
 				}
 				if (j === 2) {
+					await page.evaporation.setValue(i);
 					resultObj = {ants: 30, alpha: 1, beta: 1, evaporation: i, mmasType: "MMAS*"};
 				}
 
@@ -106,8 +106,7 @@ describe("MMAS permutation experiment", () => {
 				);
 
 				const average = await $("#averageNum").getText();
-				const fitness = await $("#Curr-fitness").getText();
-				resultArr.push({...resultObj, average, fitness});
+				resultArr.push({...resultObj, average});
 
 				await $("#backBtn").click();
 			}
