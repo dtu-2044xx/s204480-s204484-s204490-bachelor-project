@@ -56,16 +56,16 @@ async function changeSelect(
 
 describe("EA benchmark experiment", () => {
 	const page = new SetupBenchmarkEA();
-	const onemax: number[] = [];
-	const leadingones: number[] = [];
-	const rls: number[] = [];
+	const onemax: string[] = [];
+	const leadingones: string[] = [];
+	const rls: string[] = [];
 
 	beforeEach(async () => {
 		await page.open();
 	});
 
 	it("OneMax", async () => {
-		for (let index = 100; index <= 200; index += 100) {
+		for (let index = 100; index <= 3000; index += 100) {
 			await page.mu.setValue(1);
 			await page.lambda.setValue(1);
 			await page.bitStrSize.setValue(index);
@@ -83,13 +83,13 @@ describe("EA benchmark experiment", () => {
 					timeout: 10000000
 				}
 			);
-			onemax.push(parseInt(await $("#averageNum").getText()));
+			onemax.push(await $("#averageNum").getText());
 			await $("#backBtn").click();
 		}
 	});
 
 	it("OneMax RLS", async () => {
-		for (let index = 100; index <= 200; index += 100) {
+		for (let index = 100; index <= 3000; index += 100) {
 			await page.mu.setValue(1);
 			await page.lambda.setValue(1);
 			await page.bitStrSize.setValue(index);
@@ -107,13 +107,13 @@ describe("EA benchmark experiment", () => {
 					timeout: 10000000
 				}
 			);
-			rls.push(parseInt(await $("#averageNum").getText()));
+			rls.push(await $("#averageNum").getText());
 			await $("#backBtn").click();
 		}
 	});
 
 	it("LeadingOnes", async () => {
-		for (let index = 100; index <= 200; index += 100) {
+		for (let index = 100; index <= 1000; index += 100) {
 			await page.mu.setValue(1);
 			await page.lambda.setValue(1);
 			await page.bitStrSize.setValue(index);
@@ -131,7 +131,7 @@ describe("EA benchmark experiment", () => {
 					timeout: 10000000
 				}
 			);
-			leadingones.push(parseInt(await $("#averageNum").getText()));
+			leadingones.push(await $("#averageNum").getText());
 			await $("#backBtn").click();
 			writeFile("./experiment_results/ea-onemax.txt", JSON.stringify(onemax), function (err) {
 				if (err) {
