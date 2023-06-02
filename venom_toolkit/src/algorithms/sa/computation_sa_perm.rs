@@ -1,7 +1,7 @@
 // File written by Peter (s204484)
 use crate::{
+    algorithms::{Computation, Setup},
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup},
     enumerators::{CoolingSchedule, MutateFunction, PermSetupEnum},
     helper_functions::{calculate_differences, string_to_cooling_enum, string_to_mutate_enum},
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
@@ -36,7 +36,7 @@ pub struct SAPermSetup {
     pub problem_type: String,
 }
 
-impl PermSetup for SAPermSetup {
+impl Setup<PermSetupEnum> for SAPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::SAPermSetup(self)
     }
@@ -69,8 +69,15 @@ pub struct ComputationSAPerm {
     start_time: Instant,
 }
 
-impl PermComputation for ComputationSAPerm {
-    /// Runs the algorithm and stores results in the given `PermState` variable
+impl Computation<PermState> for ComputationSAPerm {
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &PermState) {
         // Create first solution
         let mut solution: PermSolution;
@@ -271,14 +278,6 @@ impl ComputationSAPerm {
             problem_instance,
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 }
 

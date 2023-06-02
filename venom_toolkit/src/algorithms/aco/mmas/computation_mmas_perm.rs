@@ -2,9 +2,8 @@
 // DLS feature added by Peter (s204484)
 use super::pheromones_perm::PheromonesPerm;
 use crate::{
-    algorithms::{aco::Pheromones, end_conditions::EndConditions},
+    algorithms::{aco::Pheromones, end_conditions::EndConditions, Computation, Setup},
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup},
     enumerators::{MMASTypes, MutateFunction, PermSetupEnum},
     helper_functions::calculate_differences,
     problems::{tsp_instance::TSPInstance, Instance, ProblemInstances},
@@ -56,7 +55,7 @@ pub struct MMASPermSetup {
     pub problem_type: String,
 }
 
-impl PermSetup for MMASPermSetup {
+impl Setup<PermSetupEnum> for MMASPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::MMASPermSetup(self)
     }
@@ -174,35 +173,17 @@ impl ComputationMMASPerm {
             start_time: Instant::now(),
         }
     }
+}
 
-    pub fn set_start_time(&mut self, start_time: Instant) {
+impl Computation<PermState> for ComputationMMASPerm {
+    fn set_start_time(&mut self, start_time: Instant) {
         self.start_time = start_time;
     }
 
-    pub fn set_index(&mut self, index: usize) {
+    fn set_index(&mut self, index: usize) {
         self.index = index;
     }
 
-    /// Returns a new MMAS permutation solution
-    /// # Arguments
-    /// * `problem_instance` - The problem the solution needs to adhere to
-    /// * `alpha` - the MMAS alpha value
-    /// * `beta` - the MMAS beta value
-    /// * `pheromones` - the pheromone table
-    pub fn create_new_solution(
-        problem_instance: &ProblemInstances,
-        alpha: f64,
-        beta: f64,
-        pheromones: &PheromonesPerm,
-    ) -> PermSolution {
-        let mut sol = PermSolution::new_probs(problem_instance, alpha, beta, pheromones);
-        sol.calculate_fitness();
-        sol
-    }
-}
-
-impl PermComputation for ComputationMMASPerm {
-    /// Runs the algorithm and stores results in the given `PermState` variable
     fn run(&mut self, state: &PermState) {
         // Optionally save some immutable data to the state variable
         match *self.problem_instance {
@@ -249,12 +230,9 @@ impl PermComputation for ComputationMMASPerm {
                     Err(_) => break,
                 };
                 let phero_lock = pheromones.lock().unwrap();
-                let sol = ComputationMMASPerm::create_new_solution(
-                    &problem_instance,
-                    *alpha,
-                    *beta,
-                    &phero_lock,
-                );
+                let mut sol =
+                    PermSolution::new_probs(&problem_instance, *alpha, *beta, &phero_lock);
+                sol.calculate_fitness();
                 drop(phero_lock);
                 tx_thread.send(sol).unwrap();
             });

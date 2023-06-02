@@ -2,7 +2,7 @@
 use bit_vec::BitVec;
 use std::time::{Duration, Instant};
 
-/// Contains desired end conditions
+/// Represents a collection of a run's end conditions
 #[derive(Debug, PartialEq, Clone)]
 pub struct EndConditions {
     /// A bitstring that indicates which end conditions should be used

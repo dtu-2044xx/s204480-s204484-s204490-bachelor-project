@@ -1,6 +1,6 @@
 /** File written by everyone */
 import {type SelectItem} from "@mantine/core";
-import type {BenchFileData, KSFileData, TSPFileData} from "./rustTypes";
+import type {BenchDatafile, KSDatafile, TSPDatafile} from "./rustTypes";
 
 /** Convert string containing a binary number into an array of integers, with a given size.
  * Function written by Gustav (s204490)
@@ -173,7 +173,7 @@ export function ValidateIPaddress(ipaddress: string): string {
 export const mutationFunctions: SelectItem[] = [
 	{
 		value: "EqualDistFlip",
-		label: "All bits have equal probability of flipping"
+		label: "Equal Distribution Flip"
 	},
 	{
 		value: "EqualDistFlipImproved",
@@ -187,7 +187,7 @@ export const mutationFunctions: SelectItem[] = [
 	{value: "2-opt", label: "2-opt"},
 	{
 		value: "Deterministic Local Search",
-		label: "Deterministic, local search"
+		label: "Deterministic local search"
 	},
 	{value: "exchange", label: "Exchange"},
 	{value: "jump", label: "Jump"}
@@ -212,13 +212,13 @@ export const coolingSchedules: SelectItem[] = [
 	{value: "linear", label: "Linear"}
 ];
 
-/** Function for creating a download link for a computation page's data file
- *  Inspiration from TODO
+/** Function for creating a download link for a computation page's datafile
+ *  Inspiration from https://codesandbox.io/s/4t2xb?file=/src/App.js
  *  Function written by Gustav (s204490)
  */
-export const exportData = (fileDataOut: KSFileData | TSPFileData | BenchFileData): void => {
+export const exportData = (datafileOut: KSDatafile | TSPDatafile | BenchDatafile): void => {
 	const jsonString = `data:text/json;chatset=utf-8,${encodeURIComponent(
-		JSON.stringify(fileDataOut)
+		JSON.stringify(datafileOut)
 	)}`;
 	const link = document.createElement("a");
 	link.href = jsonString;

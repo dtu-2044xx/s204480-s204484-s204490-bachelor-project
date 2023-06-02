@@ -1,4 +1,3 @@
-// File written by everyone
 //! Contains some helper functions used to reduce redundant code
 use crate::enumerators::{CoolingSchedule, CrossOverFunction, FitnessFunction, MutateFunction};
 use rand::Rng;
@@ -10,6 +9,7 @@ use std::{
 
 // Written by Peter (s204484)
 /// Used for generating an amount of unique random numbers from zero to max (max not included).
+///
 /// Takes two integers as arguments: an amount and the max.
 /// Returns a Vec with the numbers in sorted order.
 pub fn generate_numbers(amount: usize, max: usize) -> Vec<usize> {

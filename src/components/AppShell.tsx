@@ -176,19 +176,19 @@ export default function AppShellMain(): JSX.Element {
 						component={ScrollArea}
 						type="never"
 					>
-						<div
-							className="Aside-container"
-							style={{maxWidth: "100%", overflowX: "hidden"}}
-						>
-							{appShellProps.aside?.data?.map((item, index) => {
+						{Object.entries({...appShellProps.aside?.data})
+							.filter((element) => String(element[1]) !== "")
+							.map((element, index) => {
 								return (
 									<div key={index} className="Aside-item">
-										<div className="Aside-left">{item.description}: </div>
-										<div className="Aside-right">{item.value}</div>
+										<div className="Aside-left">
+											{element[0].replaceAll(/([A-Z])/g, " $1").toLowerCase()}
+											{": "}
+										</div>
+										<div className="Aside-right">{String(element[1])}</div>
 									</div>
 								);
 							})}
-						</div>
 					</Aside.Section>
 				</Aside>
 			}

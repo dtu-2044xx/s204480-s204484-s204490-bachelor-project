@@ -1,13 +1,13 @@
 // File written by Gustav (s204490)
 use clap::Parser;
 use log::{error, info, LevelFilter};
+use messages::MessageContent;
 use simple_logging::log_to_file;
 use std::{
     collections::VecDeque,
     net::IpAddr,
     sync::{Arc, Mutex},
 };
-use venom_grid::MessageContent;
 use venom_toolkit::{
     algorithms::{
         aco::mmas::{
@@ -15,12 +15,12 @@ use venom_toolkit::{
         },
         ea::{computation_ea_bits::ComputationEABits, computation_ea_perm::ComputationEAPerm},
         sa::{computation_sa_bits::ComputationSABits, computation_sa_perm::ComputationSAPerm},
+        Computation,
     },
     communication::{
-        BenchFileData, BitMultiData, BitState, DataPoint, KSFileData, PermMultiData, PermState,
-        TSPFileData,
+        BenchDatafile, BitMultiData, BitState, DataPoint, KSDatafile, PermMultiData, PermState,
+        TSPDatafile,
     },
-    computations::{BitComputation, PermComputation},
 };
 use ws::{connect, Handler, Handshake, Message, Sender};
 
@@ -113,7 +113,7 @@ impl Handler for Worker {
                                     }
                                     match problem_type.as_str() {
                                         "tsp" => {
-                                            // Create tsp data file
+                                            // Create tsp datafile
                                             let gen_data_lock = perm_state.gen_data.lock().unwrap();
                                             let last_gen = gen_data_lock.back().unwrap();
 
@@ -134,7 +134,7 @@ impl Handler for Worker {
 
                                             let nodes_lock = perm_state.nodes.lock().unwrap();
 
-                                            let filedata = TSPFileData {
+                                            let datafile = TSPDatafile {
                                                 problem_type: "tsp".to_string(),
                                                 absolute_difference: last_gen.absolute_difference,
                                                 percentage_difference: last_gen
@@ -149,11 +149,11 @@ impl Handler for Worker {
                                                 nodes: nodes_lock.clone(),
                                             };
 
-                                            // Send data file to central
-                                            let state = MessageContent::TSPFileData(filedata);
+                                            // Send datafile to central
+                                            let state = MessageContent::TSPDatafile(datafile);
                                             let json = serde_json::to_string(&state).unwrap();
                                             let _ = self.out.send(json);
-                                            info!("Sent tsp data file to central");
+                                            info!("Sent tsp datafile to central");
                                         }
                                         _ => panic!(
                                             "Unknown problem for the permutation searchspace"
@@ -223,7 +223,7 @@ impl Handler for Worker {
                                         }
                                     }
                                     if is_bench_run {
-                                        // Create benchmark data file
+                                        // Create benchmark datafile
                                         let gen_data_lock = bit_state.gen_data.lock().unwrap();
                                         let last_gen = gen_data_lock.back().unwrap();
 
@@ -252,7 +252,7 @@ impl Handler for Worker {
                                             solutions.push(solution);
                                         }
 
-                                        let filedata = BenchFileData {
+                                        let datafile = BenchDatafile {
                                             best_fitness: last_gen.measurement,
                                             bitstr_size: *bit_state.bitstr_size.lock().unwrap(),
                                             time_spent: last_gen.time_spent,
@@ -261,16 +261,16 @@ impl Handler for Worker {
                                             data_points,
                                         };
 
-                                        // Send data file to central
-                                        let state = MessageContent::BenchFileData(filedata);
+                                        // Send datafile to central
+                                        let state = MessageContent::BenchDatafile(datafile);
                                         let json = serde_json::to_string(&state).unwrap();
                                         let _ = self.out.send(json);
-                                        info!("Sent benchmark data file to central");
+                                        info!("Sent benchmark datafile to central");
                                     } else {
                                         // Check which bitstring problem was computed
                                         match problem_type.as_str() {
                                             "ks" => {
-                                                // Create knapsack data file
+                                                // Create knapsack datafile
                                                 let gen_data_lock =
                                                     bit_state.gen_data.lock().unwrap();
                                                 let last_gen = gen_data_lock.back().unwrap();
@@ -300,7 +300,7 @@ impl Handler for Worker {
                                                     solutions.push(solution);
                                                 }
 
-                                                let filedata = KSFileData {
+                                                let datafile = KSDatafile {
                                                     problem_type: "ks".to_string(),
                                                     best_fitness: last_gen.measurement,
                                                     generations: last_gen.generation,
@@ -309,11 +309,11 @@ impl Handler for Worker {
                                                     solutions,
                                                 };
 
-                                                // Send data file to central
-                                                let state = MessageContent::KSFileData(filedata);
+                                                // Send datafile to central
+                                                let state = MessageContent::KSDatafile(datafile);
                                                 let json = serde_json::to_string(&state).unwrap();
                                                 let _ = self.out.send(json);
-                                                info!("Sent knapsack data file to central");
+                                                info!("Sent knapsack datafile to central");
                                             }
                                             _ => panic!(
                                                 "Unknown problem for the bitstring searchspace"
@@ -325,15 +325,15 @@ impl Handler for Worker {
                         }
                         MessageContent::AskedForWork => {}
                         MessageContent::CheckStatus => {}
-                        MessageContent::TSPFileData(_) => {}
+                        MessageContent::TSPDatafile(_) => {}
                         MessageContent::WorkerConnected => {}
                         MessageContent::AskedForTSP => {}
                         MessageContent::TSPFiles(_) => {}
-                        MessageContent::BenchFileData(_) => {}
+                        MessageContent::BenchDatafile(_) => {}
                         MessageContent::BenchFiles(_) => {}
                         MessageContent::AskedForBench => {}
                         MessageContent::AskedForKS => {}
-                        MessageContent::KSFileData(_) => {}
+                        MessageContent::KSDatafile(_) => {}
                         MessageContent::KSFiles(_) => {}
                     }
                 }

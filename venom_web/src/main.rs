@@ -26,9 +26,9 @@ use venom_toolkit::{
             computation_sa_bits::{ComputationSABits, SABitsSetup},
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
+        Setup, Computation
     },
     communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
-    computations::{BitComputation, BitsSetup, PermComputation, PermSetup},
     enumerators::{BitsSetupEnum, PermSetupEnum},
     searchspace::graph::Node,
 };
@@ -45,9 +45,9 @@ async fn files(file: PathBuf) -> io::Result<NamedFile> {
     NamedFile::open(Path::new(&page_directory_path).join(file)).await
 }
 
-fn setup_perm<Setup>(arc: &State<PermState>, setup: Setup)
+fn setup_perm<SetupObj>(arc: &State<PermState>, setup: SetupObj)
 where
-    Setup: PermSetup + Clone + Send + 'static,
+    SetupObj: Setup<PermSetupEnum> + Clone + Send + 'static,
 {
     // Reset the PermState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();
@@ -149,9 +149,9 @@ async fn setup_perm_mmas(user_input: Json<MMASPermSetup>, arc: &State<PermState>
     setup_perm(arc, user_input.0)
 }
 
-fn setup_bit<Setup>(arc: &State<BitState>, setup: Setup)
+fn setup_bit<SetupObj>(arc: &State<BitState>, setup: SetupObj)
 where
-    Setup: BitsSetup + Clone + Send + 'static,
+    SetupObj: Setup<BitsSetupEnum> + Clone + Send + 'static,
 {
     // Reset the BitState variable, i.e. clear the previous run's data
     let mut gen_data_lock = arc.gen_data.lock().unwrap();

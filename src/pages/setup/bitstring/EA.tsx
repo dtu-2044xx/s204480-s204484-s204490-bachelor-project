@@ -22,7 +22,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 	// Default values
 	const defaultMu = 1;
 	const defaultLambda = 1;
-	const defaultMutationFunc = mutationFunctions[0].value;
+	const defaultMutationFunc = mutationFunctions[1].value;
 	const defaultMutationProbability = 0;
 	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultAmountOfRuns = 1;
@@ -67,9 +67,7 @@ export default function SetupBitstringEA(settings: Settings): JSX.Element {
 		},
 		backTo: "/SetupBitstringEA",
 		aside: {
-			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: element[1]};
-			})
+			data: setupObj
 		},
 		asideExtra: (
 			<Stack>

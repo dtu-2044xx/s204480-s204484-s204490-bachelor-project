@@ -38,7 +38,9 @@ export default function FootBuilder(input: AppShellProps): JSX.Element {
 							{content.description}
 						</Text>
 						<Text
-							id={content.description}
+							id={content.description
+								.replaceAll(/\s/g, "-")
+								.replaceAll(/[^\w-]/g, "")}
 							className="footer-data-item footer-data-value"
 							// display="inline-block"
 						>

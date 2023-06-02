@@ -56,9 +56,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 		headerText: "MMAS Permutation Setup",
 		backTo: "/SetupPermutationMMAS",
 		aside: {
-			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: element[1]};
-			})
+			data: setupObj
 		},
 		asideExtra: (
 			<Stack>
@@ -283,7 +281,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 						label={
 							<TextWithTooltip
 								label="Number of ants"
-								info="The number of ants that traverse each generation. One for every logical CPU"
+								info="The number of ants that traverse each generation"
 							/>
 						}
 						placeholder={String(defaultAnts)}
@@ -363,6 +361,7 @@ export default function SetupPermutationMMAS(settings: Settings): JSX.Element {
 						onChange={(val: string) => {
 							setSetupObj({...setupObj, mmasTypeStr: val ?? defaultMMASTypeStr});
 						}}
+						searchable
 					/>
 				</Grid.Col>
 				<Grid.Col md={6}>

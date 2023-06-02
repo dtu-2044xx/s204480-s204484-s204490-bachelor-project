@@ -1,9 +1,8 @@
 // File written by Peter (s204484)
 use super::{perm_population::PermPopulation, Population};
 use crate::{
-    algorithms::end_conditions::EndConditions,
+    algorithms::{end_conditions::EndConditions, Computation, Setup},
     communication::{PermGenData, PermState},
-    computations::{PermComputation, PermSetup},
     enumerators::{CrossOverFunction, MutateFunction, PermSetupEnum},
     helper_functions::{
         calculate_differences, generate_numbers, string_to_crossover_enum, string_to_mutate_enum,
@@ -13,10 +12,7 @@ use crate::{
 };
 use bit_vec::BitVec;
 use serde::{Deserialize, Serialize};
-use std::{
-    sync::{mpsc, Arc, Mutex},
-    time::Instant,
-};
+use std::{sync::mpsc, time::Instant};
 use ts_rs::TS;
 
 /// Used to initialize an EA permutation Computation.
@@ -52,7 +48,7 @@ pub struct EAPermSetup {
     pub problem_type: String,
 }
 
-impl PermSetup for EAPermSetup {
+impl Setup<PermSetupEnum> for EAPermSetup {
     fn get_setup_obj(self) -> PermSetupEnum {
         PermSetupEnum::EAPermSetup(self)
     }
@@ -91,8 +87,15 @@ pub struct ComputationEAPerm {
     start_time: Instant,
 }
 
-impl PermComputation for ComputationEAPerm {
-    /// Runs the algorithm and stores results in the given `PermState` variable
+impl Computation<PermState> for ComputationEAPerm {
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &PermState) {
         // Create the initial population
         let mut population: PermPopulation;
@@ -151,7 +154,9 @@ impl PermComputation for ComputationEAPerm {
                     Ok(vec) => vec,
                     Err(_) => break,
                 };
-                let offspring = ComputationEAPerm::create_new_solution(parents, &crossover_method);
+                let mut offspring: PermSolution =
+                    ComputationEAPerm::crossover(parents, &crossover_method);
+                offspring.mutate();
                 tx_thread.send(offspring).unwrap();
             });
         }
@@ -173,7 +178,6 @@ impl PermComputation for ComputationEAPerm {
 
             // Create offsprings
             self.current_generation += 1;
-            let offspring = Arc::new(Mutex::new(vec![]));
 
             // Using local multithreading to compute solutions
             // Send vector(s) of parents to each thread
@@ -182,22 +186,19 @@ impl PermComputation for ComputationEAPerm {
                 transmitters[i % amount_of_threads].send(parents).unwrap();
             }
             // Gather all offspring in vector
+            let mut offsprings: Vec<PermSolution> = vec![];
             for i in 0..self.lambda {
-                let mut offspring_lock = offspring.lock().unwrap();
-                offspring_lock.push(receivers[i % amount_of_threads].recv().unwrap());
-                drop(offspring_lock);
+                offsprings.push(receivers[i % amount_of_threads].recv().unwrap());
             }
 
             // Update the population and find the fittest solution
-            let mut offspring_lock = offspring.lock().unwrap();
             if self.is_plus_ea {
                 // is mu + lambda ea
-                population.get_mut_population().append(&mut offspring_lock);
+                population.get_mut_population().append(&mut offsprings);
             } else {
                 // is mu, lambda ea
-                population.set_population(offspring_lock.to_vec());
+                population.set_population(offsprings);
             }
-            drop(offspring_lock);
             population.sort_by_fitness();
             let mut next_generation_population: Vec<PermSolution> = vec![];
             for i in 0..self.mu {
@@ -326,7 +327,7 @@ impl ComputationEAPerm {
         Self {
             current_generation: 0,
             mu: setup.mu,
-            lambda: setup.mu,
+            lambda: setup.lambda,
             mutate_method: string_to_mutate_enum(setup.mutate_method),
             crossover_method: string_to_crossover_enum(setup.cross_method),
             is_plus_ea: setup.is_plus_ea,
@@ -337,14 +338,6 @@ impl ComputationEAPerm {
             problem_instance,
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 
     /// Performs the crossover operation and returns the newly made solution
@@ -399,26 +392,14 @@ impl ComputationEAPerm {
             }
         }
     }
-
-    /// Creates a new solution
-    ///
-    /// If `CrossOverFunction::None` is chosen then the first solution in the `parents` vector is returned
-    /// Arguments
-    /// * `parents` - the parents of the solution
-    /// * `crossover_func` - the crossover function to use
-    pub fn create_new_solution(
-        parents: Vec<PermSolution>,
-        crossover_func: &CrossOverFunction,
-    ) -> PermSolution {
-        let mut clone: PermSolution = ComputationEAPerm::crossover(parents, crossover_func);
-        clone.mutate();
-        clone
-    }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::collections::VecDeque;
+    use std::{
+        collections::VecDeque,
+        sync::{Arc, Mutex},
+    };
 
     use crate::communication::PermMultiData;
 

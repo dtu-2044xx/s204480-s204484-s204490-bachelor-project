@@ -38,9 +38,7 @@ export default function SetupBencmarkMMAS(settings: Settings): JSX.Element {
 			message: [{text: validityLabel}]
 		},
 		aside: {
-			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: element[1]};
-			})
+			data: setupObj
 		},
 		asideExtra: (
 			<Stack>

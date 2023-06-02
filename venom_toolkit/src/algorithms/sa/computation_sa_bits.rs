@@ -1,7 +1,7 @@
 // File written by Peter (s204484)
 use crate::{
+    algorithms::{Computation, Setup},
     communication::{BitGenData, BitState},
-    computations::{BitComputation, BitsSetup},
     enumerators::{BitsSetupEnum, CoolingSchedule, FitnessFunction, MutateFunction},
     helper_functions::{string_to_cooling_enum, string_to_fitness_enum, string_to_mutate_enum},
     problems::{ks_instance::KSInstance, Instance, ProblemInstances},
@@ -41,7 +41,7 @@ pub struct SABitsSetup {
     pub path: String,
 }
 
-impl BitsSetup for SABitsSetup {
+impl Setup<BitsSetupEnum> for SABitsSetup {
     fn get_amount_of_runs(self) -> usize {
         self.amount_of_runs
     }
@@ -78,8 +78,15 @@ pub struct ComputationSABits {
     start_time: Instant,
 }
 
-impl BitComputation for ComputationSABits {
-    /// Runs the algorithm and stores results in the given `BitState` variable
+impl Computation<BitState> for ComputationSABits {
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &BitState) {
         let mut temperature: f64 = self.start_temperature;
         let mut solution: BitsSolution;
@@ -268,14 +275,6 @@ impl ComputationSABits {
             problem_instance,
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 }
 

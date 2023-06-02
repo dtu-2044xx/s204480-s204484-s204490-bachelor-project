@@ -1,9 +1,8 @@
 // File written by Gustav (s204490)
 use super::{bits_population::BitsPopulation, Population};
 use crate::{
-    algorithms::end_conditions::EndConditions,
+    algorithms::{end_conditions::EndConditions, Computation, Setup},
     communication::{BitGenData, BitState},
-    computations::{BitComputation, BitsSetup},
     enumerators::{BitsSetupEnum, CrossOverFunction, FitnessFunction, MutateFunction},
     helper_functions::{string_to_crossover_enum, string_to_fitness_enum, string_to_mutate_enum},
     problems::{ks_instance::KSInstance, Instance, ProblemInstances},
@@ -52,7 +51,7 @@ pub struct EABitsSetup {
     pub change_limit: usize,
 }
 
-impl BitsSetup for EABitsSetup {
+impl Setup<BitsSetupEnum> for EABitsSetup {
     fn get_amount_of_runs(self) -> usize {
         self.amount_of_runs
     }
@@ -89,8 +88,15 @@ pub struct ComputationEABits {
     start_time: Instant,
 }
 
-impl BitComputation for ComputationEABits {
-    /// Runs the algorithm and stores results in the given `BitState` variable
+impl Computation<BitState> for ComputationEABits {
+    fn set_start_time(&mut self, start_time: Instant) {
+        self.start_time = start_time;
+    }
+
+    fn set_index(&mut self, index: usize) {
+        self.index = index;
+    }
+
     fn run(&mut self, state: &BitState) {
         // Optionally save some immutable data to the state variable
         match self.problem_instance {
@@ -299,14 +305,6 @@ impl ComputationEABits {
             crossover_func: string_to_crossover_enum(setup.crossover_func),
             start_time: Instant::now(),
         }
-    }
-
-    pub fn set_start_time(&mut self, start_time: Instant) {
-        self.start_time = start_time;
-    }
-
-    pub fn set_index(&mut self, index: usize) {
-        self.index = index;
     }
 
     /// Performs the crossover operation and returns the newly made solution

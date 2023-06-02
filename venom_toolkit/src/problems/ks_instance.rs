@@ -4,16 +4,18 @@ use serde::{Deserialize, Serialize};
 use std::{fs::File, path::Path};
 
 /// A data structure that represents a Knapsack problem
+///
+/// It is created from a JSON file containing the same attributes as this struct
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct KSInstance {
-    // The amount of items
+    /// The amount of items
     items: usize,
-    // A vector of weights for each item
+    /// A vector of weights for each item
     weights: Vec<f64>,
-    // A vector of values for each item
+    /// A vector of values for each item
     values: Vec<f64>,
-    // The maximum capacity of the knapsack
+    /// The maximum capacity of the knapsack
     max_cap: f64,
 }
 

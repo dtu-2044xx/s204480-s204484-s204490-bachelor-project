@@ -18,7 +18,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 	const defaultLambda = 1;
 	const defaultBitstrSize = 24;
 	const defaultFitnessFunc = fitnessFunctions[0].value;
-	const defaultMutationFunc = mutationFunctions[0].value;
+	const defaultMutationFunc = mutationFunctions[1].value;
 	const defaultMutationProbability = 0;
 	const defaultCrossoverFunc = crossoverFunctions[0].value;
 	const defaultIsPlusEA = true;
@@ -54,9 +54,7 @@ export default function SetupBenchmarkEA(settings: Settings): JSX.Element {
 		},
 		backTo: "/SetUpBenchmarkEA",
 		aside: {
-			data: Object.entries(setupObj).map((element) => {
-				return {description: element[0], value: element[1]};
-			})
+			data: setupObj
 		},
 		asideExtra: (
 			<Stack>

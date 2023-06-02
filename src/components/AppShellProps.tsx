@@ -12,7 +12,7 @@ export interface AppShellProps {
 		loading?: boolean;
 	};
 	aside?: {
-		data?: Array<{description: string; value: string | number}>;
+		data?: any;
 	};
 	asideExtra?: JSX.Element;
 	hide?: {
