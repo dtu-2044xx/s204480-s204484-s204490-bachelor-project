@@ -89,26 +89,23 @@ impl Handler for Worker {
                                     };
                                     // Run the appropiate algorithm
                                     match perm_setup {
-                                        venom_toolkit::enumerators::PermSetupEnum::EAPermSetup(mut setup) => {
+                                        venom_toolkit::enumerators::PermSetupEnum::EAPermSetup(setup) => {
                                             info!("Received an EA perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
-                                            setup.file_path = format!("src-tauri/{}", setup.file_path);
                                             let mut ea = ComputationEAPerm::new(setup);
                                             ea.set_index(0);
                                             ea.run(&perm_state);
                                         }
-                                        venom_toolkit::enumerators::PermSetupEnum::MMASPermSetup(mut setup) => {
+                                        venom_toolkit::enumerators::PermSetupEnum::MMASPermSetup(setup) => {
                                             info!("Received an MMAS perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
-                                            setup.file_path = format!("src-tauri/{}", setup.file_path);
                                             let mut mmas = ComputationMMASPerm::new(setup);
                                             mmas.set_index(0);
                                             mmas.run(&perm_state);
                                         }
-                                        venom_toolkit::enumerators::PermSetupEnum::SAPermSetup(mut setup) => {
+                                        venom_toolkit::enumerators::PermSetupEnum::SAPermSetup(setup) => {
                                             info!("Received an SA perm setup object, now running it");
                                             problem_type = setup.problem_type.clone();
-                                            setup.file_path = format!("src-tauri/{}", setup.file_path);
                                             let mut sa = ComputationSAPerm::new(setup);
                                             sa.set_index(0);
                                             sa.run(&perm_state);
@@ -182,9 +179,8 @@ impl Handler for Worker {
                                     };
                                     // Run the appropiate algorithm
                                     match bits_setup {
-                                        venom_toolkit::enumerators::BitsSetupEnum::EABitsSetup(mut setup) => {
+                                        venom_toolkit::enumerators::BitsSetupEnum::EABitsSetup(setup) => {
                                             info!("Received an EA bits setup object, now running it");
-                                            setup.path = format!("src-tauri/{}", setup.path);
                                             match setup.problem_type.as_str() {
                                                 "benchmark" => {
                                                     problem_type = "benchmark".to_string();
@@ -208,9 +204,8 @@ impl Handler for Worker {
                                             mmas.set_index(0);
                                             mmas.run(&bit_state);
                                         }
-                                        venom_toolkit::enumerators::BitsSetupEnum::SABitsSetup(mut setup) => {
+                                        venom_toolkit::enumerators::BitsSetupEnum::SABitsSetup(setup) => {
                                             info!("Received an SA bits setup object, now running it");
-                                            setup.path = format!("src-tauri/{}", setup.path);
                                             match setup.problem_type.as_str() {
                                                 "benchmark" => {
                                                     problem_type = "benchmark".to_string();
