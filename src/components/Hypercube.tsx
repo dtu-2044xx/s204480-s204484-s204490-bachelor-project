@@ -64,7 +64,6 @@ export function horizontalPos(b: number[]): number {
 				sumR += index - halfwayPoint;
 			} else {
 				sumR += index + 1 - halfwayPoint;
-				console.log(sumR);
 			}
 		}
 	}

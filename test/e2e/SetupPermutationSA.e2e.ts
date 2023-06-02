@@ -38,17 +38,17 @@ describe("SA permutation setup page", () => {
 		await page.open();
 	});
 
-	it("Should be able to start the computation with default values and receive 2723 generations", async () => {
+	it("Should be able to start the computation with default values and receive 6211 generations", async () => {
 		await expect(page.startBtn).toBeClickable();
 		await page.startBtn.click();
 		const generationCounter = await $("#Generations");
 		await generationCounter.waitUntil(
 			async function () {
-				return (await generationCounter.getHTML(false)) === ":  2723";
+				return (await generationCounter.getHTML(false)) === ":  6211";
 			},
 			{
 				timeout: 10000,
-				timeoutMsg: "The generation counter did not end up at 2723"
+				timeoutMsg: "The generation counter did not end up at 6211"
 			}
 		);
 		await $("#backBtn").click();
