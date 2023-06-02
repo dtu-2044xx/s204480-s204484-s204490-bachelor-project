@@ -1,4 +1,7 @@
 // File written by Gustav (s204490) and Peter (s204484)
+//! Contains the commands that can be invoked by the frontend, in order to exchange data with the backend.
+//! 
+//! The `main` functions start the Tauri Core Process and also manages the state variables, which are used as global variables
 #![cfg_attr(
     all(not(debug_assertions), target_os = "windows"),
     windows_subsystem = "windows"
@@ -33,19 +36,19 @@ use venom_toolkit::{
     searchspace::graph::Node,
 };
 
-/// Tauri command for receiving an EA permutation setup object
+/// Tauri command for receiving an EA permutation setup object, it then sends it to `setup_perm`
 #[tauri::command]
 fn setup_perm_ea(state: State<PermState>, setup: EAPermSetup, window: Window) {
     setup_perm(state, setup, window)
 }
 
-/// Tauri command for receiving an SA permutation setup object
+/// Tauri command for receiving an SA permutation setup object, it then sends it to `setup_perm`
 #[tauri::command]
 fn setup_perm_sa(state: State<PermState>, setup: SAPermSetup, window: Window) {
     setup_perm(state, setup, window)
 }
 
-/// Tauri command for receiving an MMAS permutation setup object
+/// Tauri command for receiving an MMAS permutation setup object, it then sends it to `setup_perm`
 #[tauri::command]
 fn setup_perm_mmas(state: State<PermState>, setup: MMASPermSetup, window: Window) {
     setup_perm(state, setup, window)
@@ -53,7 +56,7 @@ fn setup_perm_mmas(state: State<PermState>, setup: MMASPermSetup, window: Window
 
 /// Starts a permutation run
 /// # Arguments
-/// * `arc` - a state variable that shared between threads
+/// * `state` - a state variable that is global to the entire backend
 /// * `setup` - the setup object that implements the `PermSetup` trait
 /// * `window` - a object representing the GUI window that invoked the command
 fn setup_perm<SetupObj>(state: State<PermState>, setup: SetupObj, window: Window)
@@ -164,19 +167,19 @@ where
     }
 }
 
-/// Tauri command for receiving an EA bits setup object
+/// Tauri command for receiving an EA bits setup object, it then sends it to `setup_bit`
 #[tauri::command]
 fn setup_bit_ea(state: State<BitState>, setup: EABitsSetup, window: Window) {
     setup_bit(state, setup, window)
 }
 
-/// Tauri command for receiving an MMAS bits setup object
+/// Tauri command for receiving an MMAS bits setup object, it then sends it to `setup_bit`
 #[tauri::command]
 fn setup_bit_mmas(state: State<BitState>, setup: MMASBitsSetup, window: Window) {
     setup_bit(state, setup, window)
 }
 
-/// Tauri command for receiving an SA bits setup object
+/// Tauri command for receiving an SA bits setup object, it then sends it to `setup_bit`
 #[tauri::command]
 fn setup_bit_sa(state: State<BitState>, setup: SABitsSetup, window: Window) {
     setup_bit(state, setup, window)
@@ -184,7 +187,7 @@ fn setup_bit_sa(state: State<BitState>, setup: SABitsSetup, window: Window) {
 
 /// Start a bitstring run
 /// # Arguments
-/// * `arc` - a state variable that shared between threads
+/// * `state` - a state variable that is global to the entire backend
 /// * `setup` - the setup object that implements the `BitsSetup` trait
 /// * `window` - a object representing the GUI window that invoked the command
 fn setup_bit<SetupObj>(state: State<BitState>, setup: SetupObj, window: Window)
@@ -366,7 +369,7 @@ fn get_perm_multi(state: State<PermState>) -> PermMultiData {
     res
 }
 
-/// Tauri command that stops the current run in the managed `PermState` variable
+/// Tauri command that stops the current permutation run's execution
 #[tauri::command]
 fn stop_perm(state: State<PermState>) {
     let mut stop_lock = state.stop.lock().unwrap();
@@ -374,7 +377,7 @@ fn stop_perm(state: State<PermState>) {
     drop(stop_lock);
 }
 
-/// Tauri command that stops the current run in the managed `BitState` variable
+/// Tauri command that stops the current bitstring run's execution
 #[tauri::command]
 fn stop_bit(state: State<BitState>) {
     let mut stop_lock = state.stop.lock().unwrap();
@@ -382,6 +385,7 @@ fn stop_bit(state: State<BitState>) {
     drop(stop_lock);
 }
 
+/// Start the Tauri Core Process
 fn main() {
     // Create initial data for the multi-data structs. This is only run when the application launches
     let init_bit_multi_data = BitMultiData {
