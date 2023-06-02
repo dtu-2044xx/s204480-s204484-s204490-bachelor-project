@@ -57,7 +57,7 @@ fn setup_perm_mmas(state: State<PermState>, setup: MMASPermSetup, window: Window
 /// Starts a permutation run
 /// # Arguments
 /// * `state` - a state variable that is global to the entire backend
-/// * `setup` - the setup object that implements the `PermSetup` trait
+/// * `setup` - the setup object that implements the `Setup<PermSetupEnum>` trait
 /// * `window` - a object representing the GUI window that invoked the command
 fn setup_perm<SetupObj>(state: State<PermState>, setup: SetupObj, window: Window)
 where
@@ -188,7 +188,7 @@ fn setup_bit_sa(state: State<BitState>, setup: SABitsSetup, window: Window) {
 /// Start a bitstring run
 /// # Arguments
 /// * `state` - a state variable that is global to the entire backend
-/// * `setup` - the setup object that implements the `BitsSetup` trait
+/// * `setup` - the setup object that implements the `Setup<BitsSetupEnum>` trait
 /// * `window` - a object representing the GUI window that invoked the command
 fn setup_bit<SetupObj>(state: State<BitState>, setup: SetupObj, window: Window)
 where
