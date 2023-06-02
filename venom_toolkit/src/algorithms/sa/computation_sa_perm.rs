@@ -114,7 +114,7 @@ impl Computation<PermState> for ComputationSAPerm {
         }
 
         let mut temperature: f64 = self.start_temperature;
-        let end_temperature: f64 = 10_f64.powi(-20);
+        let end_temperature: f64 = 10_f64.powi(-50);
         let mut generation: usize = 1;
 
         while temperature > end_temperature {
@@ -323,7 +323,7 @@ mod tests {
         sa.run(&perm_state);
         let gen_data_lock = perm_state.gen_data.lock().unwrap();
         // Check if the desired amount of generations were made
-        assert_eq!(gen_data_lock.len(), 170);
+        assert_eq!(gen_data_lock.len(), 410);
         // Check if the solution consist of four cities
         assert_eq!(gen_data_lock.back().unwrap().solution.len(), 4);
         // Check if the solution has each city's index. Together with the previous assert this we have also checked that each city only appears once in the solution
