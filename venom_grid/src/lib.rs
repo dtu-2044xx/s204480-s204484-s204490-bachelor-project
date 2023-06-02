@@ -18,22 +18,22 @@ pub enum MessageContent {
     NotifyWorkers,
     /// Used by the workers to ask the Central for some work
     AskedForWork,
-    /// Used by the workers to send a finished run's TSP data file to the Central node
+    /// Used by the workers to send a finished run's TSP datafile to the Central node
     TSPDatafile(TSPDatafile),
-    /// Used by the clients to ask for TSP data files
+    /// Used by the clients to ask for TSP datafiles
     AskedForTSP,
-    /// Used by Central to give the client a list of TSP data files
+    /// Used by Central to give the client a list of TSP datafiles
     TSPFiles(Vec<TSPDatafile>),
-    /// Used by the workers to send a finished run's benchmark data file to the Central node
+    /// Used by the workers to send a finished run's benchmark datafile to the Central node
     BenchDatafile(BenchDatafile),
-    /// Used by Central to give the client a list of benchmark data files
+    /// Used by Central to give the client a list of benchmark datafiles
     BenchFiles(Vec<BenchDatafile>),
-    /// Used by the clients to ask for benchmark data files
+    /// Used by the clients to ask for benchmark datafiles
     AskedForBench,
-    /// Used by the workers to send a finished run's knapsack data file to the Central node
+    /// Used by the workers to send a finished run's knapsack datafile to the Central node
     KSDatafile(KSDatafile),
-    /// Used by Central to give the client a list of knapsack data files
+    /// Used by Central to give the client a list of knapsack datafiles
     KSFiles(Vec<KSDatafile>),
-    /// Used by the clients to ask for knapsack data files
+    /// Used by the clients to ask for knapsack datafiles
     AskedForKS,
 }

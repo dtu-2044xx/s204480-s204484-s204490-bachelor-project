@@ -212,8 +212,8 @@ export const coolingSchedules: SelectItem[] = [
 	{value: "linear", label: "Linear"}
 ];
 
-/** Function for creating a download link for a computation page's data file
- *  Inspiration from TODO
+/** Function for creating a download link for a computation page's datafile
+ *  Inspiration from https://codesandbox.io/s/4t2xb?file=/src/App.js
  *  Function written by Gustav (s204490)
  */
 export const exportData = (datafileOut: KSDatafile | TSPDatafile | BenchDatafile): void => {

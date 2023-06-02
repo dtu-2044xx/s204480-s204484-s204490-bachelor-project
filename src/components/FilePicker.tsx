@@ -71,7 +71,7 @@ export default function FilePicker({
 		});
 	}
 
-	/** Looks at the file extension and determines which type of file was chosen, e.g. a tsp or a precomputed data file */
+	/** Looks at the file extension and determines which type of file was chosen, e.g. a tsp or a precomputed datafile */
 	function determineType(fileName: string, path: string, defaultFile: boolean): string {
 		const extension = fileName.replace(/^.*\./, "");
 		console.log(extension);

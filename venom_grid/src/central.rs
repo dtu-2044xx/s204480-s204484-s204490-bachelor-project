@@ -34,11 +34,11 @@ struct Central {
     workers: Arc<Mutex<usize>>,
     /// A vector of `SetupObjs` that workers can pop from in order to gain work
     work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
-    /// A vector of precomputed tsp data files, which a client can request
+    /// A vector of precomputed tsp datafiles, which a client can request
     tsp_files: Arc<Mutex<Vec<TSPDatafile>>>,
-    /// A vector of precomputed benchmark data files, which a client can request
+    /// A vector of precomputed benchmark datafiles, which a client can request
     bench_files: Arc<Mutex<Vec<BenchDatafile>>>,
-    /// A vector of precomptued knapsack data files, which a client can request
+    /// A vector of precomptued knapsack datafiles, which a client can request
     ks_files: Arc<Mutex<Vec<KSDatafile>>>,
 }
 
@@ -90,7 +90,7 @@ impl Handler for Central {
                             drop(work_queue_lock);
                             info!("Received a setup object from a client. Broadcast it to workers")
                         }
-                        // Receives tsp data file from a worker, and stores it
+                        // Receives tsp datafile from a worker, and stores it
                         MessageContent::TSPDatafile(file) => {
                             let mut tsp_files_lock = self.tsp_files.lock().unwrap();
                             tsp_files_lock.push(file);
@@ -98,7 +98,7 @@ impl Handler for Central {
                             drop(tsp_files_lock);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.broadcast(json);
-                            info!("Received a tsp data file from a worker. Broadcast it to client");
+                            info!("Received a tsp datafile from a worker. Broadcast it to client");
                         }
                         // Receives benchmark file from a worker, and stores it
                         MessageContent::BenchDatafile(file) => {
@@ -108,7 +108,7 @@ impl Handler for Central {
                             drop(bench_files_lock);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.broadcast(json);
-                            info!("Received a benchmark data file from a worker. Broadcast it to client");
+                            info!("Received a benchmark datafile from a worker. Broadcast it to client");
                         }
                         // Receives knapsack file from a worker, and stores it
                         MessageContent::KSDatafile(file) => {
@@ -118,7 +118,7 @@ impl Handler for Central {
                             drop(ks_files_lock);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.broadcast(json);
-                            info!("Received a knapsack data file from a worker. Broadcast it to client");
+                            info!("Received a knapsack datafile from a worker. Broadcast it to client");
                         }
                         // Client asked for tsp files and they are sent back
                         MessageContent::AskedForTSP => {
@@ -127,7 +127,7 @@ impl Handler for Central {
                             drop(tsp_files_lock);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
-                            info!("Sent tsp data files to client that asked");
+                            info!("Sent tsp datafiles to client that asked");
                         }
                         // Client asked for benchmark files and they are sent back
                         MessageContent::AskedForBench => {
@@ -136,7 +136,7 @@ impl Handler for Central {
                             drop(bench_files_lock);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
-                            info!("Sent benchmark data files to client that asked");
+                            info!("Sent benchmark datafiles to client that asked");
                         }
                         // Client asked for knapsack files and they are sent back
                         MessageContent::AskedForKS => {
@@ -145,7 +145,7 @@ impl Handler for Central {
                             drop(ks_files_lock);
                             let json = serde_json::to_string(&state).unwrap();
                             let _ = self.out.send(json);
-                            info!("Sent knapsack data files to client that asked");
+                            info!("Sent knapsack datafiles to client that asked");
                         }
                         // Asked by workers in order to receive a setup object
                         MessageContent::AskedForWork => {

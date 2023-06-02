@@ -123,7 +123,7 @@ pub struct DataPoint {
     pub measurement: f64,
 }
 
-/// Data structure of the data file used for saving a TSP run
+/// Data structure of the datafile used for saving a TSP run
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -151,7 +151,7 @@ pub struct TSPDatafile {
     /// A vector containing the best solution of each generation
     pub solution_history: Vec<Vec<f64>>,
 }
-/// Data structure of the data file used for saving a knapsack run
+/// Data structure of the datafile used for saving a knapsack run
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]
@@ -170,7 +170,7 @@ pub struct KSDatafile {
     pub time_spent: usize,
 }
 
-/// Data structure of the data file used for saving a benchmark run
+/// Data structure of the datafile used for saving a benchmark run
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

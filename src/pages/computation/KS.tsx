@@ -36,7 +36,7 @@ export default function ComputationKnapsack(): JSX.Element {
 	const [showOverlay, setShowOverlay] = useState<boolean>(false);
 	/* Timer variable for requesting data from the backend every X ms */
 	let intervalId: NodeJS.Timer;
-	/** Data file that contains all of the state variable values. This is what the user can download */
+	/** Datafile that contains all of the state variable values. This is what the user can download */
 	const datafileOut: KSDatafile = {
 		problemType: "ks",
 		bestFitness: currentMeasurement,

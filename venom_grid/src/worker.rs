@@ -113,7 +113,7 @@ impl Handler for Worker {
                                     }
                                     match problem_type.as_str() {
                                         "tsp" => {
-                                            // Create tsp data file
+                                            // Create tsp datafile
                                             let gen_data_lock = perm_state.gen_data.lock().unwrap();
                                             let last_gen = gen_data_lock.back().unwrap();
 
@@ -149,11 +149,11 @@ impl Handler for Worker {
                                                 nodes: nodes_lock.clone(),
                                             };
 
-                                            // Send data file to central
+                                            // Send datafile to central
                                             let state = MessageContent::TSPDatafile(datafile);
                                             let json = serde_json::to_string(&state).unwrap();
                                             let _ = self.out.send(json);
-                                            info!("Sent tsp data file to central");
+                                            info!("Sent tsp datafile to central");
                                         }
                                         _ => panic!(
                                             "Unknown problem for the permutation searchspace"
@@ -223,7 +223,7 @@ impl Handler for Worker {
                                         }
                                     }
                                     if is_bench_run {
-                                        // Create benchmark data file
+                                        // Create benchmark datafile
                                         let gen_data_lock = bit_state.gen_data.lock().unwrap();
                                         let last_gen = gen_data_lock.back().unwrap();
 
@@ -261,16 +261,16 @@ impl Handler for Worker {
                                             data_points,
                                         };
 
-                                        // Send data file to central
+                                        // Send datafile to central
                                         let state = MessageContent::BenchDatafile(datafile);
                                         let json = serde_json::to_string(&state).unwrap();
                                         let _ = self.out.send(json);
-                                        info!("Sent benchmark data file to central");
+                                        info!("Sent benchmark datafile to central");
                                     } else {
                                         // Check which bitstring problem was computed
                                         match problem_type.as_str() {
                                             "ks" => {
-                                                // Create knapsack data file
+                                                // Create knapsack datafile
                                                 let gen_data_lock =
                                                     bit_state.gen_data.lock().unwrap();
                                                 let last_gen = gen_data_lock.back().unwrap();
@@ -309,11 +309,11 @@ impl Handler for Worker {
                                                     solutions,
                                                 };
 
-                                                // Send data file to central
+                                                // Send datafile to central
                                                 let state = MessageContent::KSDatafile(datafile);
                                                 let json = serde_json::to_string(&state).unwrap();
                                                 let _ = self.out.send(json);
-                                                info!("Sent knapsack data file to central");
+                                                info!("Sent knapsack datafile to central");
                                             }
                                             _ => panic!(
                                                 "Unknown problem for the bitstring searchspace"
