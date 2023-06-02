@@ -25,20 +25,22 @@ use venom_toolkit::{
             computation_sa_bits::{ComputationSABits, SABitsSetup},
             computation_sa_perm::{ComputationSAPerm, SAPermSetup},
         },
-        Setup, Computation
+        Computation, Setup,
     },
     communication::{BitGenData, BitMultiData, BitState, PermGenData, PermMultiData, PermState},
     enumerators::{BitsSetupEnum, PermSetupEnum},
     searchspace::graph::Node,
 };
 
-#[get("/")] /// Send the website's index.html file
+#[get("/")]
+/// Send the website's index.html file
 async fn index() -> io::Result<NamedFile> {
     let page_directory_path = format!("{}/../dist", env!("CARGO_MANIFEST_DIR"));
     NamedFile::open(Path::new(&page_directory_path).join("index.html")).await
 }
 
-#[get("/<file..>")] /// Sends whatever file the client needs, e.g. js or css files
+#[get("/<file..>")]
+/// Sends whatever file the client needs, e.g. js or css files
 async fn files(file: PathBuf) -> io::Result<NamedFile> {
     let page_directory_path = format!("{}/../dist", env!("CARGO_MANIFEST_DIR"));
     NamedFile::open(Path::new(&page_directory_path).join(file)).await
