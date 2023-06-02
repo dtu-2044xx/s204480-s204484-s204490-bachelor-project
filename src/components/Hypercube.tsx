@@ -55,15 +55,16 @@ export function horizontalPos(b: number[]): number {
 	}
 	let sumL: number = 0;
 	for (let index = 0; index < leftStop; index++) {
-		if (b[index] === 1) sumL += index + 1;
+		if (b[index] === 1) sumL += leftStop - index;
 	}
 	let sumR: number = 0;
 	for (let index = rightStart; index < b.length; index++) {
 		if (b[index] === 1) {
 			if (odd) {
-				sumR += index - 1 + 1 - halfwayPoint;
+				sumR += index - halfwayPoint;
 			} else {
 				sumR += index + 1 - halfwayPoint;
+				console.log(sumR);
 			}
 		}
 	}
