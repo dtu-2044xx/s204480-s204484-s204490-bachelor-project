@@ -1,10 +1,11 @@
-//! Data structures used by the grid
+// File written by Gustav (s204490)
 use serde::{Deserialize, Serialize};
 use venom_toolkit::{
     communication::{BenchDatafile, KSDatafile, TSPDatafile},
     enumerators::SetupObjs,
 };
 
+/// A enum of all the different messages the grid accepts
 #[derive(Serialize, Deserialize, Debug)]
 pub enum MessageContent {
     /// Used by worker nodes to tell Central that they are a worker

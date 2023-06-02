@@ -16,6 +16,10 @@ clap = { version = "4.2.7", features = ["derive"] }
 log = "0.4.18"
 simple-logging = "2.0.2"
 
+[lib]
+name = "messages"
+path = "src/lib.rs"
+
 [[bin]]
 name = "central"
 path = "src/central.rs"

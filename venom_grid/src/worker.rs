@@ -1,13 +1,13 @@
 // File written by Gustav (s204490)
 use clap::Parser;
 use log::{error, info, LevelFilter};
+use messages::MessageContent;
 use simple_logging::log_to_file;
 use std::{
     collections::VecDeque,
     net::IpAddr,
     sync::{Arc, Mutex},
 };
-use venom_grid::MessageContent;
 use venom_toolkit::{
     algorithms::{
         aco::mmas::{

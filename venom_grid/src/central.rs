@@ -1,13 +1,13 @@
 // File written by Gustav (s204490)
 use clap::Parser;
 use log::{error, info, LevelFilter};
+use messages::MessageContent;
 use simple_logging::log_to_file;
 use std::{
     collections::VecDeque,
     net::Ipv4Addr,
     sync::{Arc, Mutex},
 };
-use venom_grid::MessageContent;
 use venom_toolkit::{
     communication::{BenchDatafile, KSDatafile, TSPDatafile},
     enumerators::SetupObjs,
@@ -34,11 +34,11 @@ struct Central {
     workers: Arc<Mutex<usize>>,
     /// A vector of `SetupObjs` that workers can pop from in order to gain work
     work_queue: Arc<Mutex<VecDeque<SetupObjs>>>,
-    /// A vector of precompued tsp data files, which a client can request
+    /// A vector of precomputed tsp data files, which a client can request
     tsp_files: Arc<Mutex<Vec<TSPDatafile>>>,
-    /// A vector of precompued benchmark data files, which a client can request
+    /// A vector of precomputed benchmark data files, which a client can request
     bench_files: Arc<Mutex<Vec<BenchDatafile>>>,
-    /// A vector of precompued knapsack data files, which a client can request
+    /// A vector of precomptued knapsack data files, which a client can request
     ks_files: Arc<Mutex<Vec<KSDatafile>>>,
 }
 
