@@ -1,3 +1,4 @@
+/** File written by Mathias (s204480) */
 import Sketch from "react-p5";
 import type p5Types from "p5";
 import {writeTextFile, BaseDirectory, createDir} from "@tauri-apps/api/fs";
@@ -9,6 +10,7 @@ import {appDataDir} from "@tauri-apps/api/path";
 
 let filePath: string;
 
+/** Creates a path to the users AppData directory and creates the file CustomTSP.tsp */
 function CreateFilePath(): void {
 	(async () => {
 		await createDir("", {dir: BaseDirectory.AppData, recursive: true});
@@ -18,6 +20,7 @@ function CreateFilePath(): void {
 	});
 }
 
+/** Converts the nodes array to a string that is written to the CustomTSP file */
 async function writeTSP(nodes: Node[]): Promise<void> {
 	let tsp: string = "";
 	nodes.forEach((node, index) => {
@@ -26,6 +29,7 @@ async function writeTSP(nodes: Node[]): Promise<void> {
 	await writeTextFile(filePath, tsp);
 }
 
+/** Invokes the backend to start an computation with given algorithm and setupObj */
 function startPerm(
 	algorithmToRun: string,
 	setupObj: EAPermSetup | MMASPermSetup | SAPermSetup
@@ -45,6 +49,7 @@ interface NodeProps {
 	y: number;
 }
 
+/** The class for a Node object */
 class Node {
 	p5: p5Types;
 	x: number;
@@ -90,6 +95,7 @@ interface TSPMakerProps {
 	validInput: boolean;
 }
 
+/** The TSPMaker component */
 export default function TSPMaker({
 	algorithmToRun,
 	setupObj,
