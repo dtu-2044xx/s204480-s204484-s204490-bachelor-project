@@ -1,4 +1,5 @@
 // File written by everyone
+//! Contains enumerators used throughout the library
 use crate::algorithms::{
     aco::mmas::{computation_mmas_bits::MMASBitsSetup, computation_mmas_perm::MMASPermSetup},
     ea::{computation_ea_bits::EABitsSetup, computation_ea_perm::EAPermSetup},
@@ -59,6 +60,8 @@ pub enum MMASTypes {
 }
 
 /// Enumerator of all the different setup objects
+///
+/// Each value is another enum containing the setup objects of a specific searchspace
 #[derive(Debug, Serialize, Deserialize)]
 pub enum SetupObjs {
     PermSetup(PermSetupEnum),
@@ -81,7 +84,7 @@ pub enum BitsSetupEnum {
     SABitsSetup(SABitsSetup),
 }
 
-// Enumerator of all the cooling schedule SA supports
+/// Enumerator of all the cooling schedule SA supports
 #[derive(Debug, PartialEq)]
 pub enum CoolingSchedule {
     Linear,

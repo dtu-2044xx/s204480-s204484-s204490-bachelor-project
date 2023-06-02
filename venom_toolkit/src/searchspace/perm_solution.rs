@@ -283,7 +283,7 @@ impl PermSolution {
     /// # Arguments
     /// * `index_1` - The smaller of the two indices of elements to swap
     /// * `index_2` - The larger of the two indices of elements to swap
-    /// Inspired by pseudocode at https://en.wikipedia.org/wiki/2-opt
+    /// Inspired by pseudocode at <https://en.wikipedia.org/wiki/2-opt>
     fn two_opt_swap(&mut self, index_1: usize, index_2: usize) {
         let solution_part_1: Vec<f64> = self.solution[0..=index_1].to_vec();
         let mut solution_part_2: Vec<f64> = self.solution[(index_1 + 1)..=index_2].to_vec();

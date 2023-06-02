@@ -1,4 +1,5 @@
 // File written by Gustav (s204490)
+//! Contains the problem instances supported by the library.
 use self::{ks_instance::KSInstance, tsp_instance::TSPInstance};
 use serde::{Deserialize, Serialize};
 

@@ -10,9 +10,11 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 /// A data structure that represents a TSP problem
+///
+/// Its created from TSPLib files
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct TSPInstance {
-    /// The graoh's nodes
+    /// The graph's nodes
     nodes: Vec<Node>,
     /// The graph's distance matrix
     distance_matrix: Vec<usize>,

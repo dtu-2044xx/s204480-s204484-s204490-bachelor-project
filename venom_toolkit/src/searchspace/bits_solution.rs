@@ -145,6 +145,12 @@ impl BitsSolution {
     }
 
     /// Creates a new BitsSolution object with a bitstring of given size. The fitness value will default to 0.
+    /// # Arguments
+    /// * `size` - the size of the bitstring
+    /// * `fitness_func` - the fitness function the solution should use
+    /// * `mutate_func` - the mutation function the solution should use
+    /// * `mutate_probability` - a constant used by some mutation functions
+    /// * `problem_instance` - the problem the solution solves
     pub fn new(
         size: usize,
         fitness_func: FitnessFunction,
@@ -195,6 +201,10 @@ impl BitsSolution {
     /// The fitness value will default to 0.
     ///
     /// Used by MMAS
+    /// # Arguments
+    /// * `probs` - contains the probability of choosing the 1-bit value for each bit
+    /// * `fitness_func` - the fitness function the solution should use
+    /// * `mutate_func` - the mutation function the solution should use
     pub fn new_probs(
         probs: Vec<f64>,
         fitness_func: FitnessFunction,

@@ -1,5 +1,5 @@
 // File written by Gustav (s204490)
-//! Contains the data structures used to communicate between the frontend and backend
+//! Contains the data structures used to communicate with external programs
 use crate::searchspace::graph::Node;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -50,7 +50,7 @@ pub struct PermMultiData {
     pub time_spent: usize,
 }
 
-/// A state struct for sharing data about a permutation run. The application only has one of these
+/// A state struct for sharing data about a permutation run
 pub struct PermState {
     /// A vector containing `PermGenData` objects. It is used like a FIFO queue.
     pub gen_data: Arc<Mutex<VecDeque<PermGenData>>>,
@@ -98,7 +98,7 @@ pub struct BitMultiData {
     pub time_spent: usize,
 }
 
-/// A state struct for sharing data about a benchmark run. The application only has one of these
+/// A state struct for sharing data about a benchmark run
 pub struct BitState {
     /// A vector containing `BitGenData` objects. It is used like a FIFO queue.
     pub gen_data: Arc<Mutex<VecDeque<BitGenData>>>,
@@ -112,7 +112,7 @@ pub struct BitState {
     pub bitstr_size: Arc<Mutex<usize>>,
 }
 
-/// Interface for a (x,y) point on the measurements plot
+/// Data structure for a (x,y) point on a plot
 #[derive(Serialize, Deserialize, TS, Debug, Clone)]
 #[serde(rename_all = "camelCase")]
 #[ts(export)]

@@ -1,4 +1,5 @@
 // File written by Gustav (s204490)
+//! Contains the library's supported searchspaces
 pub mod bits_solution;
 pub mod perm_solution;
 

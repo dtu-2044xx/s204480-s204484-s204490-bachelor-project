@@ -1,6 +1,6 @@
 // File written by Gustav (s204490) and Peter (s204484)
 //! Contains the commands that can be invoked by the frontend, in order to exchange data with the backend.
-//! 
+//!
 //! The `main` functions start the Tauri Core Process and also manages the state variables, which are used as global variables
 #![cfg_attr(
     all(not(debug_assertions), target_os = "windows"),
